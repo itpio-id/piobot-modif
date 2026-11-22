@@ -9,6 +9,7 @@ function authSession(req) {
   if (session.role === "owner" && session.email) return session;
   if (session.role === "staff" && session.username) return session;
   if (session.role === "demo" && session.username === "demo") return session;
+  if (session.role === "guest" && session.lead_id) return session;
   return null;
 }
 
@@ -21,7 +22,7 @@ async function verifyAuth(req) {
   if (!session) return null;
   try {
     if (session.role === "owner") return await ownerEnabled(session.email) ? session : null;
-  if (session.role === "demo") return session;
+    if (session.role === "demo" || session.role === "guest") return session;
     const current = await staffCredential(session.username);
     if (!current?.active || current.updated_at !== session.credential_updated_at) return null;
     return { ...session, force_change: current.force_change };

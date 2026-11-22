@@ -10,7 +10,7 @@ function normalizeInteractionId(value) {
 }
 
 function buildPioBotLumagenQuery(message, auth) {
-  const salutation = auth?.role === "owner" ? "Bos Pio" : auth?.role === "staff" ? `@${auth.username || "PioChecker"}` : auth?.role === "demo" ? "Demo" : "Pengguna";
+  const salutation = auth?.role === "owner" ? "Bos Pio" : auth?.role === "staff" ? `@${auth.username || "PioChecker"}` : auth?.role === "demo" ? "Demo" : auth?.role === "guest" ? `Kak ${String(auth.username || "").slice(0, 60)}`.trim() : "Pengguna";
   return [
     "Nama tampilanmu PioBot.agent, asisten ITPIO Workspace. Jawab sesuai konteks ITPIO.",
     `Sapa pengguna sebagai ${salutation} bila sapaan diperlukan. Gunakan Bahasa Indonesia yang jelas dan ringkas.`,

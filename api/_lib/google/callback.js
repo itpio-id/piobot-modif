@@ -1,4 +1,4 @@
-const { checkState, config, query, redirect, saveStoredGoogleSession, setAuthSession, setSession, error } = require("../integrations");
+const { addCookie, checkState, config, query, redirect, saveStoredGoogleSession, seal, setAuthSession, setSession, error } = require("../integrations");
 const { OWNER_EMAIL, ownerEnabled } = require("../auth");
 
 module.exports = async function handler(req, res) {
@@ -25,8 +25,12 @@ module.exports = async function handler(req, res) {
     if (!profile.ok) return redirect(res, "/?integration=google&status=error");
     const identity = await profile.json();
     const email = String(identity.email || "").trim().toLowerCase();
-    if (!email || identity.verified_email !== true || !await ownerEnabled(email)) {
-      return redirect(res, "/?integration=google&status=owner-required");
+    if (!email || identity.verified_email !== true) return redirect(res, "/?integration=google&status=error");
+    if (!await ownerEnabled(email)) {
+      // Email Google yang tidak terdaftar di piobot_owners masuk sebagai tamu; nama & email diisi otomatis.
+      const prefill = { name: String(identity.name || "").slice(0, 60), email, expires_at: Date.now() + 15 * 60 * 1000 };
+      addCookie(res, "pio_guest_prefill", seal(prefill), { maxAge: 15 * 60 });
+      return redirect(res, "/?integration=google&status=guest");
     }
 
     if (connecting && email !== OWNER_EMAIL) {

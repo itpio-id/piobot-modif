@@ -2,6 +2,7 @@ const routes = new Map([
   ["/api/auth/callback/google", require("./_lib/google/callback")],
   ["/api/auth/session", require("./_lib/auth/session")],
   ["/api/auth/staff", require("./_lib/auth/staff")],
+  ["/api/auth/guest", require("./_lib/auth/guest")],
   ["/api/google/auth", require("./_lib/google/auth")],
   ["/api/google/calendar", require("./_lib/google/calendar")],
   ["/api/google/callback", require("./_lib/google/callback")],
