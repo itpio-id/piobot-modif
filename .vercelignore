@@ -17,3 +17,4 @@ dev-server.cjs
 api/shopee.js
 api/tokopedia.js
 api/tiktokshop.js
+cloudflare/

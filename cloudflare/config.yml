@@ -1,0 +1,21 @@
+# Cloudflare Tunnel PioAssist: pioassist.itpio.id -> piobot-web (Docker, network piobot-net).
+# Hanya web PioBot yang dibuka ke publik. n8n, 9Router, Hermes, dan database TIDAK ikut tunnel.
+# Kredensial tunnel (pioassist.json, cert.pem) ada di folder ini dan gitignored.
+
+tunnel: pioassist
+credentials-file: /etc/cloudflared/pioassist.json
+
+ingress:
+  # Tolak dot-segment dan separator ter-encode (mis. /api/../docker/README.md), karena server
+  # menormalkan URL setelah lolos allowlist.
+  - hostname: pioassist.itpio.id
+    path: (\.\.|%2[eEfF]|%5[cC]|\\)
+    service: http_status:404
+  # Allowlist path publik. dev-server.cjs menyajikan semua file di repo (docs, sql, docker/README),
+  # jadi selain path di bawah ini dijawab 404 oleh Cloudflare sebelum sampai ke PC.
+  - hostname: pioassist.itpio.id
+    path: ^/(index\.html|blueprint/?|acc/?|acc\.html|manifest\.webmanifest|service-worker\.js|favicon\.ico|api/.*|assets/.*|icons/.*|piosales(/.*)?)?$
+    service: http://piobot-web:8765
+    originRequest:
+      connectTimeout: 10s
+  - service: http_status:404

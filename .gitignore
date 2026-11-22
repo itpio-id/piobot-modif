@@ -6,3 +6,5 @@ piosales-app/.vite-cache/
 piosales-app/*.tsbuildinfo
 .shopee-runtime/
 .tokopedia-runtime/
+cloudflare/cert.pem
+cloudflare/*.json
