@@ -1,5 +1,5 @@
-const { googleAccessToken, error } = require("../_lib/integrations");
-const { requireRole } = require("../_lib/auth");
+const { googleAccessToken, error } = require("../integrations");
+const { requireRole } = require("../auth");
 
 const CALENDAR = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 

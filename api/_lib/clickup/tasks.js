@@ -1,5 +1,5 @@
-const { error, getSession } = require("../_lib/integrations");
-const { requireRole } = require("../_lib/auth");
+const { error, getSession } = require("../integrations");
+const { requireRole } = require("../auth");
 
 const BASE = "https://api.clickup.com/api/v2";
 

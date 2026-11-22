@@ -1,4 +1,4 @@
-const { verifyAuth } = require("../_lib/auth");
+const { verifyAuth } = require("../auth");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -8,6 +8,7 @@ module.exports = async function handler(req, res) {
     authenticated: Boolean(auth),
     role: auth && auth.role || "public",
     email: auth && auth.role === "owner" ? auth.email : null,
+    username: ["staff", "demo"].includes(auth?.role) ? auth.username : null,
     mustChangePassword: Boolean(auth && auth.role === "staff" && auth.force_change)
   });
 };

@@ -21,6 +21,11 @@ module.exports = async function handler(req, res) {
     google: { configured: false, connected: false },
     clickup: { configured: false, connected: false }
   });
+  if (auth.role === "demo") return res.status(200).json({
+    role: "demo",
+    google: { configured: true, connected: false, email: null },
+    clickup: { configured: true, connected: false, user: null, disconnectable: false }
+  });
   const google = getSession(req, "google");
   const storedGoogle = await getStoredGoogleSession().catch(() => null);
   const clickupSession = getSession(req, "clickup");

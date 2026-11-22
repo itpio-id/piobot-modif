@@ -26,7 +26,11 @@
     },
     {
       "source": "/api/auth/callback/google",
-      "destination": "/api/google/callback"
+      "destination": "/api/workspace?__pioWorkspaceRoute=/api/auth/callback/google"
+    },
+    {
+      "source": "/api/:group(auth|google|clickup|push)/:action",
+      "destination": "/api/workspace?__pioWorkspaceRoute=/api/:group/:action"
     }
   ],
   "headers": [

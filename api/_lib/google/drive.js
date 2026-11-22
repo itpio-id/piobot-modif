@@ -1,6 +1,6 @@
 const crypto = require("crypto");
-const { googleAccessToken, error } = require("../_lib/integrations");
-const { requireRole } = require("../_lib/auth");
+const { googleAccessToken, error } = require("../integrations");
+const { requireRole } = require("../auth");
 
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const DRIVE_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";

@@ -1,4 +1,4 @@
-const { checkState, config, query, redirect, setSession, error } = require("../_lib/integrations");
+const { checkState, config, query, redirect, setSession, error } = require("../integrations");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Method tidak didukung." });

@@ -11,6 +11,7 @@ const MIME_TYPES = {
   ".ico": "image/x-icon",
   ".jpeg": "image/jpeg",
   ".jpg": "image/jpeg",
+  ".mp4": "video/mp4",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".pdf": "application/pdf",
@@ -62,15 +63,14 @@ async function readBody(req, res) {
 }
 
 function apiFileFor(pathname) {
-  let route = pathname.replace(/^\/api\/?/, "");
-  if (route === "auth/callback/google") route = "google/callback";
+  const route = pathname.replace(/^\/api\/?/, "");
   if (!route || route.split("/").some(part => !part || part.startsWith("_") || part === "." || part === "..")) return null;
   const file = path.resolve(ROOT, "api", route + ".js");
   if (!file.startsWith(path.resolve(ROOT, "api") + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return null;
   return file;
 }
 
-function serveStatic(pathname, res) {
+function serveStatic(pathname, req, res) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); }
   catch { sendJson(res, 400, { error: "Path tidak valid." }); return; }
@@ -91,6 +91,26 @@ function serveStatic(pathname, res) {
   res.setHeader("Content-Type", MIME_TYPES[path.extname(file).toLowerCase()] || "application/octet-stream");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Cache-Control", "no-store");
+  if (path.extname(file).toLowerCase() === ".mp4") {
+    const size = fs.statSync(file).size;
+    res.setHeader("Accept-Ranges", "bytes");
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
+    if (range && (range[1] || range[2])) {
+      const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+      if (start >= size || start > end) {
+        res.writeHead(416, { "Content-Range": `bytes */${size}` });
+        res.end();
+        return;
+      }
+      res.writeHead(206, { "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": end - start + 1 });
+      if (req.method === "HEAD") res.end();
+      else fs.createReadStream(file, { start, end }).pipe(res);
+      return;
+    }
+    res.setHeader("Content-Length", size);
+    if (req.method === "HEAD") { res.end(); return; }
+  }
   fs.createReadStream(file).pipe(res);
 }
 
@@ -102,8 +122,7 @@ const server = http.createServer(async (req, res) => {
   catch { sendJson(res, 400, { error: "URL tidak valid." }); return; }
 
   if (url.pathname.startsWith("/api/")) {
-    const file = apiFileFor(url.pathname);
-    if (!file) { sendJson(res, 404, { error: "API route tidak ditemukan." }); return; }
+    const file = apiFileFor(url.pathname) || path.join(ROOT, "api", "workspace.js");
     req.query = Object.fromEntries(url.searchParams.entries());
     req.body = await readBody(req, res);
     if (res.writableEnded) return;
@@ -125,7 +144,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  serveStatic(url.pathname, res);
+  serveStatic(url.pathname, req, res);
 });
 
 server.on("error", error => {

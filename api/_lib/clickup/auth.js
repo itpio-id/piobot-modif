@@ -1,5 +1,5 @@
-const { config, error, redirect, startState } = require("../_lib/integrations");
-const { requireRole } = require("../_lib/auth");
+const { config, error, redirect, startState } = require("../integrations");
+const { requireRole } = require("../auth");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Method tidak didukung." });
