@@ -18,4 +18,13 @@ ingress:
     service: http://piobot-web:8765
     originRequest:
       connectTimeout: 10s
+  # Hostname uji (cara B): stack PC dicoba di sini dulu sebelum pioassist.itpio.id dipindah dari Vercel.
+  - hostname: pioassist-pc.itpio.id
+    path: (\.\.|%2[eEfF]|%5[cC]|\\)
+    service: http_status:404
+  - hostname: pioassist-pc.itpio.id
+    path: ^/(index\.html|blueprint/?|acc/?|acc\.html|manifest\.webmanifest|service-worker\.js|favicon\.ico|api/.*|assets/.*|icons/.*|piosales(/.*)?)?$
+    service: http://piobot-web:8765
+    originRequest:
+      connectTimeout: 10s
   - service: http_status:404

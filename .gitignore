@@ -8,3 +8,4 @@ piosales-app/*.tsbuildinfo
 .tokopedia-runtime/
 cloudflare/cert.pem
 cloudflare/*.json
+.wrangler/

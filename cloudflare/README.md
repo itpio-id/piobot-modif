@@ -48,3 +48,20 @@ Harus ada `Registered tunnel connection` (4 koneksi). Buka `https://pioassist.it
 | `cloudflare/pioassist.json` | kredensial tunnel; siapa pun yang memegangnya bisa menjalankan tunnel ini |
 
 Simpan salinan keduanya di tempat backup. Kalau bocor: dashboard Cloudflare → Zero Trust → Networks → Tunnels → hapus `pioassist`, lalu jalankan setup lagi.
+
+## Hostname uji pioassist-pc.itpio.id
+
+`pioassist-pc.itpio.id` diarahkan ke tunnel yang sama untuk mencoba stack PC tanpa mengganggu `pioassist.itpio.id` (masih di Vercel). Login Google tidak jalan di hostname ini karena redirect URI Google hanya untuk `pioassist.itpio.id`; mode Tamu, PioChecker, dan Demo bisa dicoba.
+
+## Cron pengingat (Cloudflare Worker)
+
+`reminders-cron/` adalah Worker `piobot-reminders-cron` yang memanggil `GET /api/cron/reminders` tiap menit dengan `Authorization: Bearer <CRON_SECRET>`, pengganti cron-job.org.
+
+```powershell
+cd cloudflare/reminders-cron
+npx wrangler@4 login
+npx wrangler@4 deploy
+npx wrangler@4 secret put CRON_SECRET
+```
+
+Nilai `CRON_SECRET` harus sama dengan `CRON_SECRET` di server yang melayani `TARGET_URL` (Vercel Production, atau `PIOBOT_CRON_SECRET` di `docker/.env` kalau pioassist dipindah ke PC). Setelah log Worker menunjukkan `reminders 200`, matikan job di cron-job.org. Pengingat aman dipanggil dua kali karena ada deduplication di `piobot_notification_log`.

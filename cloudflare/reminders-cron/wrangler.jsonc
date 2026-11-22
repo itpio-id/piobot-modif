@@ -1,0 +1,15 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "piobot-reminders-cron",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  // Tidak butuh URL publik: Worker ini hanya jalan dari jadwal.
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    // Ganti ke host mana pun yang sedang melayani pioassist.itpio.id (Vercel atau tunnel PC).
+    "TARGET_URL": "https://pioassist.itpio.id/api/cron/reminders"
+  },
+  "observability": { "enabled": true }
+}
