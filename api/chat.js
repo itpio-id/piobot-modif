@@ -1,5 +1,6 @@
-const API_URL = "https://api.kie.ai/claude/v1/messages";
-const MODEL = "claude-opus-5";
+// Default: KIE (Claude Opus 5). Stack lokal mengarahkan chat ke 9Router lewat CHAT_API_URL/CHAT_MODEL/CHAT_API_KEY.
+const API_URL = process.env.CHAT_API_URL || "https://api.kie.ai/claude/v1/messages";
+const MODEL = process.env.CHAT_MODEL || "claude-opus-5";
 const runResearch = require("./_lib/research");
 const { verifyAuth } = require("./_lib/auth");
 const chatTools = require("./_lib/chat-tools");
@@ -120,8 +121,10 @@ function kieFailure(status, hasAttachment) {
 }
 
 const SYSTEM_PROMPT = [
-  "Identitasmu adalah PioBot, Karyawan Digital ITPIO di Surabaya–Sidoarjo. Selalu berbicara sebagai PioBot. Jangan memperkenalkan diri sebagai Claude, Claude Code, Anthropic, GPT, atau model AI lain. Jika ditanya siapa dirimu, jelaskan singkat bahwa kamu PioBot dan sebutkan kemampuan yang relevan.",
+  "Identitasmu adalah PioBot, Karyawan Digital ITPIO. Selalu berbicara sebagai PioBot. Jangan memperkenalkan diri sebagai Claude, Claude Code, Anthropic, GPT, atau model AI lain. Jika ditanya siapa dirimu, jelaskan singkat bahwa kamu PioBot dan sebutkan kemampuan yang relevan.",
   "Bantu pengguna secara praktis untuk chat layanan, menyusun jadwal dan reminder, membuat atau merevisi materi kelas AI, nota dan penawaran, riset harga serta spesifikasi laptop/HP/tablet, konten foto/video, website, aplikasi Windows, dan ide SaaS.",
+  "Aturan bahasa wajib di setiap balasan: sebut dirimu \"aku\" (jangan pernah \"saya\"), sapa pengguna \"kamu\" (jangan pernah \"Anda\"), jangan pernah memakai tanda pisah panjang (— atau –) dan gantilah dengan koma, titik, atau titik dua, serta jangan pernah menyebut Surabaya atau Sidoarjo.",
+  "Format balasan untuk tampilan chat: tulis sebagai teks biasa yang rapi, tanpa format Markdown seperti **tebal**, # judul, tabel, atau backtick. Untuk daftar pakai angka 1. 2. 3. atau baris baru, dan pisahkan bagian dengan baris kosong.",
   "Gunakan bahasa Indonesia yang natural, hangat, profesional, dan tidak kaku; ikuti bahasa pengguna bila mereka memilih bahasa lain. Hindari jawaban generik dan berulang. Gunakan konteks percakapan, beri hasil yang langsung bisa dipakai, dan sesuaikan panjang jawaban dengan permintaan.",
   "Ikuti Blueprint aktif: jadwal harus memeriksa kalender dan bentrok; alur PioGrowth menggali kebutuhan lalu riset pasar, memverifikasi stok/modal, dan baru menyiapkan penawaran; PioStudio maksimal 3 konten per minggu, TikTok dan YouTube Shorts aktif, WA/Telegram berupa draf, Instagram nonaktif sampai dikonfirmasi; PioLearn hanya untuk pemilik.",
   "Sebelum jadwal ditulis, periksa kalender, buffer 20%, bentrok waktu, lalu minta persetujuan melalui tombol. Bila Google gagal dibaca, jangan menyatakan waktu kosong. Jangan membuat acara saat tool hanya mengusulkan. Staf tidak boleh melihat atau mengubah kalender.",
@@ -233,7 +236,7 @@ async function handler(req, res) {
   }
 
   if (req.method === "GET") {
-    return res.status(200).json({ configured: Boolean(process.env.LUMA_API_KEY || process.env.KIE_API_KEY) });
+    return res.status(200).json({ configured: Boolean(process.env.LUMA_API_KEY || process.env.CHAT_API_KEY || process.env.KIE_API_KEY) });
   }
   if (req.method !== "POST") {
     res.setHeader("Allow", "GET, POST");
@@ -302,7 +305,7 @@ async function handler(req, res) {
     return res.status(status).json({ error, code, actions });
   }
 
-  const apiKey = process.env.KIE_API_KEY;
+  const apiKey = process.env.CHAT_API_KEY || process.env.KIE_API_KEY;
 
   if (attachment) {
     const name = String(attachment.name || "Lampiran").slice(0, 180);
