@@ -1,11 +1,12 @@
-const { checkState, clearCookie, config, query, redirect, saveStoredGoogleSession, setAuthSession, setSession, error } = require("../_lib/integrations");
-const { OWNER_EMAIL } = require("../_lib/auth");
+const { checkState, config, query, redirect, saveStoredGoogleSession, setAuthSession, setSession, error } = require("../integrations");
+const { OWNER_EMAIL, ownerEnabled } = require("../auth");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Method tidak didukung." });
   const params = query(req);
   if (params.get("error")) return redirect(res, "/?integration=google&status=cancelled");
   if (!checkState(req, res, "google", params.get("state"))) return error(res, 400, "Verifikasi OAuth Google gagal. Coba hubungkan ulang.");
+  const connecting = params.get("state").startsWith("connect-");
   const code = params.get("code");
   const cfg = config("google");
   if (!code || cfg.missing.length) return redirect(res, "/?integration=google&status=setup");
@@ -20,20 +21,26 @@ module.exports = async function handler(req, res) {
       console.error("Google OAuth code exchange failed", response.status);
       return redirect(res, "/?integration=google&status=error");
     }
-    let email = null;
     const profile = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", { headers: { Authorization: `Bearer ${token.access_token}` } });
-    if (profile.ok) email = (await profile.json().catch(() => ({}))).email || null;
-    if (String(email || "").trim().toLowerCase() !== OWNER_EMAIL) {
-      clearCookie(res, "pio_google");
+    if (!profile.ok) return redirect(res, "/?integration=google&status=error");
+    const identity = await profile.json();
+    const email = String(identity.email || "").trim().toLowerCase();
+    if (!email || identity.verified_email !== true || !await ownerEnabled(email)) {
       return redirect(res, "/?integration=google&status=owner-required");
     }
-    const session = { access_token: token.access_token, refresh_token: token.refresh_token || null, expires_at: Date.now() + Number(token.expires_in || 3600) * 1000, email: OWNER_EMAIL };
-    setSession(res, "google", session);
-    setAuthSession(res, { role: "owner", email: OWNER_EMAIL });
-    await saveStoredGoogleSession(session).catch((storeError) => {
-      console.error("Google session persistence unavailable", storeError && storeError.status || storeError && storeError.name || "unknown");
-    });
-    return redirect(res, "/?integration=google&status=connected");
+
+    if (connecting && email !== OWNER_EMAIL) {
+      return redirect(res, "/?integration=google&status=workspace-owner-required");
+    }
+    setAuthSession(res, { role: "owner", email });
+    if (connecting) {
+      const session = { access_token: token.access_token, refresh_token: token.refresh_token || null, expires_at: Date.now() + Number(token.expires_in || 3600) * 1000, email };
+      setSession(res, "google", session);
+      await saveStoredGoogleSession(session).catch(storeError => {
+        console.error("Google session persistence unavailable", storeError?.status || storeError?.name || "unknown");
+      });
+    }
+    return redirect(res, connecting ? "/?integration=google&status=connected" : "/?integration=google&status=signed-in");
   } catch {
     return redirect(res, "/?integration=google&status=error");
   }

@@ -8,6 +8,7 @@ piosales-app/
 .tokopedia-runtime/
 outputs/
 PioGrowth-*.md
+/pioassist.md
 *.xlsx
 *.inspect.ndjson
 preview-*.png

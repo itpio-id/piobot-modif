@@ -1,5 +1,5 @@
-const { requireRole } = require("../_lib/auth");
-const { supabaseRequest } = require("../_lib/integrations");
+const { requireRole } = require("../auth");
+const { supabaseRequest } = require("../integrations");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");

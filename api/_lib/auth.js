@@ -6,8 +6,9 @@ function authSession(req) {
   const jar = cookies(req);
   const session = unseal(jar.pio_auth);
   if (!session || !session.role || Number(session.expires_at || 0) <= Date.now()) return null;
-  if (session.role === "owner" && String(session.email || "").toLowerCase() === OWNER_EMAIL) return session;
-  if (session.role === "staff") return session;
+  if (session.role === "owner" && session.email) return session;
+  if (session.role === "staff" && session.username) return session;
+  if (session.role === "demo" && session.username === "demo") return session;
   return null;
 }
 
@@ -18,14 +19,19 @@ function getAuth(req) {
 async function verifyAuth(req) {
   const session = authSession(req);
   if (!session) return null;
-  if (session.role !== "staff") return session;
   try {
-    const current = await staffCredential();
-    if (!current || !session.credential_updated_at || current.updated_at !== session.credential_updated_at) return null;
-    return session;
+    if (session.role === "owner") return await ownerEnabled(session.email) ? session : null;
+  if (session.role === "demo") return session;
+    const current = await staffCredential(session.username);
+    if (!current?.active || current.updated_at !== session.credential_updated_at) return null;
+    return { ...session, force_change: current.force_change };
   } catch {
     return null;
   }
+}
+
+function demoSession(username) {
+  return String(username || "").trim().toLowerCase() === "demo" ? { role: "demo", username: "demo" } : null;
 }
 
 function setAuth(res, value) {
@@ -52,17 +58,33 @@ async function requireRole(req, res, roles) {
   return session;
 }
 
-async function staffCredential() {
-  const rows = await supabaseRequest("piobot_staff_credentials?staff_id=eq.primary&select=password_hash,force_change,updated_at&limit=1");
-  return rows && rows[0] || null;
+async function ownerEnabled(email) {
+  const params = new URLSearchParams({ email: "eq." + String(email).trim().toLowerCase(), active: "eq.true", select: "email", limit: "1" });
+  const rows = await supabaseRequest("piobot_owners?" + params);
+  return Boolean(rows?.length);
 }
 
-async function saveStaffCredential(passwordHash, forceChange = false) {
-  return supabaseRequest("piobot_staff_credentials?on_conflict=staff_id", {
-    method: "POST",
-    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({ staff_id: "primary", password_hash: passwordHash, force_change: forceChange, updated_at: new Date().toISOString() })
+function checkerUsername(value) {
+  const username = String(value || "").trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9_.-]{2,31}$/.test(username) ? username : "";
+}
+
+async function staffCredential(username) {
+  if (!checkerUsername(username)) return null;
+  const params = new URLSearchParams({ username: "eq." + username, select: "username,password_hash,active,force_change,updated_at", limit: "1" });
+  const rows = await supabaseRequest("piobot_checkers?" + params);
+  return rows?.[0] || null;
+}
+
+async function updateChecker(username, changes, revision) {
+  const params = new URLSearchParams({ username: "eq." + username });
+  if (revision) params.set("updated_at", "eq." + revision);
+  const rows = await supabaseRequest("piobot_checkers?" + params, {
+    method: "PATCH",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify(changes)
   });
+  return rows?.[0] || null;
 }
 
-module.exports = { OWNER_EMAIL, authSession, getAuth, verifyAuth, requireRole, saveStaffCredential, setAuth, staffCredential };
+module.exports = { OWNER_EMAIL, getAuth, verifyAuth, requireRole, setAuth, ownerEnabled, checkerUsername, staffCredential, updateChecker, demoSession };

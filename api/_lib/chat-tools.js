@@ -59,7 +59,7 @@ async function runMarketResearch(query, req) {
 }
 
 async function clickupLists(req) {
-  const handler = require("../clickup/tasks");
+  const handler = require("./clickup/tasks");
   const response = capturedResponse();
   await handler({ ...req, method: "GET" }, response);
   if (response.statusCode >= 400) throw new Error(response.body && response.body.error || "Daftar ClickUp tidak bisa dibaca.");
@@ -68,6 +68,16 @@ async function clickupLists(req) {
 
 async function runTool(name, input, context) {
   const { req, res, auth, pendingActions, researchResults } = context;
+  // List discovery and draft validation can share one lookup within this chat turn.
+  function getLists() {
+    if (!context.clickupLists) {
+      context.clickupLists = clickupLists(req).catch(error => {
+        context.clickupLists = null;
+        throw error;
+      });
+    }
+    return context.clickupLists;
+  }
   if (name === "search_market_prices") {
     const query = String(input.query || "").trim().slice(0, 180);
     if (!query) return { error: "Nama produk belum diisi." };
@@ -92,14 +102,14 @@ async function runTool(name, input, context) {
   }
   if (name === "get_clickup_lists") {
     requireRole(context, ["owner", "staff"]);
-    return await clickupLists(req);
+    return await getLists();
   }
   if (name === "prepare_content_draft") {
     requireRole(context, ["owner", "staff"]);
     const title = String(input.title || "").trim().slice(0, 160);
     const content = String(input.content || "").trim().slice(0, 30000);
     if (!title || !content) return { error: "Judul dan isi draf diperlukan." };
-    const lists = await clickupLists(req);
+    const lists = await getLists();
     const listId = String(input.listId || "").trim();
     if (!listId || !(lists.lists || []).some(list => String(list.id) === listId)) return { needListSelection: true, lists: lists.lists || [], note: "Minta pengguna memilih list ClickUp sebelum menyiapkan tombol penyimpanan." };
     const action = { type: "content.create", payload: { title, content, taskDescription: String(input.taskDescription || content).slice(0, 8000), listId } };

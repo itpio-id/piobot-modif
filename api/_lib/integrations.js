@@ -82,9 +82,9 @@ function setAuthSession(res, value) {
   addCookie(res, "pio_auth", seal({ ...value, expires_at: Date.now() + 12 * 60 * 60 * 1000 }), { maxAge: 12 * 60 * 60 });
 }
 
-function startState(res, provider) {
+function startState(res, provider, prefix = "") {
   const name = provider === "google" ? "pio_google_state" : "pio_clickup_state";
-  const state = crypto.randomBytes(24).toString("hex");
+  const state = prefix + crypto.randomBytes(24).toString("hex");
   addCookie(res, name, state, { maxAge: 600, path: callbackPath(provider) });
   return state;
 }
@@ -154,8 +154,8 @@ async function refreshGoogleSession(session, res) {
 
 function supabaseConfig() {
   return {
-    url: String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/+$/, ""),
-    key: String(process.env.SUPABASE_SERVICE_ROLE_KEY || "")
+    url: String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").trim().replace(/\/+$/, ""),
+    key: String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim()
   };
 }
 
@@ -166,7 +166,7 @@ async function supabaseRequest(path, options = {}) {
     ...options,
     headers: {
       apikey: cfg.key,
-      Authorization: `Bearer ${cfg.key}`,
+      ...(cfg.key.startsWith("sb_secret_") ? {} : { Authorization: `Bearer ${cfg.key}` }),
       "Content-Type": "application/json",
       ...(options.headers || {})
     },

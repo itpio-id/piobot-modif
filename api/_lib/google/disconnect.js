@@ -1,5 +1,5 @@
-const { clearCookie, deleteStoredGoogleSession } = require("../_lib/integrations");
-const { requireRole } = require("../_lib/auth");
+const { clearCookie, deleteStoredGoogleSession } = require("../integrations");
+const { requireRole } = require("../auth");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method tidak didukung." });

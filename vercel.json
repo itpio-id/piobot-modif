@@ -26,13 +26,11 @@
     },
     {
       "source": "/api/auth/callback/google",
-      "destination": "/api/google/callback"
-    }
-  ],
-  "crons": [
+      "destination": "/api/workspace?__pioWorkspaceRoute=/api/auth/callback/google"
+    },
     {
-      "path": "/api/cron/reminders",
-      "schedule": "* * * * *"
+      "source": "/api/:group(auth|google|clickup|push)/:action",
+      "destination": "/api/workspace?__pioWorkspaceRoute=/api/:group/:action"
     }
   ],
   "headers": [
