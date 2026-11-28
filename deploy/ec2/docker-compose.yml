@@ -1,0 +1,188 @@
+# PioBot server: web PioBot + n8n + 9Router + Hermes + Caddy (HTTPS otomatis) dalam satu Docker Compose.
+# Portabel (spec Q12): hanya Docker Compose + .env + backup, tanpa layanan khusus AWS. Database = Supabase cloud (Q1).
+#
+#   cd deploy/ec2 && cp env.example .env && chmod 600 .env   # isi .env (wizard tiket 07)
+#   docker compose up -d --build
+#
+# Hanya Caddy yang membuka port ke host (80/443). n8n, 9Router, Hermes, dan web hanya ada di jaringan
+# internal, jadi `trusted_proxies` Caddy sengaja tidak diisi: Caddy menimpa X-Forwarded-For dengan IP asli
+# pengunjung, dan pembatas login PioChecker/Admin membaca IP itu (spec R3).
+#
+# Editor n8n, dashboard 9Router, dan dashboard Hermes lewat SSH tunnel ke IP tetap di jaringan internal:
+#   ssh -L 5678:172.30.10.10:5678 -L 20128:172.30.10.11:20128 -L 9119:172.30.10.12:9119 ubuntu@<server>
+#   lalu buka http://localhost:5678, http://localhost:20128, http://localhost:9119
+#
+# Nama project `pioassist` menentukan nama volume (pioassist_n8n_data, ...). Nama itu dipakai default
+# backup/restore (deploy/ec2/backup, BACKUP_VOLUMES). Jangan diganti tanpa mengubah keduanya.
+name: pioassist
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"   # log dibatasi supaya disk 30 GB tidak penuh
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 128m
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?isi PUBLIC_HOST di .env, mis. pioassist.itpio.id}
+      # Host uji sebelum peralihan (mis. uji.itpio.id). Kosong = tidak dilayani.
+      TEST_HOST: ${TEST_HOST:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - piobot-web
+    networks:
+      default:
+
+  piobot-web:
+    build:
+      context: ../..
+      dockerfile: deploy/ec2/web.Dockerfile
+    image: piobot-web:${APP_IMAGE_TAG:-local}
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 256m
+    # Variabel didaftar satu per satu (bukan env_file) supaya kunci n8n dan backup tidak ikut masuk ke web.
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8765
+      TZ: Asia/Jakarta
+      APP_URL: ${APP_URL:?isi APP_URL di .env, mis. https://pioassist.itpio.id}
+      # Scraper Tokopedia/Shopee berbasis browser tidak ikut ke server (spec Q2/Q10).
+      SCRAPER_ENABLED: "0"
+      SUPABASE_URL: ${SUPABASE_URL:?isi SUPABASE_URL di .env}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?isi SUPABASE_SERVICE_ROLE_KEY di .env}
+      # Sama dengan PIOBOT_CRON_SECRET di /opt/data/.env Hermes (cron pengingat memakai Bearer ini).
+      CRON_SECRET: ${PIOBOT_CRON_SECRET:?isi PIOBOT_CRON_SECRET di .env}
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      INTEGRATION_SECRET: ${INTEGRATION_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      CLICKUP_API_TOKEN: ${CLICKUP_API_TOKEN:-}
+      CLICKUP_CLIENT_ID: ${CLICKUP_CLIENT_ID:-}
+      CLICKUP_CLIENT_SECRET: ${CLICKUP_CLIENT_SECRET:-}
+      CLICKUP_REDIRECT_URI: ${CLICKUP_REDIRECT_URI:-}
+      PIOBOT_STAFF_CLICKUP_LIST_IDS: ${PIOBOT_STAFF_CLICKUP_LIST_IDS:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      # Chat PioBot lewat 9Router di jaringan internal (sama seperti stack laptop).
+      CHAT_API_URL: http://9router:20128/v1/messages
+      CHAT_MODEL: ${CHAT_MODEL:-gemini/gemini-3.8-flash}
+      CHAT_FALLBACK_MODEL: ${CHAT_FALLBACK_MODEL:-gemini/gemini-3.5-flash-lite}
+      CHAT_API_KEY: ${NINEROUTER_API_KEY:-}
+      KIE_API_KEY: ${KIE_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LUMA_API_KEY: ${LUMA_API_KEY:-}
+      LUMAGEN_API_URL: ${LUMAGEN_API_URL:-}
+      LUMAGEN_AGENT_NICKNAME: ${LUMAGEN_AGENT_NICKNAME:-}
+      APIFY_TOKEN: ${APIFY_TOKEN:-}
+      APIFY_API_TOKEN: ${APIFY_API_TOKEN:-}
+      BRIGHTDATA_API_TOKEN: ${BRIGHTDATA_API_TOKEN:-}
+      NEXSCOPE_API_KEY: ${NEXSCOPE_API_KEY:-}
+      NEXSCOPE_TIKTOK_ENABLED: ${NEXSCOPE_TIKTOK_ENABLED:-}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8765/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      default:
+        ipv4_address: 172.30.10.13
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.48.7   # = versi stack laptop (volume dipindah utuh). Naikkan manual.
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 1024m
+    environment:
+      GENERIC_TIMEZONE: Asia/Jakarta
+      TZ: Asia/Jakarta
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      # Tidak ada host publik untuk n8n (spec Q4). Webhook hanya dipanggil Hermes lewat jaringan internal.
+      WEBHOOK_URL: http://n8n:5678/
+      N8N_EDITOR_BASE_URL: http://localhost:5678/
+      # HARUS sama dengan kunci di file config volume n8n laptop (spec W10), jangan dibuat baru.
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?isi N8N_ENCRYPTION_KEY di .env (dari laptop, lihat W10)}
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_RUNNERS_ENABLED: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: 336   # jam (14 hari)
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      default:
+        ipv4_address: 172.30.10.10
+
+  9router:
+    image: decolua/9router:0.5.123   # = versi stack laptop
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 512m
+    environment:
+      PORT: 20128
+      HOSTNAME: 0.0.0.0
+      DATA_DIR: /app/data
+      INITIAL_PASSWORD: ${NINEROUTER_PASSWORD:?isi NINEROUTER_PASSWORD di .env}
+    volumes:
+      - 9router_data:/app/data
+    networks:
+      default:
+        ipv4_address: 172.30.10.11
+
+  hermes-agent:
+    image: nousresearch/hermes-agent:v0.23.1   # = versi stack laptop
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 1536m
+    shm_size: "1gb"   # browser Hermes (Playwright)
+    command: ["gateway", "run"]
+    environment:
+      TZ: Asia/Jakarta
+      HERMES_DASHBOARD: 1
+      HERMES_DASHBOARD_HOST: 0.0.0.0
+      HERMES_DASHBOARD_PORT: 9119
+      HERMES_DASHBOARD_BASIC_AUTH_USERNAME: admin
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD:?isi HERMES_DASHBOARD_BASIC_AUTH_PASSWORD di .env}
+    volumes:
+      - hermes_data:/opt/data
+      # Skill, SOUL, dan script jadwal dari repo, sama dengan stack laptop. Secret cron tetap di /opt/data/.env.
+      - ../../docker/hermes-scripts:/opt/data/scripts:ro
+      - ../../docker/hermes-skills/piobot:/opt/data/skills/piobot:ro
+      - ../../docker/hermes-soul/SOUL.md:/opt/data/SOUL.md:ro
+    depends_on:
+      - n8n
+      - 9router
+      - piobot-web
+    networks:
+      default:
+        ipv4_address: 172.30.10.12
+
+volumes:
+  caddy_data:
+  caddy_config:
+  n8n_data:
+  9router_data:
+  hermes_data:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.10.0/24

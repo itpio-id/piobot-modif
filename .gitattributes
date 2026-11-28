@@ -1,2 +1,6 @@
 *.sh text eol=lf
 deploy/ec2/backup/* text eol=lf
+docker/hermes-scripts/* text eol=lf
+docker/hermes-skills/** text eol=lf
+docker/hermes-soul/* text eol=lf
+deploy/ec2/* text eol=lf
