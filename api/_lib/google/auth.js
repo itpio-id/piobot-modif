@@ -1,4 +1,5 @@
-const { APP_URL, config, error, query, startState } = require("../integrations");
+const { config, error, query, startState } = require("../integrations");
+const { publicUrl } = require("../public-url");
 const { OWNER_EMAIL, verifyAuth } = require("../auth");
 
 module.exports = async function handler(req, res) {
@@ -6,7 +7,7 @@ module.exports = async function handler(req, res) {
   const cfg = config("google");
   if (cfg.missing.length) return error(res, 503, `Lengkapi environment Vercel: ${cfg.missing.join(", ")}.`);
   res.setHeader("Cache-Control", "no-store");
-  const app = new URL(APP_URL);
+  const app = new URL(publicUrl());
   const connecting = query(req).get("connect") === "1";
   // Vercel forwards the registered Google callback to the public app.
   // Start OAuth there so the browser sends the state cookie after forwarding.

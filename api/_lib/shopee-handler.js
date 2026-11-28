@@ -1,5 +1,6 @@
 const { searchProducts: searchApifyProducts } = require("./apify-shopee-mcp");
 const { searchProducts: searchBrightDataProducts } = require("./brightdata-mcp");
+const { answerWhenScraperOff } = require("./scraper-flag");
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const REQUEST_WINDOW_MS = 60 * 1000;
@@ -100,6 +101,7 @@ async function searchBrightData(query, req) {
 }
 
 module.exports = async function handler(req, res) {
+  if (answerWhenScraperOff(req, res, "Shopee")) return;
   res.setHeader("Cache-Control", "no-store");
 
   if (req.method === "GET") {

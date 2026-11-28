@@ -258,7 +258,7 @@ module.exports = async function handler(req, res) {
   try {
     const access = await googleAccessToken(req, res);
     if (req.method === "GET") {
-      const params = new URL(req.url, "https://itpioassistv2.vercel.app").searchParams;
+      const params = new URL(req.url, "http://localhost").searchParams;
       const downloadId = String(params.get("download") || "").trim();
       if (downloadId) return await downloadFile(access, downloadId, res, auth.role === "staff");
       const term = String(params.get("q") || "").trim().slice(0, 120);
