@@ -103,3 +103,44 @@ test.describe("production mode", () => {
     }
   });
 });
+
+test.describe("marketplace scrapers", () => {
+  const NO_SHOPEE_KEYS = { APIFY_API_TOKEN: "", APIFY_TOKEN: "", BRIGHTDATA_API_TOKEN: "" };
+  const SCRAPER_ROUTES = [
+    { name: "Tokopedia", route: "/api/tokopedia" },
+    { name: "Shopee", route: "/api/shopee" },
+    { name: "Tokopedia", route: "/api/integrations?platform=tokopedia" },
+    { name: "Shopee", route: "/api/integrations?platform=shopee" }
+  ];
+
+  async function assertUnavailable(server) {
+    for (const { name, route } of SCRAPER_ROUTES) {
+      const search = await server.request(route, { method: "POST", body: { query: "kursi kantor" } });
+      assert.equal(search.status, 503, route);
+      assert.match(search.json.error, new RegExp(`${name}.*belum tersedia di server`), route);
+
+      const status = await server.request(route);
+      assert.equal(status.status, 200, route);
+      assert.equal(status.json.configured, false, route);
+      assert.equal(status.json.available, false, route);
+    }
+  }
+
+  test("answer 'belum tersedia di server' when SCRAPER_ENABLED is off", async () => {
+    const server = await startServer({ SCRAPER_ENABLED: "0" });
+    try { await assertUnavailable(server); } finally { server.stop(); }
+  });
+
+  test("are off by default in production", async () => {
+    const server = await startServer({ NODE_ENV: "production", APP_URL: "https://pioassist.example.test" });
+    try { await assertUnavailable(server); } finally { server.stop(); }
+  });
+
+  test("stay on by default on the laptop", async () => {
+    const server = await startServer(NO_SHOPEE_KEYS);
+    try {
+      const search = await server.request("/api/shopee", { method: "POST", body: { query: "kursi kantor" } });
+      assert.doesNotMatch(String(search.json && search.json.error), /belum tersedia di server/);
+    } finally { server.stop(); }
+  });
+});
