@@ -1,0 +1,68 @@
+# Uji kit server di LAPTOP tanpa mengganggu stack laptop yang sedang jalan dan tanpa menulis ke Supabase cloud.
+# Dipakai bersama docker-compose.yml dengan nama project lain, mis.:
+#
+#   docker compose -p pioassist-uji -f docker-compose.yml -f compose.uji-laptop.yml --env-file <env uji> up -d --build
+#
+# Bedanya dengan server:
+#   - Caddy hanya di https://localhost:18443 (TLS internal Caddy), bukan 80/443 publik.
+#   - Supabase cloud diganti database pengganti sekali pakai (uji-db + uji-rest, migrasi sama dengan stack laptop),
+#     supaya Router Tiket bisa diuji ujung ke ujung tanpa menyentuh data asli. Web memakai database ini juga.
+#   - Token bot Telegram dikosongkan dan VAPID tidak diisi: tidak ada pesan/notifikasi nyata yang terkirim.
+# Volume uji diisi SALINAN volume laptop (lihat deploy/ec2/README.md), volume laptop tidak pernah dipasang.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:18443:443"
+
+  piobot-web:
+    environment:
+      SUPABASE_URL: ""
+      SUPABASE_SERVICE_ROLE_KEY: ""
+      PIOBOT_LOCAL_REST_URL: http://uji-rest:3000
+      PIOBOT_LOCAL_SERVICE_ROLE_KEY: ${UJI_DB_SERVICE_KEY:?isi UJI_DB_SERVICE_KEY}
+      VAPID_PUBLIC_KEY: ""
+      VAPID_PRIVATE_KEY: ""
+    depends_on:
+      - uji-rest
+
+  hermes-agent:
+    environment:
+      TELEGRAM_BOT_TOKEN: ""
+
+  uji-db:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      POSTGRES_DB: piobot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${UJI_POSTGRES_PASSWORD:?isi UJI_POSTGRES_PASSWORD}
+      PIOBOT_DB_AUTHENTICATOR_PASSWORD: ${UJI_DB_AUTHENTICATOR_PASSWORD:?isi UJI_DB_AUTHENTICATOR_PASSWORD}
+      # Sama dengan secret di credential n8n pbAgentSecret001 (volume n8n salinan laptop).
+      PIOBOT_AGENT_SECRET: ${UJI_AGENT_SECRET:?isi UJI_AGENT_SECRET}
+      TZ: Asia/Jakarta
+    volumes:
+      - ../../docker/postgres/00-supabase-compat.sh:/docker-entrypoint-initdb.d/00-supabase-compat.sh:ro
+      - ../../docker/postgres/01-piosales-base.sql:/docker-entrypoint-initdb.d/01-piosales-base.sql:ro
+      - ../../piosales-app/supabase/piosales_auth.sql:/docker-entrypoint-initdb.d/02-piosales-auth.sql:ro
+      - ../../supabase/piobot_unified_workspace.sql:/docker-entrypoint-initdb.d/03-piobot-unified-workspace.sql:ro
+      - ../../supabase/pioassist_phase1.sql:/docker-entrypoint-initdb.d/04-pioassist-phase1.sql:ro
+      - ../../supabase/piobot_named_accounts.sql:/docker-entrypoint-initdb.d/05-piobot-named-accounts.sql:ro
+      - ../../supabase/piobot_guest_leads.sql:/docker-entrypoint-initdb.d/06-piobot-guest-leads.sql:ro
+      - ../../docker/postgres/90-agent-secret.sh:/docker-entrypoint-initdb.d/90-agent-secret.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d piobot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  uji-rest:
+    image: postgrest/postgrest:v12.2.3
+    restart: "no"
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${UJI_DB_AUTHENTICATOR_PASSWORD}@uji-db:5432/piobot
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${UJI_DB_JWT_SECRET:?isi UJI_DB_JWT_SECRET}
+    depends_on:
+      uji-db:
+        condition: service_healthy

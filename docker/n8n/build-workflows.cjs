@@ -1,10 +1,16 @@
-// Generator workflow n8n PioAssist Fase 1. Jalankan: node docker/n8n/build-workflows.cjs
+// Generator workflow n8n PioAssist Fase 1. Jalankan: node docker/n8n/build-workflows.cjs [--out <folder>]
 // Menulis docker/n8n/workflows/*.json (tanpa rahasia; credential dirujuk lewat id).
-// Semua lokal: database = PostgREST piobot-rest di piobot-net, jadwal = cron Hermes yang memanggil webhook n8n.
+// Laptop (default): database = PostgREST piobot-rest di piobot-net, jadwal = cron Hermes yang memanggil webhook n8n.
+// Server: PIOBOT_REST_URL=https://<project>.supabase.co/rest/v1 dan PIOBOT_REST_APIKEY=<kunci publishable Supabase>,
+// lewat deploy/ec2/n8n-workflows.sh. Hasil mode server jangan di-commit (berisi alamat project dan kunci publishable).
+// Secret agen selalu lewat credential pbAgentSecret001 (header x-piobot-agent-secret), tidak ditulis di workflow.
 const fs = require("fs");
 const path = require("path");
 
-const SUPABASE = "http://piobot-rest:3000/rpc/";
+const REST_URL = String(process.env.PIOBOT_REST_URL || "http://piobot-rest:3000").trim().replace(/\/+$/, "");
+const REST_APIKEY = String(process.env.PIOBOT_REST_APIKEY || "").trim();
+const SUPABASE = REST_URL + "/rpc/";
+const DB = REST_APIKEY ? "Supabase" : "DB lokal";
 const CRED = {
   webhook: { httpHeaderAuth: { id: "pbWebhookSecret1", name: "PioBot Webhook Secret (cron Hermes)" } },
   agent: { httpHeaderAuth: { id: "pbAgentSecret001", name: "PioBot Agent Secret (Supabase RPC)" } },
@@ -34,7 +40,8 @@ function http(name, position, { url, cred, jsonBody, headers = [], timeout = 300
   };
 }
 
-const supaHeaders = [{ name: "Content-Type", value: "application/json" }];
+const supaHeaders = [{ name: "Content-Type", value: "application/json" }]
+  .concat(REST_APIKEY ? [{ name: "apikey", value: REST_APIKEY }] : []);
 
 function code(name, position, jsCode, mode = "runOnceForAllItems") {
   return {
@@ -150,7 +157,7 @@ const router = {
   settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all" },
   nodes: [
     webhook("Cron Hermes · tiap menit", [0, 300], "piobot-router", "5f0c9a52-6b1e-4d8e-9a77-3c2f1b0d4e01"),
-    http("Ambil tiket (DB lokal)", [220, 300], {
+    http(`Ambil tiket (${DB})`, [220, 300], {
       url: SUPABASE + "piobot_agent_claim", cred: "agent", headers: supaHeaders,
       jsonBody: '={{ JSON.stringify({ p_limit: 3 }) }}'
     }),
@@ -170,22 +177,22 @@ const router = {
       jsonBody: "={{ JSON.stringify($json.body) }}"
     }),
     code("Susun laporan", [1540, 440], REPORT_JS, "runOnceForEachItem"),
-    http("Laporkan ke DB lokal", [1780, 300], {
+    http(`Laporkan ke ${DB}`, [1780, 300], {
       url: SUPABASE + "piobot_agent_report", cred: "agent", headers: supaHeaders,
       jsonBody: "={{ JSON.stringify($json) }}"
     })
   ],
   connections: {
-    "Cron Hermes · tiap menit": link("Ambil tiket (DB lokal)"),
-    "Ambil tiket (DB lokal)": link("Hanya tiket valid"),
+    "Cron Hermes · tiap menit": link(`Ambil tiket (${DB})`),
+    [`Ambil tiket (${DB})`]: link("Hanya tiket valid"),
     "Hanya tiket valid": link("Sudah di-ACC?"),
     "Sudah di-ACC?": link("Susun finalisasi", "Bangun prompt"),
-    "Susun finalisasi": link("Laporkan ke DB lokal"),
+    "Susun finalisasi": link(`Laporkan ke ${DB}`),
     "Bangun prompt": link("Pakai Hermes?"),
     "Pakai Hermes?": link("Hermes · PioStudio", "9Router · PioBot CS"),
     "Hermes · PioStudio": link("Susun laporan"),
     "9Router · PioBot CS": link("Susun laporan"),
-    "Susun laporan": link("Laporkan ke DB lokal")
+    "Susun laporan": link(`Laporkan ke ${DB}`)
   },
   pinData: {}
 };
@@ -213,19 +220,20 @@ const pspost = {
   nodes: [
     webhook("Cron Hermes · tgl 28 09.00", [0, 300], "piostudio-pspost", "8a3d2e61-0c4f-4b9a-b1d5-7e6f2a9c3b02"),
     code("Siapkan tiket bulan depan", [240, 300], PSPOST_JS),
-    http("Buat tiket PSPost (DB lokal)", [480, 300], {
+    http(`Buat tiket PSPost (${DB})`, [480, 300], {
       url: SUPABASE + "piobot_agent_create", cred: "agent", headers: supaHeaders,
       jsonBody: "={{ JSON.stringify($json) }}"
     })
   ],
   connections: {
     "Cron Hermes · tgl 28 09.00": link("Siapkan tiket bulan depan"),
-    "Siapkan tiket bulan depan": link("Buat tiket PSPost (DB lokal)")
+    "Siapkan tiket bulan depan": link(`Buat tiket PSPost (${DB})`)
   },
   pinData: {}
 };
 
-const out = path.join(__dirname, "workflows");
+const outArg = process.argv.indexOf("--out");
+const out = outArg > 1 && process.argv[outArg + 1] ? path.resolve(process.argv[outArg + 1]) : path.join(__dirname, "workflows");
 fs.mkdirSync(out, { recursive: true });
 for (const wf of [router, pspost]) {
   const file = path.join(out, wf.id + ".json");

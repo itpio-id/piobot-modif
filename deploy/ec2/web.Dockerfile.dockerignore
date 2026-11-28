@@ -1,0 +1,18 @@
+# Daftar putih isi image web (konteks = root repo). Semua yang tidak disebut di bawah tidak ikut,
+# termasuk .env*, docker/, deploy/, test/, .scratch/, supabase/, dan runtime scraper.
+*
+!package.json
+!package-lock.json
+!dev-server.cjs
+!vercel.json
+!api/
+!index.html
+!demo.html
+!acc.html
+!manifest.webmanifest
+!service-worker.js
+!assets/
+!icons/
+!piosales/
+**/.env*
+**/node_modules
