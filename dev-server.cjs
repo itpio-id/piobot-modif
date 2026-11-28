@@ -94,7 +94,7 @@ function serveStatic(pathname, req, res) {
   if (!file.startsWith(ROOT + path.sep)) { sendJson(res, 404, { error: "Tidak ditemukan." }); return; }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
   if (!isPublicStatic(path.relative(ROOT, file))) { sendJson(res, 404, { error: "Tidak ditemukan." }); return; }
-  if (!fs.existsSync(file) || !fs.statSync(file).isFile() || file.split(path.sep).some(part => part.startsWith("."))) {
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile() || path.relative(ROOT, file).split(path.sep).some(part => part.startsWith("."))) {
     sendJson(res, 404, { error: "Tidak ditemukan." });
     return;
   }
