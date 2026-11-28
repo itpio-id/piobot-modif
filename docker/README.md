@@ -53,7 +53,8 @@ Contoh nama variabel: `docker/env.example`.
 ## Database lokal (`piobot-db` + `piobot-rest`)
 
 Postgres 16 + PostgREST menggantikan Supabase cloud dengan API yang sama, jadi kode `api/` tetap memakai
-`supabaseRequest` (`SUPABASE_REST_URL=http://piobot-rest:3000`). Saat volume `piobot-db-data` masih kosong, migrasi
+`supabaseRequest` (`PIOBOT_LOCAL_REST_URL=http://piobot-rest:3000`). Bila `docker/.env.web` mengisi `SUPABASE_URL`,
+hanya tabel di `PIOBOT_LOCAL_TABLES` yang ke database lokal; sisanya ke Supabase cloud. Saat volume `piobot-db-data` masih kosong, migrasi
 dijalankan otomatis berurutan:
 
 1. `postgres/00-supabase-compat.sh` – peran `anon`/`authenticated`/`service_role`/`authenticator`, skema `extensions` & stub `auth`
