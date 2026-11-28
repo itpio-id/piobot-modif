@@ -12,3 +12,6 @@ cloudflare/*.json
 
 # Issue tracker lokal (privat, repo ini publik)
 .scratch/
+
+# Hasil restore.sh (dump database, versi aplikasi)
+deploy/ec2/restore-meta/

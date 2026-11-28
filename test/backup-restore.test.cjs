@@ -71,8 +71,12 @@ function write(file, content) {
 }
 
 // Folder contoh: volume palsu berisi data yang wajib ikut, video, dan cache/profil browser.
+const FIXTURES = [];
+test.after(() => { for (const dir of FIXTURES) fs.rmSync(dir, { recursive: true, force: true }); });
+
 function makeFixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "piobot-backup-"));
+  FIXTURES.push(dir);
   const vols = path.join(dir, "vols");
   const keep = {
     "n8n/config": '{"encryptionKey":"n8n-contoh"}',
@@ -142,6 +146,7 @@ function backupEnv(fx, extra = {}) {
     PG_DUMP_BIN: posix(path.join(fx.dir, "bin", "pg_dump")),
     DOCKER_BIN: posix(path.join(fx.dir, "bin", "docker")),
     FAKE_PG_SEEN: posix(fx.seen),
+    BACKUP_LOCK_FILE: posix(path.join(fx.dir, "backup.lock")),
     BACKUP_DATE: "2026-11-29",
     ...extra
   };
@@ -222,6 +227,138 @@ it("restore brings back volumes and .env, without videos or browser cache/profil
   const version = fs.readFileSync(path.join(meta, "app-version.txt"), "utf8");
   assert.match(version, new RegExp(`^commit=${fx.commit}$`, "m"));
   assert.match(version, /^image\.web=piobot-web:9f3c2ab$/m);
+});
+
+it("keeps one archive per semester across the 30 June / 1 July boundary and always replaces terbaru/", async () => {
+  const fx = makeFixture();
+  const latest = path.join(fx.drive, "terbaru", "piobot-full.tar.gz.gpg");
+  const marker = path.join(fx.vols, "n8n", "penanda.txt");
+  for (const date of ["2026-06-29", "2026-06-30", "2026-07-01", "2026-07-02"]) {
+    write(marker, date);
+    const r = await run("backup.sh", ["full"], backupEnv(fx, { BACKUP_DATE: date }));
+    assert.equal(r.code, 0, r.stderr);
+
+    const pulih = await run("restore.sh", ["--force"], restoreEnv(fx));
+    assert.equal(pulih.code, 0, pulih.stderr);
+    assert.equal(fs.readFileSync(path.join(fx.dir, "pulih", "volumes", "n8n", "penanda.txt"), "utf8"), date,
+      `terbaru/ berisi backup ${date}`);
+  }
+  assert.ok(fs.existsSync(latest));
+  assert.deepEqual(listFiles(path.join(fx.drive, "arsip")), [
+    "2026-H1/piobot-full-2026-06-29.tar.gz.gpg",
+    "2026-H2/piobot-full-2026-07-01.tar.gz.gpg"
+  ]);
+});
+
+it("restore with a wrong key or onto existing data changes nothing", async () => {
+  const fx = makeFixture();
+  const b = await run("backup.sh", ["full"], backupEnv(fx));
+  assert.equal(b.code, 0, b.stderr);
+  const pulih = path.join(fx.dir, "pulih");
+
+  const wrong = await run("restore.sh", [], restoreEnv(fx, { BACKUP_ENCRYPTION_KEY: "kunci-salah" }));
+  assert.notEqual(wrong.code, 0);
+  assert.match(wrong.stderr, /kunci salah/);
+  assert.deepEqual(listFiles(pulih), []);
+
+  write(path.join(pulih, "volumes", "hermes", "data-baru.txt"), "jangan ditimpa");
+  write(path.join(pulih, ".env"), "ENV_BARU=1\n");
+  const busy = await run("restore.sh", [], restoreEnv(fx));
+  assert.notEqual(busy.code, 0);
+  assert.match(busy.stderr, /tidak kosong/);
+  assert.deepEqual(listFiles(pulih), [".env", "volumes/hermes/data-baru.txt"]);
+
+  const forced = await run("restore.sh", ["--force"], restoreEnv(fx));
+  assert.equal(forced.code, 0, forced.stderr);
+  assert.equal(fs.existsSync(path.join(pulih, "volumes", "hermes", "data-baru.txt")), false);
+  assert.equal(fs.readFileSync(path.join(pulih, ".env"), "utf8"), ENV_CONTENT);
+  const kept = fs.readdirSync(pulih).filter(n => n.startsWith(".env.sebelum-restore-"));
+  assert.equal(kept.length, 1, ".env lama disimpan, bukan dibuang");
+  assert.equal(fs.readFileSync(path.join(pulih, kept[0]), "utf8"), "ENV_BARU=1\n");
+});
+
+it("daily db backup only replaces terbaru/piobot-db and can be restored on its own", async () => {
+  const fx = makeFixture();
+  const r = await run("backup.sh", ["db"], backupEnv(fx));
+  assert.equal(r.code, 0, r.stderr);
+  assert.deepEqual(listFiles(fx.drive), ["terbaru/piobot-db.tar.gz.gpg"]);
+  assert.equal(fs.readFileSync(path.join(fx.drive, "terbaru", "piobot-db.tar.gz.gpg")).includes("PGDMP-contoh"), false);
+
+  const pulih = await run("restore.sh", ["--db"], restoreEnv(fx));
+  assert.equal(pulih.code, 0, pulih.stderr);
+  assert.deepEqual(listFiles(path.join(fx.dir, "pulih")), ["meta/db/supabase.dump", "meta/manifest.txt"]);
+  assert.equal(fs.readFileSync(path.join(fx.dir, "pulih", "meta", "db", "supabase.dump"), "utf8"), "PGDMP-contoh");
+});
+
+// healthchecks.io palsu: mencatat path setiap ping.
+async function withPingServer(fn) {
+  const http = require("node:http");
+  const pings = [];
+  const server = http.createServer((req, res) => { pings.push(req.url); res.end("OK"); });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  try {
+    return await fn(`http://127.0.0.1:${server.address().port}`, pings);
+  } finally {
+    server.close();
+  }
+}
+
+it("reports start and success, or start and fail, to each schedule's own check", async () => {
+  await withPingServer(async (base, pings) => {
+    const fx = makeFixture();
+    const hc = { HEALTHCHECK_DB_URL: `${base}/cek-db`, HEALTHCHECK_FULL_URL: `${base}/cek-full` };
+
+    const ok = await run("backup.sh", ["db"], backupEnv(fx, hc));
+    assert.equal(ok.code, 0, ok.stderr);
+    assert.deepEqual(pings.splice(0), ["/cek-db/start", "/cek-db"]);
+
+    const full = await run("backup.sh", ["full"], backupEnv(fx, hc));
+    assert.equal(full.code, 0, full.stderr);
+    assert.deepEqual(pings.splice(0), ["/cek-full/start", "/cek-full"]);
+
+    fs.rmSync(fx.drive, { recursive: true, force: true });
+    const bad = await run("backup.sh", ["db"], backupEnv(fx, { ...hc, FAKE_PG_FAIL: "1" }));
+    assert.notEqual(bad.code, 0);
+    assert.deepEqual(pings.splice(0), ["/cek-db/start", "/cek-db/fail"]);
+    assert.deepEqual(listFiles(fx.drive), [], "backup gagal tidak mengunggah apa pun");
+
+    const noKey = await run("backup.sh", ["full"], backupEnv(fx, {
+      ...hc, BACKUP_ENV_FILE: posix(path.join(fx.dir, "tidak-ada.env"))
+    }));
+    assert.notEqual(noKey.code, 0);
+    assert.match(noKey.stderr, /BACKUP_ENCRYPTION_KEY/);
+    assert.deepEqual(pings.splice(0), ["/cek-full/start", "/cek-full/fail"]);
+  });
+});
+
+// Jalur rclone yang dipakai di server, dengan remote lokal (":local:") sebagai pengganti Drive.
+const HAS_RCLONE = !SKIP && spawnSync(BASH, ["-c", "command -v rclone"]).status === 0;
+test("rclone upload: terbaru/ replaced, semester archive uploaded once, restore downloads terbaru/", {
+  skip: SKIP || (!HAS_RCLONE && "rclone tidak terpasang (jalan di container uji Linux)")
+}, async () => {
+  const fx = makeFixture();
+  const remote = { BACKUP_LOCAL_DEST: "", BACKUP_REMOTE: `:local:${posix(fx.drive)}` };
+  for (const date of ["2026-11-29", "2026-12-06"]) {
+    const r = await run("backup.sh", ["full"], backupEnv(fx, { ...remote, BACKUP_DATE: date }));
+    assert.equal(r.code, 0, r.stderr);
+  }
+  assert.deepEqual(listFiles(fx.drive), [
+    "arsip/2026-H2/piobot-full-2026-11-29.tar.gz.gpg",
+    "terbaru/piobot-full.tar.gz.gpg"
+  ]);
+  const pulih = await run("restore.sh", [], restoreEnv(fx, remote));
+  assert.equal(pulih.code, 0, pulih.stderr);
+  assert.match(fs.readFileSync(path.join(fx.dir, "pulih", "meta", "manifest.txt"), "utf8"), /^date=2026-12-06$/m);
+});
+
+test("backup kit holds no ping URLs, database credentials, or keys", () => {
+  for (const rel of listFiles(KIT)) {
+    const text = fs.readFileSync(path.join(KIT, rel), "utf8");
+    assert.doesNotMatch(text, /hc-ping\.com\/[0-9a-f-]{8,}/i, `${rel}: URL ping healthchecks`);
+    assert.doesNotMatch(text, /postgres(ql)?:\/\/[^\s"'$]+:[^\s"'$@]+@/i, `${rel}: koneksi database berpassword`);
+    assert.doesNotMatch(text, /^\s*(export\s+)?(BACKUP_ENCRYPTION_KEY|SUPABASE_DB_URL|HEALTHCHECK_\w+)=\S/m,
+      `${rel}: nilai rahasia tertulis`);
+  }
 });
 
 it("names the semester <year>-H1 up to 30 June and <year>-H2 from 1 July", async () => {

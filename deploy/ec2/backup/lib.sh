@@ -4,7 +4,8 @@
 # Git Bash (Windows): jangan ubah argumen "/src" dsb. jadi path Windows saat memanggil docker.
 export MSYS_NO_PATHCONV=1
 
-die() { echo "GAGAL: $*" >&2; exit 1; }
+LAST_ERROR=""
+die() { LAST_ERROR="$*"; echo "GAGAL: $*" >&2; exit 1; }
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >&2; }
 
 # Path dari env bisa berbentuk C:\... saat dijalankan dari Windows; GNU tar butuh bentuk /c/...
@@ -128,6 +129,15 @@ dest_list() {
     ((rc == 3)) && return 0   # rclone: directory not found
     die "rclone lsf gagal untuk $rel (kode $rc)"
   fi
+}
+
+# Ping healthchecks.io: suffix "" = sukses, "/start", "/fail". URL kosong = tidak dipantau.
+# Gagal ping tidak menggagalkan backup.
+hc_ping() {
+  local url="$1" suffix="$2" body="${3:-}"
+  [[ -n "$url" ]] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "$body" "$url$suffix" ||
+    log "peringatan: ping healthchecks gagal ($suffix)"
 }
 
 dest_get() {

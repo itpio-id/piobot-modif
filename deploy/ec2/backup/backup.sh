@@ -11,7 +11,14 @@ KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$KIT_DIR/lib.sh"
 
 WORK=""
-cleanup() { [[ -n "$WORK" ]] && rm -rf "$WORK"; true; }
+HC_URL=""
+on_exit() {
+  local code="$1"
+  [[ -n "$WORK" ]] && rm -rf "$WORK"
+  if ((code != 0)); then
+    hc_ping "$HC_URL" /fail "backup gagal di $(hostname 2>/dev/null): ${LAST_ERROR:-kode keluar $code}"
+  fi
+}
 
 dump_db() {
   local out="$1"
@@ -106,22 +113,41 @@ run_full() {
   fi
 }
 
+run_db() {
+  local stage="$WORK/stage"
+  mkdir -p "$stage/db"
+  dump_db "$stage/db/supabase.dump"
+  write_manifest "$stage/manifest.txt" db
+  pack "$stage" "$WORK/piobot-db.tar.gz.gpg"
+  dest_put "$WORK/piobot-db.tar.gz.gpg" "terbaru/piobot-db.tar.gz.gpg"
+  log "terunggah: terbaru/piobot-db.tar.gz.gpg"
+}
+
 main() {
   local cmd="${1:-}"
   case "$cmd" in
     semester) semester_for_date "${2:-$(date +%F)}"; return ;;
-    full) ;;
+    db|full) ;;
     *) die "pakai: backup.sh db|full|semester [YYYY-MM-DD]" ;;
   esac
   load_config
+  if [[ "$cmd" == db ]]; then HC_URL="${HEALTHCHECK_DB_URL:-}"; else HC_URL="${HEALTHCHECK_FULL_URL:-}"; fi
+  trap 'on_exit $?' EXIT
+  hc_ping "$HC_URL" /start
+
+  # Cegah dump harian dan backup mingguan jalan bersamaan.
+  if command -v flock >/dev/null 2>&1; then
+    exec 9>"${BACKUP_LOCK_FILE:-${TMPDIR:-/tmp}/piobot-backup.lock}"
+    flock -w 3600 9 || die "backup lain masih berjalan"
+  fi
   require_key
   RUN_DATE="${BACKUP_DATE:-$(date +%F)}"
   SEMESTER="$(semester_for_date "$RUN_DATE")"
   umask 077
   WORK="$(mktemp -d)"
-  trap cleanup EXIT
-  run_full
+  "run_$cmd"
   log "backup $cmd selesai"
+  hc_ping "$HC_URL" ""
 }
 
 main "$@"
