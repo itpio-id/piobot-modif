@@ -39,8 +39,8 @@ env/.env            salinan .env server                                         
 ```
 
 `<kunci>` adalah nama logis (`n8n`, `9router`, `hermes`, `caddy`), bukan nama volume docker,
-supaya arsip bisa dipulihkan ke volume bernama lain (laptop/PC). Ekspor laptop (tiket 06)
-harus menghasilkan format yang sama.
+supaya arsip bisa dipulihkan ke volume bernama lain (laptop/PC). Ekspor laptop memakai format yang
+sama, lihat `deploy/laptop/README.md` (cara restore-nya butuh `RESTORE_VOLUMES` dan `RESTORE_ENV_FILE`).
 
 ## Variabel env
 
