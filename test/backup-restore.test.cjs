@@ -99,26 +99,27 @@ function makeFixture() {
     "hermes/home/.cache/puppeteer/chrome/chrome": "BROWSER"
   };
   for (const [rel, content] of Object.entries({ ...keep, ...drop })) write(path.join(vols, rel), content);
+  const exe = (file, lines) => { write(file, lines.join("\n")); fs.chmodSync(file, 0o755); };
   write(path.join(dir, ".env"), ENV_CONTENT);
 
   const bin = path.join(dir, "bin");
   // pg_dump palsu: mencatat --dbname yang diterima, menulis dump contoh ke stdout.
-  write(path.join(bin, "pg_dump"), [
+  exe(path.join(bin, "pg_dump"), [
     "#!/usr/bin/env bash",
     "for a in \"$@\"; do case \"$a\" in --dbname=*) printf '%s' \"${a#--dbname=}\" > \"$FAKE_PG_SEEN\";; esac; done",
     "[ -n \"${FAKE_PG_FAIL:-}\" ] && { echo 'koneksi ditolak' >&2; exit 2; }",
     "printf 'PGDMP-contoh'",
     ""
-  ].join("\n"));
+  ]);
   // docker palsu: hanya menjawab daftar image container project.
-  write(path.join(bin, "docker"), [
+  exe(path.join(bin, "docker"), [
     "#!/usr/bin/env bash",
     "case \"$1\" in",
     "  ps) printf 'web piobot-web:9f3c2ab\\nn8n docker.n8n.io/n8nio/n8n:2.49.8\\n' ;;",
     "  *) echo \"docker palsu: perintah tidak dikenal $*\" >&2; exit 1 ;;",
     "esac",
     ""
-  ].join("\n"));
+  ]);
 
   const app = path.join(dir, "app");
   fs.mkdirSync(app);
