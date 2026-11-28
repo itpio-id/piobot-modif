@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 
-const APP_URL = String(process.env.APP_URL || "https://itpioassistv2.vercel.app").replace(/\/+$/, "");
+const { publicUrl } = require("./public-url");
 const COOKIE_AGE = 60 * 60 * 24 * 45;
 
 function cookies(req) {
@@ -26,13 +26,13 @@ function clearCookie(res, name, path = "/") {
 function config(provider) {
   const integrationSecret = process.env.INTEGRATION_SECRET;
   if (provider === "google") {
-    const redirectUri = String(process.env.GOOGLE_REDIRECT_URI || process.env.google_redirect_url || "").trim() || APP_URL + "/api/auth/callback/google";
+    const redirectUri = String(process.env.GOOGLE_REDIRECT_URI || process.env.google_redirect_url || "").trim() || publicUrl() + "/api/auth/callback/google";
     const missing = [!process.env.GOOGLE_CLIENT_ID && "GOOGLE_CLIENT_ID", !process.env.GOOGLE_CLIENT_SECRET && "GOOGLE_CLIENT_SECRET", !integrationSecret && "INTEGRATION_SECRET"].filter(Boolean);
     return { missing, clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, integrationSecret, redirectUri };
   }
   const apiToken = String(process.env.CLICKUP_API_TOKEN || "").trim();
   if (apiToken) return { missing: [], apiToken, personalToken: true, integrationSecret };
-  const redirectUri = String(process.env.CLICKUP_REDIRECT_URI || "").trim() || APP_URL + "/api/clickup/callback";
+  const redirectUri = String(process.env.CLICKUP_REDIRECT_URI || "").trim() || publicUrl() + "/api/clickup/callback";
   const missing = [!process.env.CLICKUP_CLIENT_ID && "CLICKUP_CLIENT_ID", !process.env.CLICKUP_CLIENT_SECRET && "CLICKUP_CLIENT_SECRET", !integrationSecret && "INTEGRATION_SECRET"].filter(Boolean);
   return { missing, clientId: process.env.CLICKUP_CLIENT_ID, clientSecret: process.env.CLICKUP_CLIENT_SECRET, integrationSecret, redirectUri, personalToken: false };
 }
@@ -98,12 +98,12 @@ function checkState(req, res, provider, givenState) {
 
 function redirect(res, path) {
   res.statusCode = 302;
-  res.setHeader("Location", `${APP_URL}${path}`);
+  res.setHeader("Location", `${publicUrl()}${path}`);
   res.end();
 }
 
 function query(req) {
-  return new URL(req.url, APP_URL).searchParams;
+  return new URL(req.url, "http://localhost").searchParams;
 }
 
 function error(res, status, message) {
@@ -201,4 +201,4 @@ async function deleteStoredGoogleSession() {
   return supabaseRequest("piobot_integrations?name=eq.google", { method: "DELETE", headers: { Prefer: "return=minimal" } });
 }
 
-module.exports = { APP_URL, addCookie, clearCookie, config, cookies, error, getSession, getStoredGoogleSession, googleAccessToken, query, redirect, seal, setAuthSession, setSession, startState, checkState, supabaseConfig, supabaseRequest, saveStoredGoogleSession, deleteStoredGoogleSession, unseal };
+module.exports = { addCookie, clearCookie, config, cookies, error, getSession, getStoredGoogleSession, googleAccessToken, query, redirect, seal, setAuthSession, setSession, startState, checkState, supabaseConfig, supabaseRequest, saveStoredGoogleSession, deleteStoredGoogleSession, unseal };

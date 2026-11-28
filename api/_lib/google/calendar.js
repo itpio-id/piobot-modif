@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
       const now = new Date();
       let start = now;
       let end = new Date(now.getTime() + 7 * 86400000);
-      const params = new URL(req.url, "https://itpioassistv2.vercel.app").searchParams;
+      const params = new URL(req.url, "http://localhost").searchParams;
       if (params.get("week") === "current") {
         const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now).map(part => [part.type, part.value]));
         const date = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));

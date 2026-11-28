@@ -1,6 +1,7 @@
 const fs = require("fs");
 const http = require("http");
 const path = require("path");
+const { isProduction, publicUrl } = require("./api/_lib/public-url");
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 8765;
@@ -182,7 +183,19 @@ function serveStatic(pathname, req, res) {
   fs.createReadStream(file).pipe(res);
 }
 
-loadLocalEnv();
+// Mode produksi (NODE_ENV=production): env hanya dari proses (compose/.env server), bukan .env.local,
+// dan APP_URL wajib ada supaya link OAuth, invoice, push, dan Drive tidak salah alamat.
+if (!isProduction()) loadLocalEnv();
+let appUrl;
+try {
+  appUrl = new URL(publicUrl());
+  if (!/^https?:$/.test(appUrl.protocol)) throw new Error("APP_URL harus diawali http:// atau https://.");
+} catch (error) {
+  console.error(`PioBot tidak dijalankan: ${error instanceof TypeError ? "APP_URL bukan alamat yang valid." : error.message}`);
+  process.exit(1);
+}
+const HOST = process.env.HOST || "127.0.0.1";
+const LOCAL_ONLY = ["127.0.0.1", "localhost", "::1"].includes(HOST);
 
 const server = http.createServer(async (req, res) => {
   let url;
@@ -223,7 +236,7 @@ server.on("error", error => {
   process.exitCode = 1;
 });
 
-server.listen(PORT, process.env.HOST || "127.0.0.1", () => {
-  console.log(`PioBot lokal berjalan di http://127.0.0.1:${PORT}/`);
-  console.log("Server hanya menerima koneksi dari PC ini.");
+server.listen(PORT, HOST, () => {
+  console.log(`PioBot ${isProduction() ? "produksi" : "lokal"} berjalan di http://${HOST.includes(":") ? `[${HOST}]` : HOST}:${PORT}/ (alamat publik ${appUrl.origin})`);
+  console.log(LOCAL_ONLY ? "Server hanya menerima koneksi dari PC ini." : `Server mendengar di ${HOST}; batasi akses lewat reverse proxy atau firewall.`);
 });

@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const test = require("node:test");
-const { ROOT, startServer } = require("./support/dev-server.cjs");
+const { ROOT, spawnServer, startServer } = require("./support/dev-server.cjs");
 
 const vercel = require(path.join(ROOT, "vercel.json"));
 
@@ -52,5 +52,54 @@ test.describe("web server in laptop mode", () => {
     const response = await server.request("/api/no-such-route");
     assert.equal(response.status, 404);
     assert.equal(response.json.error, "API route tidak ditemukan.");
+  });
+});
+
+test.describe("public links", () => {
+  const APP_URL = "https://pioassist.example.test";
+  let server;
+  test.before(async () => {
+    server = await startServer({
+      APP_URL: APP_URL + "/",
+      GOOGLE_CLIENT_ID: "test-client-id",
+      GOOGLE_CLIENT_SECRET: "test-client-secret",
+      INTEGRATION_SECRET: "test-integration-secret"
+    });
+  });
+  test.after(() => server && server.stop());
+
+  test("Google sign-in started on another host is sent to APP_URL", async () => {
+    const response = await server.request("/api/google/auth");
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.location, "https://pioassist.example.test/api/google/auth");
+  });
+
+  test("Google sign-in on APP_URL uses the APP_URL callback", async () => {
+    const response = await server.request("/api/google/auth", { headers: { Host: "pioassist.example.test" } });
+    assert.equal(response.status, 302);
+    const google = new URL(response.headers.location);
+    assert.equal(google.origin, "https://accounts.google.com");
+    assert.equal(google.searchParams.get("redirect_uri"), "https://pioassist.example.test/api/auth/callback/google");
+  });
+});
+
+test.describe("production mode", () => {
+  test("refuses to start without APP_URL and says why", async () => {
+    const { exited, child } = spawnServer({ NODE_ENV: "production" });
+    const timer = setTimeout(() => child.kill(), 5000);
+    const { code, stdout, stderr } = await exited;
+    clearTimeout(timer);
+    assert.notEqual(code, 0);
+    assert.doesNotMatch(stdout, /berjalan/);
+    assert.match(stderr, /APP_URL/);
+  });
+
+  test("starts when APP_URL is set", async () => {
+    const server = await startServer({ NODE_ENV: "production", APP_URL: "https://pioassist.example.test" });
+    try {
+      assert.equal((await server.request("/")).status, 200);
+    } finally {
+      server.stop();
+    }
   });
 });
