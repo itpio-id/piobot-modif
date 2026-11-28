@@ -1,13 +1,16 @@
-// Default: KIE (Claude Opus 5). Stack lokal mengarahkan chat ke 9Router lewat CHAT_API_URL/CHAT_MODEL/CHAT_API_KEY.
-const API_URL = process.env.CHAT_API_URL || "https://api.kie.ai/claude/v1/messages";
+const ROUTED_CHAT_URL = process.env.CHAT_API_URL;
+const API_URL = ROUTED_CHAT_URL || "https://api.kie.ai/claude/v1/messages";
 const MODEL = process.env.CHAT_MODEL || "claude-opus-5";
+const FALLBACK_MODEL = ROUTED_CHAT_URL && process.env.CHAT_FALLBACK_MODEL;
+const PROVIDER_NAME = /^https?:\/\/9router(?::\d+)?\//.test(API_URL) ? "9Router" : ROUTED_CHAT_URL ? "Layanan model" : "Kie AI";
 const runResearch = require("./_lib/research");
 const { verifyAuth } = require("./_lib/auth");
 const chatTools = require("./_lib/chat-tools");
 const {askLumagen, buildPioBotLumagenQuery, normalizeInteractionId} = require("./_lib/lumagen");
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_CHARS = 3000;
-const KIE_TIMEOUT_MS = 45_000;
+const CHAT_DEADLINE_MS = 54_000;
+const PRIMARY_ATTEMPT_MS = 12_000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 12;
 const requestCounts = new Map();
@@ -87,36 +90,56 @@ async function readModelStream(response, onText) {
         continue;
       }
       const event = JSON.parse(data);
-      if (event.type === "error") throw new Error("Kie stream failed");
+      if (event.type === "error" || event.error) throw new Error("Chat provider stream failed");
       if (event.type === "message_stop") complete = true;
       const delta = event.delta?.type === "text_delta" ? event.delta.text
-        : event.content_block?.type === "text" ? event.content_block.text : "";
+        : event.content_block?.type === "text" ? event.content_block.text
+        : event.choices?.[0]?.delta?.content;
       if (delta) {
         text += delta;
         onText(delta);
       }
     }
   }
-  if (!complete) throw new Error("Kie stream ended early");
+  if (!complete) throw new Error("Chat provider stream ended early");
   return { content: [{ type: "text", text }] };
 }
 
-function kieFailure(status, hasAttachment) {
+async function fetchProviderReply(payload, apiKey, signal, onText) {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal
+  });
+  const data = payload.stream && response.ok && response.headers.get("content-type")?.includes("text/event-stream")
+    ? await readModelStream(response, onText)
+    : await response.json().catch(error => {
+      if (signal.aborted) throw signal.reason;
+      if (error.name !== "SyntaxError") throw error;
+      return {};
+    });
+  const code = Number(data?.code ?? data?.error?.code);
+  const errorCode = Number.isInteger(code) && code >= 400 && code <= 599 ? code : !response.ok ? response.status : null;
+  return { data, errorCode };
+}
+
+function providerFailure(status, hasAttachment) {
   switch (status) {
     case 401:
     case 403:
-      return [502, "KIE_ACCESS_DENIED", `Kie AI menolak API key atau izin Claude Opus 5 (kode ${status}). Periksa izin model untuk key Production.`];
+      return [502, "KIE_ACCESS_DENIED", `${PROVIDER_NAME} menolak akses model (kode ${status}).`];
     case 402:
-      return [503, "KIE_INSUFFICIENT_CREDITS", "Kredit akun Kie AI tidak cukup (kode 402). Periksa saldo akun Kie."];
+      return [503, "KIE_INSUFFICIENT_CREDITS", `Kredit akun ${PROVIDER_NAME} tidak cukup (kode 402).`];
     case 429:
-      return [503, "KIE_RATE_LIMIT", "Batas frekuensi permintaan Kie AI tercapai (kode 429). Tunggu sebentar lalu coba lagi."];
+      return [503, "KIE_RATE_LIMIT", `Batas frekuensi permintaan ${PROVIDER_NAME} tercapai (kode 429). Tunggu sebentar lalu coba lagi.`];
     case 400:
     case 422:
       return [502, "KIE_INVALID_REQUEST", hasAttachment
-        ? `Kie AI menolak format permintaan dengan lampiran (kode ${status}). Coba kirim teks atau lampiran yang lebih kecil.`
-        : `Kie AI menolak format permintaan PioBot (kode ${status}).`];
+        ? `${PROVIDER_NAME} menolak format permintaan dengan lampiran (kode ${status}). Coba kirim teks atau lampiran yang lebih kecil.`
+        : `${PROVIDER_NAME} menolak format permintaan PioBot (kode ${status}).`];
     default:
-      return [502, "KIE_UPSTREAM_ERROR", `Kie AI gagal memproses permintaan (kode ${status}). Coba lagi sebentar.`];
+      return [502, "KIE_UPSTREAM_ERROR", `${PROVIDER_NAME} gagal memproses permintaan (kode ${status}). Coba lagi sebentar.`];
   }
 }
 
@@ -236,7 +259,7 @@ async function handler(req, res) {
   }
 
   if (req.method === "GET") {
-    return res.status(200).json({ configured: Boolean(process.env.LUMA_API_KEY || process.env.CHAT_API_KEY || process.env.KIE_API_KEY) });
+    return res.status(200).json({ configured: Boolean(ROUTED_CHAT_URL ? process.env.CHAT_API_KEY : process.env.LUMA_API_KEY || process.env.CHAT_API_KEY || process.env.KIE_API_KEY) });
   }
   if (req.method !== "POST") {
     res.setHeader("Allow", "GET, POST");
@@ -305,7 +328,7 @@ async function handler(req, res) {
     return res.status(status).json({ error, code, actions });
   }
 
-  const apiKey = process.env.CHAT_API_KEY || process.env.KIE_API_KEY;
+  const apiKey = process.env.CHAT_API_KEY || (!ROUTED_CHAT_URL && process.env.KIE_API_KEY);
 
   if (attachment) {
     const name = String(attachment.name || "Lampiran").slice(0, 180);
@@ -361,14 +384,15 @@ async function handler(req, res) {
       if (reply) return res.status(200).json({ reply, sources: [], actions: [] });
       if (disconnect.signal.aborted) return;
     }
-    const deadline = Date.now()+54000;
-    let primaryAvailable = Boolean(process.env.LUMA_API_KEY) && !attachment?.base64;
+    const deadline = Date.now() + CHAT_DEADLINE_MS;
+    let activeModel = MODEL;
+    let primaryAvailable = !ROUTED_CHAT_URL && Boolean(process.env.LUMA_API_KEY) && !attachment?.base64;
     let interactionId=normalizeInteractionId(req.body && req.body.interaction_id);
 
     for (let turn = 0; turn < 4; turn += 1) {
       const stream = wantsStream && !tools.length && !attachment;
       const payload = {
-        model: MODEL,
+        model: activeModel,
         system: `${SYSTEM_PROMPT} ${roleNote}`,
         messages: conversation,
         ...(tools.length ? { tools } : { thinkingFlag: false }),
@@ -391,31 +415,40 @@ async function handler(req, res) {
           }
         }catch{primaryAvailable=false;if(disconnect.signal.aborted)return;}
       }
-      if(!data){
-      if (!apiKey) return fail(503,"PROVIDER_UNAVAILABLE","Layanan chat sementara tidak tersedia.");
-      const kieDeadline=AbortSignal.any([disconnect.signal,AbortSignal.timeout(Math.max(1,deadline-Date.now()))]);
-      payload.system += " "+buildPioBotLumagenQuery("",auth);
-      const upstream = await fetch(API_URL, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: kieDeadline
-      });
-      data = {};
-      if (stream && upstream.ok && upstream.headers.get("content-type")?.includes("text/event-stream")) {
-        data = await readModelStream(upstream, text => emit({ type: "delta", text }));
-      } else {
-        const rawBody = await upstream.text();
-        try { data = JSON.parse(rawBody); } catch {}
-      }
-      const providerCode = Number(data && data.code);
-      const providerError = Number.isInteger(providerCode) && providerCode >= 400 && providerCode <= 599;
-      if (!upstream.ok || providerError) {
-        const failureCode = providerError ? providerCode : upstream.status;
-        console.error("KIE API request failed", { httpStatus: upstream.status, providerCode: failureCode });
-        return fail(...kieFailure(failureCode, Boolean(attachment)));
-      }
-
+      if (!data) {
+        if (!apiKey) return fail(503, "PROVIDER_UNAVAILABLE", "Layanan chat sementara tidak tersedia.");
+        payload.system += " " + buildPioBotLumagenQuery("", auth);
+        const canFallback = FALLBACK_MODEL && activeModel !== FALLBACK_MODEL;
+        const remaining = Math.max(1, deadline - Date.now());
+        const primaryTimeout = canFallback ? Math.min(PRIMARY_ATTEMPT_MS, Math.max(1, remaining - 4_000)) : remaining;
+        let startedReply = false;
+        const onText = text => {
+          startedReply = true;
+          emit({ type: "delta", text });
+        };
+        const send = (model, timeout) => fetchProviderReply(
+          { ...payload, model },
+          apiKey,
+          AbortSignal.any([disconnect.signal, AbortSignal.timeout(timeout)]),
+          onText
+        );
+        let reply;
+        try {
+          reply = await send(activeModel, primaryTimeout);
+        } catch (error) {
+          if (!canFallback || startedReply || disconnect.signal.aborted || error.name !== "TimeoutError") throw error;
+        }
+        const code = reply?.errorCode;
+        if (canFallback && !startedReply && (!reply || code === 404 || code === 408 || code === 429 || code >= 500)) {
+          activeModel = FALLBACK_MODEL;
+          console.warn("Chat model fallback", { provider: PROVIDER_NAME, reason: code || "timeout" });
+          reply = await send(activeModel, Math.max(1, deadline - Date.now()));
+        }
+        if (reply.errorCode) {
+          console.error("Chat provider request failed", { provider: PROVIDER_NAME, code: reply.errorCode });
+          return fail(...providerFailure(reply.errorCode, Boolean(attachment)));
+        }
+        data = reply.data;
       }
       const normalized = getProviderMessage(data);
       finalData = normalized.payload;
@@ -450,7 +483,7 @@ async function handler(req, res) {
     }
 
     if (!finalReply) finalReply = getAssistantReply(finalData || {});
-    if (!finalReply) return fail(502, "KIE_EMPTY_RESPONSE", "Kie AI mengembalikan respons tanpa teks. Coba kirim lagi.");
+    if (!finalReply) return fail(502, "KIE_EMPTY_RESPONSE", `${PROVIDER_NAME} mengembalikan respons tanpa teks. Coba kirim lagi.`);
     const researchSources = researchResults.flatMap(result => result.sources || []);
     const sources = [...researchSources, ...notes].filter((source, index, all) => source && source.url && all.findIndex(item => item.url === source.url) === index).slice(0, 12);
     const result = { reply: pendingActions.length ? pendingActions.map(a=>a.payload?.title||a.payload?.itemName||a.type).join("\n")+"\nSilakan berikan jawaban “ya” atau “tidak, karena …”." : finalReply.trim(), sources, actions: pendingActions, interaction_id: interactionId };
@@ -460,14 +493,14 @@ async function handler(req, res) {
     }
     return res.status(200).json(result);
   } catch (error) {
-    console.error("KIE API connection failed", error && error.name ? error.name : "unknown error");
+    console.error("Chat provider connection failed", { provider: PROVIDER_NAME, error: error?.name || "unknown error" });
     if (error && (error.name === "TimeoutError" || error.name === "AbortError")) {
       const message = tools.length
-        ? "Claude Opus 5 di Kie AI belum menyelesaikan permintaan tool dalam 45 detik (timeout)."
-        : "Claude Opus 5 di Kie AI belum membalas dalam 45 detik (timeout). Coba kirim lagi.";
+        ? `${PROVIDER_NAME} belum menyelesaikan permintaan tool dalam batas waktu. Coba kirim lagi.`
+        : `${PROVIDER_NAME} belum membalas dalam batas waktu. Coba kirim lagi.`;
       return fail(504, "KIE_TIMEOUT", message);
     }
-    return fail(502, "KIE_CONNECTION_FAILED", "Koneksi server PioBot ke Kie AI gagal. Coba kirim lagi sebentar.");
+    return fail(502, "KIE_CONNECTION_FAILED", `Koneksi server PioBot ke ${PROVIDER_NAME} gagal. Coba kirim lagi sebentar.`);
   }
 }
 

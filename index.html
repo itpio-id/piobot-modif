@@ -6,7 +6,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/piobot-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/piobot-180.png">
-<title>PioBot Workspace — ITPIO</title>
+<title>PioBot</title>
 <meta name="description" content="Workspace digital ITPIO untuk chat, jadwal, materi, ClickUp, dan riset harga.">
 <style>
 :root{--bg:#0b1014;--surface:#11191f;--surface2:#172229;--line:#25343c;--ink:#eef4f4;--muted:#96a9ae;--mint:#75efc0;--blue:#82b9ff;--gold:#e2b47a;--danger:#ff8b83;--radius:19px}
@@ -212,7 +212,7 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
     <header class="topbar">
       <a class="topbar-brand" href="/" aria-label="Kembali ke PioBot">
         <div class="avatar-sm topbar-avatar"><img src="/assets/piobot-avatar.webp" alt="Avatar PioBot"></div>
-        <div class="topbar-copy"><div class="eyebrow">PioBot.agent <span class="topbar-workspace-label">ITPIO Workspace</span></div><span class="topbar-module">Invoice Generator by ITPIO</span></div>
+        <div class="topbar-copy"><div class="eyebrow">PioBot <span class="topbar-workspace-label">ITPIO Workspace</span></div><span class="topbar-module">Invoice Generator by ITPIO</span></div>
       </a>
       <div id="workspaceHelp"></div>
       <div class="topbar-nav-slot" id="topbarNavSlot"></div>
@@ -336,7 +336,7 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
     </section>
     <section class="auth-flow-page" id="guestPage" hidden>
       <div class="auth-flow-card"><span class="auth-flow-kicker">Layanan ITPIO</span><h1 id="guestTitle">Halo, kenalan dulu ya</h1><p>Isi data berikut supaya tim ITPIO bisa menindaklanjuti lewat WhatsApp. Setelah itu kamu bisa langsung chat dengan PioBot.</p>
-        <form id="guestForm" class="auth-flow-form" novalidate><label for="guestName">Nama lengkap</label><input id="guestName" autocomplete="name" maxlength="60" required><label for="guestEmail">Email</label><input id="guestEmail" type="email" autocomplete="email" maxlength="254" required><label for="guestWhatsapp">Nomor WhatsApp</label><input id="guestWhatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890" required><label for="guestService">Layanan</label><select id="guestService" required><option value="">Pilih layanan</option><option>Servis laptop/PC</option><option>Jual beli laptop/HP</option><option>Kelas AI</option><option>Website</option><option>Aplikasi</option><option>Konten digital</option><option>Lainnya</option></select><label for="guestComplaint">Keluhan atau kebutuhan</label><textarea id="guestComplaint" maxlength="500" rows="3" required placeholder="Ceritakan singkat, misalnya: laptop mati total setelah update."></textarea><button class="btn primary" type="submit">Mulai chat dengan PioBot</button><div class="statusline" id="guestStatus" aria-live="polite"></div></form>
+        <form id="guestForm" class="auth-flow-form" novalidate><label for="guestName">Nama lengkap</label><input id="guestName" autocomplete="name" maxlength="60" required><label for="guestEmail">Email</label><input id="guestEmail" type="email" autocomplete="email" maxlength="254" required><label for="guestWhatsapp">Nomor WhatsApp</label><input id="guestWhatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890" required><label for="guestService">Layanan</label><select id="guestService" required><option value="">Pilih layanan</option><option>Servis laptop/PC</option><option>Jual beli laptop/HP</option><option>Kelas AI</option><option>Website</option><option>Aplikasi</option><option>Konten digital</option><option>Digital marketing</option><option>Manajemen marketplace</option><option>Pengadaan IT</option><option>IT maintenance</option><option>Domain &amp; email bisnis</option><option>Lainnya</option></select><label for="guestComplaint">Keluhan atau kebutuhan</label><textarea id="guestComplaint" maxlength="2000" rows="3" required placeholder="Ceritakan singkat, misalnya: laptop mati total setelah update."></textarea><button class="btn primary" type="submit">Mulai chat dengan PioBot</button><div class="statusline" id="guestStatus" aria-live="polite"></div></form>
         <button type="button" class="auth-flow-back" id="guestPageBack">Kembali ke pilihan login</button>
       </div>
     </section>
@@ -452,12 +452,85 @@ qs("#floatingLogin").addEventListener("click", () => openAuthPage("loginChoicePa
 qs("#floatingOwnerLogin").addEventListener("click", () => qs("#ownerLogin").click());
 qs("#floatingStaffLogin").addEventListener("click", () => openAuthPage("adminLoginPage"));
 let guestSource="pioassist";
-function openGuestPage(prefill){const p=prefill||{};if(p.name&&!qs("#guestName").value)qs("#guestName").value=String(p.name).slice(0,60);if(p.email&&!qs("#guestEmail").value)qs("#guestEmail").value=String(p.email).slice(0,254);openAuthPage("guestPage");const firstEmpty=Array.from(qs("#guestForm").querySelectorAll("input,select,textarea")).find(function(el){return !el.value});(firstEmpty||qs("#guestComplaint")).focus()}
-qs("#floatingGuestLogin").addEventListener("click",function(){openGuestPage()});
+const guestServiceAliases=new Map([
+  ["website & hosting","Website"],
+  ["aplikasi custom & ai","Aplikasi"],
+  ["custom apps & ai","Aplikasi"],
+  ["marketplace management","Manajemen marketplace"],
+  ["it procurement","Pengadaan IT"],
+  ["maintenance it","IT maintenance"],
+  ["business email & domain","Domain & email bisnis"],
+  ["other","Lainnya"]
+]);
+function openGuestPage(prefill){
+  prefill=prefill||{};
+  const name=qs("#guestName");
+  const email=qs("#guestEmail");
+  const service=qs("#guestService");
+  const complaint=qs("#guestComplaint");
+  if(prefill.name&&!name.value)name.value=String(prefill.name).slice(0,60);
+  if(prefill.email&&!email.value)email.value=String(prefill.email).slice(0,254);
+  if(prefill.service&&!service.value){
+    const requested=String(prefill.service).trim().toLowerCase();
+    const option=Array.from(service.options).find(item=>item.value.toLowerCase()===requested);
+    service.value=guestServiceAliases.get(requested)||option?.value||"";
+  }
+  if(prefill.complaint&&!complaint.value)complaint.value=String(prefill.complaint).slice(0,complaint.maxLength);
+  openAuthPage("guestPage");
+  const firstEmpty=Array.from(qs("#guestForm").querySelectorAll("input,select,textarea")).find(element=>!element.value);
+  (firstEmpty||complaint).focus();
+}
+qs("#floatingGuestLogin").addEventListener("click",function(){guestSource="pioassist";openGuestPage()});
 qs("#guestPageBack").addEventListener("click",function(){openAuthPage("loginChoicePage")});
-qs("#guestForm").addEventListener("submit",async function(event){event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;status("guestStatus","Menyimpan data…");try{await api("/api/auth/guest",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:qs("#guestName").value,email:qs("#guestEmail").value,whatsapp:qs("#guestWhatsapp").value,service:qs("#guestService").value,complaint:qs("#guestComplaint").value,source:guestSource})});status("guestStatus","");const complaint=qs("#guestComplaint").value.trim();await loadIntegrations();notify("Data tersimpan. Silakan chat dengan PioBot.");if(complaint){chatInput.value=complaint;chatInput.focus()}}catch(error){status("guestStatus",error.message,"error")}finally{button.disabled=false}});
+qs("#guestForm").addEventListener("submit",async function(event){
+  event.preventDefault();
+  const button=event.currentTarget.querySelector('button[type="submit"]');
+  if(button.disabled)return;
+  const source=guestSource;
+  const complaint=qs("#guestComplaint").value.trim();
+  button.disabled=true;
+  status("guestStatus","Menyimpan data…");
+  try{
+    await api("/api/auth/guest",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      name:qs("#guestName").value,email:qs("#guestEmail").value,whatsapp:qs("#guestWhatsapp").value,
+      service:qs("#guestService").value,complaint,source
+    })});
+    status("guestStatus","");
+    await loadIntegrations();
+    activateView("chat");
+    if(source==="itpio.id"&&complaint&&!busy&&!pendingChatAttachment&&!pendingDecisions.length){
+      await sendChat(complaint);
+    }else if(complaint){
+      notify("Data tersimpan. Silakan chat dengan PioBot.");
+      chatInput.value=complaint;
+      chatInput.focus();
+    }
+  }catch(error){status("guestStatus",error.message,"error")}
+  finally{button.disabled=false}
+});
 // Mode dari tombol chat di itpio.id: #mode=owner | piocheck | guest&name=...
-function handleEntryMode(session){const hash=new URLSearchParams(location.hash.replace(/^#/,""));const mode=hash.get("mode");if(!mode)return;history.replaceState(null,"",location.pathname+location.search);if(session&&session.role&&session.role!=="public")return;if(mode==="owner"){location.href="/api/google/auth";return}if(mode==="piocheck"){openAuthPage("adminLoginPage");return}if(mode==="guest"){guestSource="itpio.id";openGuestPage({name:hash.get("name")})}}
+function handleEntryMode(session){
+  const hash=new URLSearchParams(location.hash.replace(/^#/,""));
+  const mode=hash.get("mode");
+  if(!mode)return;
+  history.replaceState(null,"",location.pathname+location.search);
+  if(session?.role==="guest"&&mode==="guest"){
+    const complaint=(hash.get("message")||"").trim().slice(0,2000);
+    if(complaint){
+      activateView("chat");
+      chatInput.value=complaint;
+      chatInput.focus();
+    }
+    return;
+  }
+  if(session?.role&&session.role!=="public")return;
+  if(mode==="owner"){location.href="/api/google/auth";return}
+  if(mode==="piocheck"){openAuthPage("adminLoginPage");return}
+  if(mode==="guest"){
+    guestSource="itpio.id";
+    openGuestPage({name:hash.get("name"),service:hash.get("service"),complaint:hash.get("message")});
+  }
+}
 qs("#floatingDemoLogin").addEventListener("click",async function(){try{await checkerAction("demo",{username:"demo"});await loadIntegrations();notify("Mode demo aktif. Data tidak disimpan.")}catch(error){status("staffLoginStatus",error.message,"error")}});
 qs("#usageGuidePage").addEventListener("click", event => {
   const example = event.target.closest("[data-guide-prompt]");
@@ -643,7 +716,7 @@ function remindGuestToLogin(session) {
   } catch {}
   openAuthPage("loginChoicePage");
 }
-async function loadIntegrations({ remindLogin = false } = {}){try{const session=await api("/api/auth/session");applyAuthState(session);if(remindLogin)remindGuestToLogin(session);const data=await api("/api/integrations");googleConnected=data.google.connected;clickupConnected=data.clickup.connected;googleConfigured=data.google.configured;clickupConfigured=data.clickup.configured;syncChatActionLabels(data.google,data.clickup);api("/api/chat").then(function(x){apiStatus.textContent=x.configured?"Ready":"⚠️ KIE belum disetel"}).catch(function(){apiStatus.textContent="AI belum tersedia"});if(googleConnected&&accessRole==="owner")loadWeeklySummary();if(qs("#screen-calendar.active"))loadCalendar();if(qs("#screen-clickup.active")){loadDrive();if(clickupConnected)loadLists()}syncPushState()}catch(e){googleConnected=clickupConnected=googleConfigured=clickupConfigured=false;syncChatActionLabels();apiStatus.textContent="API belum siap"}}
+async function loadIntegrations({ remindLogin = false } = {}){try{const session=await api("/api/auth/session");applyAuthState(session);if(remindLogin)remindGuestToLogin(session);const data=await api("/api/integrations");googleConnected=data.google.connected;clickupConnected=data.clickup.connected;googleConfigured=data.google.configured;clickupConfigured=data.clickup.configured;syncChatActionLabels(data.google,data.clickup);api("/api/chat").then(function(x){apiStatus.textContent=x.configured?"Ready":"⚠️ Layanan AI belum disetel"}).catch(function(){apiStatus.textContent="AI belum tersedia"});if(googleConnected&&accessRole==="owner")loadWeeklySummary();if(qs("#screen-calendar.active"))loadCalendar();if(qs("#screen-clickup.active")){loadDrive();if(clickupConnected)loadLists()}syncPushState()}catch(e){googleConnected=clickupConnected=googleConfigured=clickupConfigured=false;syncChatActionLabels();apiStatus.textContent="API belum siap"}}
 function connect(service){const ready=service==="google"?googleConfigured:clickupConfigured;if(!ready){notify(service==="google"?"Setup Vercel: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, INTEGRATION_SECRET.":"Setup Vercel: CLICKUP_CLIENT_ID, CLICKUP_CLIENT_SECRET, INTEGRATION_SECRET.");return}location.href="/api/"+service+"/auth"+(service==="google"?"?connect=1":"")}
 async function disconnect(service){try{await api("/api/"+service+"/disconnect",{method:"POST"});notify("Koneksi "+service+" diputus.");await loadIntegrations()}catch(e){notify(e.message)}}
 qs("#googleDisconnect").addEventListener("click",function(){disconnect("google")});qs("#clickupDisconnect").addEventListener("click",function(){disconnect("clickup")});

@@ -1,7 +1,7 @@
 const { setAuth } = require("../auth");
 const { supabaseRequest } = require("../integrations");
 
-const SERVICES = ["Servis laptop/PC", "Jual beli laptop/HP", "Kelas AI", "Website", "Aplikasi", "Konten digital", "Lainnya"];
+const SERVICES = ["Servis laptop/PC", "Jual beli laptop/HP", "Kelas AI", "Website", "Aplikasi", "Konten digital", "Digital marketing", "Manajemen marketplace", "Pengadaan IT", "IT maintenance", "Domain & email bisnis", "Lainnya"];
 const attempts = new Map();
 const WINDOW_MS = 60 * 60 * 1000;
 const LIMIT = 10;
@@ -34,13 +34,13 @@ function parseGuest(body) {
   const email = cleanText(body?.email, 254).toLowerCase();
   const whatsapp = normalizeWhatsapp(body?.whatsapp);
   const service = SERVICES.includes(body?.service) ? body.service : "";
-  const complaint = cleanText(body?.complaint, 500);
+  const complaint = cleanText(body?.complaint, 2000);
   const source = ["itpio.id", "google"].includes(body?.source) ? body.source : "pioassist";
   if (name.length < 2) return { error: "Isi nama kamu (minimal 2 huruf)." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: "Format email belum benar." };
   if (!whatsapp) return { error: "Nomor WhatsApp belum benar. Contoh: 0812 3456 7890." };
   if (!service) return { error: "Pilih layanan yang ingin kamu tanyakan." };
-  if (complaint.length < 5) return { error: "Ceritakan singkat keluhan atau kebutuhan kamu." };
+  if (complaint.length < (source === "itpio.id" ? 1 : 5)) return { error: "Ceritakan singkat keluhan atau kebutuhan kamu." };
   return { lead: { name, email, whatsapp, service, complaint, source } };
 }
 

@@ -152,18 +152,20 @@ async function refreshGoogleSession(session, res) {
   return updated;
 }
 
-function supabaseConfig() {
+const localTables = new Set((process.env.PIOBOT_LOCAL_TABLES || "").split(",").map(table => table.trim()).filter(Boolean));
+
+function supabaseConfig(useLocal = false) {
+  const localRest = String(process.env.PIOBOT_LOCAL_REST_URL || "").trim().replace(/\/+$/, "");
+  const localKey = String(process.env.PIOBOT_LOCAL_SERVICE_ROLE_KEY || "").trim();
+  if (useLocal && localRest && localKey) return { url: localRest, rest: localRest, key: localKey };
   const url = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").trim().replace(/\/+$/, "");
-  return {
-    url,
-    // Database lokal (PostgREST tanpa prefix /rest/v1) memakai SUPABASE_REST_URL.
-    rest: String(process.env.SUPABASE_REST_URL || (url ? url + "/rest/v1" : "")).trim().replace(/\/+$/, ""),
-    key: String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim()
-  };
+  const rest = String(process.env.SUPABASE_REST_URL || (url ? url + "/rest/v1" : localRest)).trim().replace(/\/+$/, "");
+  const key = String(process.env.SUPABASE_SERVICE_ROLE_KEY || (rest === localRest ? localKey : "")).trim();
+  return { url: url || localRest, rest, key };
 }
 
 async function supabaseRequest(path, options = {}) {
-  const cfg = supabaseConfig();
+  const cfg = supabaseConfig(localTables.has(path.split("?")[0]));
   if (!cfg.rest || !cfg.key) throw new Error("Setup server belum lengkap: SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY.");
   const response = await fetch(cfg.rest + "/" + path, {
     ...options,

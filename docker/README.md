@@ -11,7 +11,7 @@ browser ──127.0.0.1:8765──▶ piobot-web    (web PioBot + /acc, dev-serv
            127.0.0.1:54329─▶ piobot-db     (Postgres, untuk psql/DBeaver)
 
 piobot-web ──service_role JWT──▶ piobot-rest:3000 (PostgREST) ──▶ piobot-db
-piobot-web /api/chat ──▶ 9router /v1/messages (gemini/gemini-3.5-flash-lite; di Vercel tetap KIE)
+piobot-web /api/chat ──▶ 9router /v1/messages (gemini/gemini-3.8-flash; fallback gemini/gemini-3.5-flash-lite)
 Hermes cron (tanpa LLM)
   ├─ tiap menit   ──▶ n8n webhook piobot-router      ──▶ Router Tiket
   ├─ tiap menit   ──▶ piobot-web /api/cron/reminders  (pengingat kalender)
