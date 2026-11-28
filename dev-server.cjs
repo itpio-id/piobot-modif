@@ -62,6 +62,63 @@ async function readBody(req, res) {
   return raw;
 }
 
+// Aturan alamat dan header dibaca dari vercel.json supaya server ini berperilaku sama dengan Vercel.
+const VERCEL_CONFIG = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
+
+// Pola sumber gaya Vercel: "/acc", "/api/:group(auth|google)/:action", "/(.*)".
+function compileSource(source) {
+  let pattern = "";
+  for (let i = 0; i < source.length;) {
+    const param = /^:([A-Za-z_][A-Za-z0-9_]*)/.exec(source.slice(i));
+    if (param) {
+      i += param[0].length;
+      let group = "[^/]+";
+      if (source[i] === "(") ({ group, end: i } = readGroup(source, i));
+      pattern += `(?<${param[1]}>${group})`;
+    } else if (source[i] === "(") {
+      const { group, end } = readGroup(source, i);
+      pattern += `(?:${group})`;
+      i = end;
+    } else {
+      pattern += source[i].replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+      i += 1;
+    }
+  }
+  return new RegExp(`^${pattern}$`);
+}
+
+function readGroup(source, start) {
+  let depth = 0;
+  for (let i = start; i < source.length; i += 1) {
+    if (source[i] === "(") depth += 1;
+    else if (source[i] === ")" && --depth === 0) return { group: source.slice(start + 1, i), end: i + 1 };
+  }
+  throw new Error(`Pola vercel.json tidak valid: ${source}`);
+}
+
+const HEADER_RULES = (VERCEL_CONFIG.headers || []).map(rule => ({ match: compileSource(rule.source), headers: rule.headers }));
+const REWRITE_RULES = (VERCEL_CONFIG.rewrites || []).map(rule => ({ match: compileSource(rule.source), destination: rule.destination }));
+
+// Kembalikan URL tujuan rewrite (query asli tetap dibawa), atau URL asli bila tidak ada aturan yang cocok.
+function applyRewrites(url) {
+  for (const rule of REWRITE_RULES) {
+    const found = rule.match.exec(url.pathname);
+    if (!found) continue;
+    const groups = found.groups || {};
+    const destination = new URL(rule.destination.replace(/:(\w+)/g, (all, name) => name in groups ? groups[name] : all), url.origin);
+    for (const [key, value] of url.searchParams) if (!destination.searchParams.has(key)) destination.searchParams.append(key, value);
+    return destination;
+  }
+  return url;
+}
+
+function applyHeaderRules(pathname, res) {
+  for (const rule of HEADER_RULES) {
+    if (!rule.match.test(pathname)) continue;
+    for (const { key, value } of rule.headers) res.setHeader(key, value);
+  }
+}
+
 function apiFileFor(pathname) {
   const route = pathname.replace(/^\/api\/?/, "");
   if (!route || route.split("/").some(part => !part || part.startsWith("_") || part === "." || part === "..")) return null;
@@ -89,7 +146,7 @@ function serveStatic(pathname, req, res) {
     return;
   }
   const route = decoded.replace(/\/+$/, "") || "/";
-  const relative = route === "/" || route === "/blueprint" ? "index.html" : route === "/acc" ? "acc.html" : route.replace(/^[/\\]+/, "");
+  const relative = route === "/" ? "index.html" : route.replace(/^[/\\]+/, "");
   let file = path.resolve(ROOT, relative);
   if (!file.startsWith(ROOT + path.sep)) { sendJson(res, 404, { error: "Tidak ditemukan." }); return; }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
@@ -101,7 +158,6 @@ function serveStatic(pathname, req, res) {
   }
   res.statusCode = 200;
   res.setHeader("Content-Type", MIME_TYPES[path.extname(file).toLowerCase()] || "application/octet-stream");
-  res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Cache-Control", "no-store");
   if (path.extname(file).toLowerCase() === ".mp4") {
     const size = fs.statSync(file).size;
@@ -132,10 +188,12 @@ const server = http.createServer(async (req, res) => {
   let url;
   try { url = new URL(req.url, `http://127.0.0.1:${PORT}`); }
   catch { sendJson(res, 400, { error: "URL tidak valid." }); return; }
+  applyHeaderRules(url.pathname, res);
+  const target = applyRewrites(url);
 
-  if (url.pathname.startsWith("/api/")) {
-    const file = apiFileFor(url.pathname) || path.join(ROOT, "api", "workspace.js");
-    req.query = Object.fromEntries(url.searchParams.entries());
+  if (target.pathname.startsWith("/api/")) {
+    const file = apiFileFor(target.pathname) || path.join(ROOT, "api", "workspace.js");
+    req.query = Object.fromEntries(target.searchParams.entries());
     req.body = await readBody(req, res);
     if (res.writableEnded) return;
     res.status = code => { res.statusCode = code; return res; };
@@ -156,7 +214,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  serveStatic(url.pathname, req, res);
+  serveStatic(target.pathname, req, res);
 });
 
 server.on("error", error => {
