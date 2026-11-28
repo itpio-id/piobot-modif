@@ -70,6 +70,16 @@ function apiFileFor(pathname) {
   return file;
 }
 
+// Hanya file aplikasi yang boleh dibuka publik. Semua file lain di repo (catatan, SQL, skrip, node_modules) dijawab 404.
+const PUBLIC_FILES = new Set(["index.html", "demo.html", "acc.html", "manifest.webmanifest", "service-worker.js"]);
+const PUBLIC_DIRS = ["assets", "icons", "piosales"];
+
+function isPublicStatic(relativePath) {
+  const parts = relativePath.split(path.sep);
+  if (parts.length === 1) return PUBLIC_FILES.has(parts[0]);
+  return PUBLIC_DIRS.includes(parts[0]);
+}
+
 function serveStatic(pathname, req, res) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); }
@@ -83,6 +93,7 @@ function serveStatic(pathname, req, res) {
   let file = path.resolve(ROOT, relative);
   if (!file.startsWith(ROOT + path.sep)) { sendJson(res, 404, { error: "Tidak ditemukan." }); return; }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+  if (!isPublicStatic(path.relative(ROOT, file))) { sendJson(res, 404, { error: "Tidak ditemukan." }); return; }
   if (!fs.existsSync(file) || !fs.statSync(file).isFile() || file.split(path.sep).some(part => part.startsWith("."))) {
     sendJson(res, 404, { error: "Tidak ditemukan." });
     return;

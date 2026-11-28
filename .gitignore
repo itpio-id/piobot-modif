@@ -9,3 +9,6 @@ piosales-app/*.tsbuildinfo
 cloudflare/cert.pem
 cloudflare/*.json
 .wrangler/
+
+# Issue tracker lokal (privat, repo ini publik)
+.scratch/
