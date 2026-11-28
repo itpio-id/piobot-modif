@@ -144,3 +144,37 @@ test.describe("marketplace scrapers", () => {
     } finally { server.stop(); }
   });
 });
+
+test.describe("health endpoint", () => {
+  const SECRETS = { INTEGRATION_SECRET: "secret-integration-value", CHAT_API_KEY: "secret-chat-key", PIOBOT_LOCAL_SERVICE_ROLE_KEY: "secret-db-key" };
+  let server;
+  test.before(async () => {
+    server = await startServer({
+      NODE_ENV: "production",
+      APP_URL: "https://pioassist.example.test",
+      // Database sengaja tidak bisa dihubungi: cek kesehatan tidak boleh bergantung padanya.
+      PIOBOT_LOCAL_REST_URL: "http://127.0.0.1:1",
+      ...SECRETS
+    });
+  });
+  test.after(() => server && server.stop());
+
+  test("answers ok without a database and is never cached", async () => {
+    const response = await server.request("/api/health");
+    assert.equal(response.status, 200);
+    assert.equal(response.json.ok, true);
+    assert.equal(response.headers["cache-control"], "no-store");
+  });
+
+  test("answers HEAD for simple uptime checks", async () => {
+    const response = await server.request("/api/health", { method: "HEAD" });
+    assert.equal(response.status, 200);
+    assert.equal(response.text, "");
+  });
+
+  test("does not reveal secrets or configuration", async () => {
+    const response = await server.request("/api/health");
+    for (const value of Object.values(SECRETS)) assert.ok(!response.text.includes(value), "secret leaked");
+    assert.deepEqual(Object.keys(response.json).sort(), ["ok", "service"]);
+  });
+});

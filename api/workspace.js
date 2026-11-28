@@ -1,4 +1,5 @@
 const routes = new Map([
+  ["/api/health", require("./_lib/health")],
   ["/api/auth/callback/google", require("./_lib/google/callback")],
   ["/api/auth/session", require("./_lib/auth/session")],
   ["/api/auth/staff", require("./_lib/auth/staff")],

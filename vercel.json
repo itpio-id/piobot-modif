@@ -29,6 +29,10 @@
       "destination": "/acc.html"
     },
     {
+      "source": "/api/health",
+      "destination": "/api/workspace?__pioWorkspaceRoute=/api/health"
+    },
+    {
       "source": "/api/auth/callback/google",
       "destination": "/api/workspace?__pioWorkspaceRoute=/api/auth/callback/google"
     },
