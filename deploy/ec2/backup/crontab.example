@@ -1,0 +1,13 @@
+# Jadwal backup PioBot di crontab host (user ubuntu). TIDAK dipasang otomatis.
+# Pasang:  crontab -l > /tmp/c; cat ~/pioassist/backup/crontab.example >> /tmp/c; crontab /tmp/c
+# Semua nilai rahasia dibaca script dari ~/pioassist/.env (BACKUP_ENV_FILE), bukan dari sini.
+# Docker dipakai script (pg_dump, tar volume), jadi user ubuntu harus anggota grup docker.
+CRON_TZ=Asia/Jakarta
+TZ=Asia/Jakarta
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Dump database Supabase setiap hari 02:15 WIB.
+15 2 * * * /home/ubuntu/pioassist/backup/backup.sh db >> /home/ubuntu/pioassist/backup.log 2>&1
+
+# Backup lengkap setiap Minggu 03:30 WIB (setelah dump harian selesai).
+30 3 * * 0 /home/ubuntu/pioassist/backup/backup.sh full >> /home/ubuntu/pioassist/backup.log 2>&1
