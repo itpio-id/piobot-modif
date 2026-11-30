@@ -3,7 +3,13 @@ const MODEL = "claude-opus-5";
 const runResearch = require("./_lib/research");
 const { verifyAuth } = require("./_lib/auth");
 const chatTools = require("./_lib/chat-tools");
-const {askLumagen, buildPioBotLumagenQuery, normalizeInteractionId} = require("./_lib/lumagen");
+function roleGuidance(auth) {
+  const salutation = auth?.role === "owner" ? "Bos Pio" : auth?.role === "staff" ? `@${auth.username || "PioChecker"}` : auth?.role === "demo" ? "Demo" : "Pengguna";
+  return [
+    `Sapa pengguna sebagai ${salutation} bila sapaan diperlukan. Gunakan Bahasa Indonesia yang jelas dan ringkas.`,
+    "Jangan mengaku sudah menulis ke Calendar, Drive, ClickUp, atau PioSales. Untuk keputusan yang memerlukan persetujuan, jelaskan ringkas lalu akhiri persis dengan: Silakan berikan jawaban: “ya” atau “tidak, karena …” ."
+  ].join(" ");
+}
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_CHARS = 3000;
 const KIE_TIMEOUT_MS = 45_000;
@@ -233,7 +239,7 @@ async function handler(req, res) {
   }
 
   if (req.method === "GET") {
-    return res.status(200).json({ configured: Boolean(process.env.LUMA_API_KEY || process.env.KIE_API_KEY) });
+    return res.status(200).json({ configured: Boolean(process.env.KIE_API_KEY) });
   }
   if (req.method !== "POST") {
     res.setHeader("Allow", "GET, POST");
@@ -270,7 +276,7 @@ async function handler(req, res) {
       reply: asksToCreate
         ? "Saya sudah menyiapkan simulasi untuk permintaan ini. Silakan berikan jawaban “ya” atau “tidak, karena …”."
         : "Mode demo aktif. Saya dapat mensimulasikan percakapan dan alur kerja tanpa menyimpan data workspace.",
-      sources: [], actions: [], interaction_id: null, demo: true
+      sources: [], actions: [], demo: true
     });
   }
   const materialAccess = materialAccessResponse(auth, messages[messages.length - 1].content);
@@ -357,8 +363,6 @@ async function handler(req, res) {
       if (disconnect.signal.aborted) return;
     }
     const deadline = Date.now()+54000;
-    let primaryAvailable = Boolean(process.env.LUMA_API_KEY) && !attachment?.base64;
-    let interactionId=normalizeInteractionId(req.body && req.body.interaction_id);
 
     for (let turn = 0; turn < 4; turn += 1) {
       const stream = wantsStream && !tools.length && !attachment;
@@ -370,33 +374,16 @@ async function handler(req, res) {
         max_tokens: 4096,
         stream
       };
-      let data;
-      if(primaryAvailable){
-        try {
-          const contract=tools.length ? "Pilih tool bila diperlukan. Kembalikan JSON saja, berbentuk {tool:name,input:{...}} atau {reply:text}. Tool yang tersedia: "+JSON.stringify(tools) : "Berikan teks jawaban langsung.";
-          const query=buildPioBotLumagenQuery(roleNote+"\n"+contract+"\n"+JSON.stringify(interactionId?conversation.slice(-1):conversation),auth);
-          const answer=await askLumagen({query,interactionId,signal:AbortSignal.any([disconnect.signal,AbortSignal.timeout(Math.max(1,Math.min(15000,deadline-Date.now())))])});
-          interactionId=answer.interactionId;
-          if(!tools.length)data={content:[{type:"text",text:answer.reply}]};
-          else {
-            const parsed=JSON.parse(answer.reply.replace(/^\s*```(?:json)?\s*|\s*```\s*$/gi,""));
-            if(allowedToolNames.has(parsed.tool)&&parsed.input&&typeof parsed.input==="object")data={content:[{type:"tool_use",id:"call_"+turn,name:parsed.tool,input:parsed.input}]};
-            else if(typeof parsed.reply==="string"&&parsed.reply.trim())data={content:[{type:"text",text:parsed.reply}]};
-            else throw Error("invalid tool response");
-          }
-        }catch{primaryAvailable=false;if(disconnect.signal.aborted)return;}
-      }
-      if(!data){
       if (!apiKey) return fail(503,"PROVIDER_UNAVAILABLE","Layanan chat sementara tidak tersedia.");
       const kieDeadline=AbortSignal.any([disconnect.signal,AbortSignal.timeout(Math.max(1,deadline-Date.now()))]);
-      payload.system += " "+buildPioBotLumagenQuery("",auth);
+      payload.system += " "+roleGuidance(auth);
       const upstream = await fetch(API_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify(payload),
         signal: kieDeadline
       });
-      data = {};
+      let data = {};
       if (stream && upstream.ok && upstream.headers.get("content-type")?.includes("text/event-stream")) {
         data = await readModelStream(upstream, text => emit({ type: "delta", text }));
       } else {
@@ -409,8 +396,6 @@ async function handler(req, res) {
         const failureCode = providerError ? providerCode : upstream.status;
         console.error("KIE API request failed", { httpStatus: upstream.status, providerCode: failureCode });
         return fail(...kieFailure(failureCode, Boolean(attachment)));
-      }
-
       }
       const normalized = getProviderMessage(data);
       finalData = normalized.payload;
@@ -448,7 +433,7 @@ async function handler(req, res) {
     if (!finalReply) return fail(502, "KIE_EMPTY_RESPONSE", "Kie AI mengembalikan respons tanpa teks. Coba kirim lagi.");
     const researchSources = researchResults.flatMap(result => result.sources || []);
     const sources = [...researchSources, ...notes].filter((source, index, all) => source && source.url && all.findIndex(item => item.url === source.url) === index).slice(0, 12);
-    const result = { reply: pendingActions.length ? pendingActions.map(a=>a.payload?.title||a.payload?.itemName||a.type).join("\n")+"\nSilakan berikan jawaban “ya” atau “tidak, karena …”." : finalReply.trim(), sources, actions: pendingActions, interaction_id: interactionId };
+    const result = { reply: pendingActions.length ? pendingActions.map(a=>a.payload?.title||a.payload?.itemName||a.type).join("\n")+"\nSilakan berikan jawaban “ya” atau “tidak, karena …”." : finalReply.trim(), sources, actions: pendingActions };
     if (res.headersSent) {
       emit({ type: "result", ...result });
       return res.end();
@@ -469,3 +454,4 @@ async function handler(req, res) {
 module.exports = handler;
 module.exports.toolsForMessage = toolsForMessage;
 module.exports.materialAccessResponse = materialAccessResponse;
+module.exports.roleGuidance = roleGuidance;

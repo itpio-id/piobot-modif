@@ -397,7 +397,7 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
 <script>
 const qs=function(s){return document.querySelector(s)};
 const messages=qs("#messages"),chatInput=qs("#chatInput"),sendButton=qs("#sendButton"),apiStatus=qs("#apiStatus"),toast=qs("#toast");
-const historyMessages=[], pendingDecisions=[];let lumagenInteractionId=null;
+const historyMessages=[], pendingDecisions=[];
 function applyTheme(theme){const light=theme==="light";document.documentElement.dataset.theme=light?"light":"dark";const button=qs("#themeToggle"),label=light?"Aktifkan mode gelap":"Aktifkan mode terang";button.innerHTML=light?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42"/></svg>';button.setAttribute("aria-label",label);button.setAttribute("title",label);button.setAttribute("aria-pressed",String(light));qs('meta[name="theme-color"]').content=light?"#f2f6f7":"#0c1115"}
 function syncPioSalesTheme(){const frame=qs("#piosalesFrame");if(!frame||!frame.contentWindow)return;try{frame.contentWindow.postMessage({type:"piobot-theme",theme:document.documentElement.dataset.theme||"dark"},location.origin)}catch{}}
 let pendingPioSalesDraft=null,pioSalesReady=false;
@@ -470,7 +470,6 @@ function addBubble(role,text){const el=document.createElement("div");el.classNam
 function setBusy(v){busy=v;sendButton.disabled=v;chatInput.disabled=v;qs("#chatFile").disabled=v;qs("#chatPlusButton").disabled=v;if(v)closeChatActionPopover();const label=v?"PioBot sedang menjawab":"Kirim pesan";sendButton.setAttribute("aria-label",label);sendButton.title=label}
 async function api(url,options){let response;try{response=await fetch(url,options||{})}catch(error){throw new Error("Koneksi ke PioBot terputus. Pesan masih tersimpan di kolom chat; periksa jaringan lalu coba lagi.")}const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{}if(!response.ok){if(data.error)throw Object.assign(new Error(data.error),{actions:data.actions,code:data.code,status:response.status});if(response.status===413)throw new Error("Lampiran terlalu besar untuk dikirim ke server. Kompres gambar atau kirim tanpa lampiran.");if(response.status===504)throw new Error("PioBot terlalu lama memproses pesan. Pesan dan lampiran tetap tersedia; coba kirim lagi.");throw new Error("Server PioBot gagal memproses permintaan (HTTP "+response.status+"). Pesan dan lampiran tetap tersedia; coba lagi sebentar.")}return data}
 async function requestChat(payload, onUpdate) {
-  payload.interaction_id = lumagenInteractionId;
   const options = {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
@@ -491,7 +490,6 @@ async function requestChat(payload, onUpdate) {
       throw Object.assign(new Error(data.error || fallback), data, { status: response.status });
     }
     if (typeof data.reply !== "string") throw new Error("PioBot mengembalikan respons kosong.");
-    if (typeof data.interaction_id === "string") lumagenInteractionId = data.interaction_id;
     return data;
   }
   const decoder = new TextDecoder();
@@ -517,7 +515,6 @@ async function requestChat(payload, onUpdate) {
     await reader.cancel().catch(() => {});
   }
   if (!result) throw new Error("Respons PioBot terputus. Coba kirim lagi.");
-  if (typeof result.interaction_id === "string") lumagenInteractionId = result.interaction_id;
   return result;
 }
 
