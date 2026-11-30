@@ -52,7 +52,7 @@ module.exports = async function handler(req, res) {
   if (type === "markup.set") {
     const category = String(payload.category || "").trim().slice(0, 80);
     const markupPercent = Number(payload.markupPercent);
-    if (!category || !Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 500) return res.status(400).json({ error: "Kategori dan markup 0–500% diperlukan." });
+    if (!category || !Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 500) return res.status(400).json({ error: "Kategori dan markup 0 sampai 500% diperlukan." });
     await supabaseRequest("piobot_markup_categories?on_conflict=category", {
       method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify({ category, markup_percent: markupPercent, updated_at: new Date().toISOString() })

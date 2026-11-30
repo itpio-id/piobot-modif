@@ -2,19 +2,13 @@ const crypto = require("crypto");
 const { checkerUsername, demoSession, setAuth, staffCredential, updateChecker, verifyAuth } = require("../auth");
 const { supabaseRequest } = require("../integrations");
 
-const attempts = new Map();
+const rateLimit = require("../rate-limit");
+
 const WINDOW_MS = 15 * 60 * 1000;
 const LIMIT = 8;
 
 function limited(req) {
-  const forwarded = req.headers["x-forwarded-for"] || "unknown";
-  const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded).split(",")[0].trim().slice(0, 80);
-  const now = Date.now();
-  const entry = attempts.get(ip);
-  if (!entry || now - entry.startedAt >= WINDOW_MS) attempts.set(ip, { startedAt: now, count: 1 });
-  else entry.count += 1;
-  for (const [key, value] of attempts) if (now - value.startedAt >= WINDOW_MS) attempts.delete(key);
-  return (attempts.get(ip)?.count || 0) > LIMIT;
+  return rateLimit.isLimited(`login:${rateLimit.clientIp(req)}`, { limit: LIMIT, windowMs: WINDOW_MS });
 }
 
 function hashPassword(password) {
@@ -76,7 +70,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, role: "demo" });
     }
     if (action === "login") {
-      if (limited(req)) return res.status(429).json({ error: "Terlalu banyak percobaan masuk. Coba lagi 15 menit." });
+      if (await limited(req)) return res.status(429).json({ error: "Terlalu banyak percobaan masuk. Coba lagi 15 menit." });
       const password = String(body.password || "");
       if (!username || !password || password.length > 128) return res.status(400).json({ error: "Isi username dan sandi PioChecker." });
       const credential = await staffCredential(username);
@@ -93,7 +87,7 @@ module.exports = async function handler(req, res) {
         return res.status(401).json({ error: "Sandi saat ini tidak cocok." });
       }
       const password = String(body.newPassword || "");
-      if (password.length < 12 || password.length > 128) return res.status(400).json({ error: "Kata sandi baru harus 12–128 karakter." });
+      if (password.length < 12 || password.length > 128) return res.status(400).json({ error: "Kata sandi baru harus 12 sampai 128 karakter." });
       if (await verifyPassword(password, credential.password_hash)) return res.status(400).json({ error: "Pilih sandi yang berbeda." });
       const updated = await updateChecker(current.username, { password_hash: await hashPassword(password), force_change: false }, current.credential_updated_at);
       if (!updated) return res.status(409).json({ error: "Akun berubah. Masuk kembali." });
@@ -107,7 +101,7 @@ module.exports = async function handler(req, res) {
       ]);
       return res.status(200).json({ checkers, history });
     }
-    if (!username) return res.status(400).json({ error: "Username harus 3–32 karakter. Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." });
+    if (!username) return res.status(400).json({ error: "Username harus 3 sampai 32 karakter. Gunakan huruf, angka, titik, garis bawah, atau tanda hubung." });
     if (action === "create") {
       const displayName = String(body.displayName || "").trim();
       if (!displayName || displayName.length > 100) return res.status(400).json({ error: "Masukkan nama PioChecker (maksimal 100 karakter)." });

@@ -68,6 +68,13 @@ async function sendToOwner(subscriptionRows, key, kind, eventId, payload) {
   return sent;
 }
 
+// Lapor ke healthchecks.io (opsional) supaya Owner diberi tahu bila jadwal berhenti atau gagal.
+async function pingHealth(failed) {
+  const url = String(process.env.HEALTHCHECK_REMINDERS_URL || "").trim().replace(/\/+$/, "");
+  if (!/^https:\/\//.test(url)) return;
+  await fetch(failed ? url + "/fail" : url, { method: "GET", signal: AbortSignal.timeout(5000) }).catch(() => {});
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") return res.status(405).json({ error: "Method tidak didukung." });
@@ -79,7 +86,10 @@ module.exports = async function handler(req, res) {
   try {
     webpush.setVapidDetails(String(process.env.VAPID_SUBJECT || "mailto:itpio@itpio.id"), vapidPublic, vapidPrivate);
     const rows = await supabaseRequest("piobot_push_subscriptions?select=endpoint,subscription");
-    if (!rows || !rows.length) return res.status(200).json({ ok: true, sent: 0, reason: "Belum ada perangkat pemilik yang berlangganan." });
+    if (!rows || !rows.length) {
+      await pingHealth(false);
+      return res.status(200).json({ ok: true, sent: 0, reason: "Belum ada perangkat pemilik yang berlangganan." });
+    }
     const now = new Date();
     const access = await googleAccessToken({ headers: {} }, null);
     const horizon = await getCalendar(access, new Date(now.getTime() - 2 * 60_000), new Date(now.getTime() + 2 * 60 * 60_000));
@@ -116,13 +126,15 @@ module.exports = async function handler(req, res) {
       const key = `weekly:${local.year}-${local.month}-${local.day}`;
       if (await sendToOwner(rows, key, "weekly-summary", null, {
         title: "Agenda tim minggu ini",
-        body: agenda.length ? agenda.join("\n").slice(0, 1500) : "Belum ada acara terjadwal untuk Senin–Minggu mendatang.",
+        body: agenda.length ? agenda.join("\n").slice(0, 1500) : "Belum ada acara terjadwal untuk Senin sampai Minggu mendatang.",
         url: "/"
       })) sent += 1;
     }
+    await pingHealth(false);
     return res.status(200).json({ ok: true, sent });
   } catch (error) {
     console.error("Reminder cron failed", error && error.status || error && error.name || "unknown");
+    await pingHealth(true);
     return res.status(503).json({ error: "Pengingat belum dapat diproses. Periksa koneksi Google dan setup server." });
   }
 };

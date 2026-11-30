@@ -19,10 +19,25 @@ Jangan masukkan token ke URL, chat, atau repository. Simpan hanya sebagai header
 
 ## Perilaku
 
-- Pengingat acara diproses dalam jendela 45–75 menit sebelum mulai. Jendela ini membantu mengatasi keterlambatan kecil pada scheduler.
-- Ringkasan agenda berikutnya diproses pada hari Minggu pukul 19.00–19.59 WIB. Deduplication di database memastikan satu ringkasan per Minggu.
+- Pengingat acara diproses dalam jendela 45 sampai 75 menit sebelum mulai. Jendela ini membantu mengatasi keterlambatan kecil pada scheduler.
+- Ringkasan agenda berikutnya diproses pada hari Minggu pukul 19.00 sampai 19.59 WIB. Deduplication di database memastikan satu ringkasan per Minggu.
 - Endpoint tetap memerlukan koneksi Google pemilik, Supabase, dan kunci VAPID. Izin notifikasi browser harus aktif dan perangkat/browser harus sudah berlangganan push.
 - cron-job.org mendukung jadwal per menit dan header khusus, tetapi tidak menjamin waktu eksekusi persis dan memiliki batas waktu respons 30 detik. Jika permintaan gagal, lihat riwayat eksekusinya.
+
+## Satu pemicu saja
+
+Pengingat hanya boleh dipicu oleh **satu** scheduler, yaitu job cron-job.org di atas. Kalau pemicu lain masih menyala, matikan di tempatnya masing-masing:
+
+- **Cloudflare Worker** yang memanggil `/api/cron/reminders`: di dashboard Cloudflare → Workers & Pages → worker tersebut → Settings → Triggers, hapus Cron Trigger-nya (atau hapus worker-nya).
+- **Hermes cron**: di stack Docker PC, hapus jadwal pengingat dari konfigurasi cron Hermes, lalu restart container Hermes.
+
+Notifikasi ganda tidak akan terkirim walau dua pemicu sempat berjalan bersamaan, karena setiap pengingat dikunci dengan `dedupe_key` unik di tabel `piobot_notification_log`. Masalahnya ada di pemantauan: dengan beberapa pemicu, sulit tahu mana yang mati.
+
+## Pemantauan (healthchecks.io)
+
+1. Buat check baru di [healthchecks.io](https://healthchecks.io/) dengan periode 1 menit dan grace time 10 menit, lalu aktifkan notifikasi email.
+2. Simpan URL ping check itu sebagai environment variable `HEALTHCHECK_REMINDERS_URL` di server (Vercel Production atau `.env` server).
+3. Setiap kali endpoint pengingat selesai, server mengirim ping. Kalau gagal, server mengirim ping ke `/fail`. Kalau cron-job.org berhenti memanggil, healthchecks.io mengirim email setelah grace time habis.
 
 ## Uji job
 

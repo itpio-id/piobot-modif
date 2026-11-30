@@ -67,7 +67,7 @@ function normalizeProducts(payload) {
     let price = formatPrice(product.price, currency) || formatPrice(product.spuAvgPrice, currency);
     const min = formatPrice(product.minPrice, currency);
     const max = formatPrice(product.maxPrice, currency);
-    if (!price && min && max) price = min === max ? min : `${min} – ${max}`;
+    if (!price && min && max) price = min === max ? min : `${min} - ${max}`;
     const details = [
       product.categoryName ? `Kategori ${product.categoryName}` : "",
       hasNumber(product.totalSaleCnt) ? `Terjual ${Number(product.totalSaleCnt).toLocaleString("id-ID")}` : "",

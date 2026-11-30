@@ -38,7 +38,7 @@ async function getEvents(req, res, days) {
   url.search = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: "true", orderBy: "startTime", maxResults: "100" }).toString();
   const response = await fetch(url, { headers: { Authorization: `Bearer ${access}` } });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error("Google Calendar gagal dibaca. Saya tidak akan mengasumsikan jadwal kosong.");
+  if (!response.ok) throw new Error("Google Calendar gagal dibaca. Aku tidak akan mengasumsikan jadwal kosong.");
   return (data.items || []).map(event => ({
     id: event.id, title: event.summary || "Tanpa judul",
     start: event.start && (event.start.dateTime || event.start.date),
@@ -153,7 +153,7 @@ async function runTool(name, input, context) {
     requireRole(context, ["owner"]);
     const category = String(input.category || "").trim().slice(0, 80);
     const markupPercent = Number(input.markupPercent);
-    if (!category || !Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 500) return { error: "Kategori dan markup 0–500% diperlukan." };
+    if (!category || !Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 500) return { error: "Kategori dan markup 0 sampai 500% diperlukan." };
     const action = { type: "markup.set", payload: { category, markupPercent } };
     pendingActions.push(action);
     return { proposed: action.payload, requiresOwnerConfirmation: true };
