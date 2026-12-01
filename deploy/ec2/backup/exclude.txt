@@ -1,0 +1,32 @@
+# Pola yang TIDAK ikut backup volume (GNU tar --exclude, huruf besar/kecil sama).
+# Pola tanpa "/" cocok dengan nama file/folder di level mana pun; folder yang cocok ikut
+# terbuang bersama isinya. Satu pola per baris, baris "#" = komentar.
+
+# Video (besar, bisa dibuat ulang)
+*.mp4
+*.m4v
+*.mov
+*.webm
+*.mkv
+*.avi
+*.wmv
+*.flv
+*.mpg
+*.mpeg
+*.3gp
+
+# Binary browser yang diunduh Playwright/Puppeteer (diunduh ulang otomatis)
+ms-playwright
+.cache/puppeteer
+.cache/chromium
+.cache/google-chrome
+.cache/mozilla
+
+# Profil browser (cookie, riwayat, cache halaman)
+browser-profile*
+chrome-profile*
+chromium-profile*
+playwright-profile*
+.config/chromium
+.config/google-chrome
+.mozilla

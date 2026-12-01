@@ -68,17 +68,7 @@
 #workspaceHelp { display:flex;align-items:center;gap:6px; }
 #workspaceHelp #themeToggle {position:static}
 #signedIdentity {grid-column:2;font-size:13px}
-@media(min-width:1000px){
-  .layout .topbar{grid-template-areas:"brand nav empty";grid-template-columns:minmax(180px,1fr) auto minmax(180px,1fr)}
-  .tutorial-banner{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"help identity auth date";min-height:48px;padding-inline:14px}
-  .tutorial-banner #workspaceHelp{grid-area:help}
-  .tutorial-banner #signedIdentity{grid-area:identity;justify-self:center}
-  .tutorial-banner #topbarAuthSlot{grid-area:auth;justify-self:end}
-  .tutorial-banner #todayLabel{grid-area:date;min-width:155px}
-  .tutorial-banner .auth-panel{display:flex;align-items:center;margin:0;padding:0;border:0;background:transparent}
-  .tutorial-banner .auth-panel-copy,.tutorial-banner #ownerLogin,.tutorial-banner #staffLoginToggle,.tutorial-banner #adminPasswordButton,.tutorial-banner #ownerAccessButton,.tutorial-banner #pushToggle,.tutorial-banner #pushStatus{display:none!important}
-  .tutorial-banner #logoutButton{min-height:34px;padding:7px 12px}
-}
+@media(min-width:1000px){.layout .topbar{flex-wrap:wrap}.topbar #workspaceHelp{order:10;flex-basis:100%}}
 @media(max-width:999px){#workspaceHelp{margin-top:auto;padding-top:20px}}
 
 .auth-flow-floating .auth-flow-header {
@@ -323,25 +313,6 @@
     border: 0;
     background: #03090dc4;
   }
-}
-
-@media (min-width: 1000px) {
-  .layout .topbar {
-    grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr);
-    grid-template-areas: "brand nav empty";
-  }
-
-  .tutorial-banner {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "help identity auth date";
-    min-height: 48px;
-    padding-inline: 14px;
-  }
-
-  .tutorial-banner #workspaceHelp { grid-area: help; }
-  .tutorial-banner #signedIdentity { grid-area: identity; justify-self: center; }
-  .tutorial-banner #topbarAuthSlot { grid-area: auth; justify-self: end; }
-  .tutorial-banner #todayLabel { grid-area: date; min-width: 155px; }
 }
 
 @media (max-width: 440px) {

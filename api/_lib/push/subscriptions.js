@@ -6,7 +6,7 @@ module.exports = async function handler(req, res) {
   if (!["GET", "POST", "DELETE"].includes(req.method)) return res.status(405).json({ error: "Method tidak didukung." });
   if (!await requireRole(req, res, ["owner"])) return;
   try {
-    const params = new URL(req.url, "https://itpioassistv2.vercel.app").searchParams;
+    const params = new URL(req.url, "http://localhost").searchParams;
     const subscription = req.body && req.body.subscription;
     const endpoint = String(req.method === "GET" ? params.get("endpoint") || "" : req.body && (req.body.endpoint || subscription && subscription.endpoint) || "").trim();
     if (!/^https:\/\//i.test(endpoint) || endpoint.length > 2000) return res.status(400).json({ error: "Data notifikasi browser tidak valid." });

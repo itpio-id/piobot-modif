@@ -28,7 +28,7 @@ test.after(() => { if (server) server.kill(); });
 const status = async pathname => (await fetch(BASE + pathname)).status;
 
 test("serves the public app files", async () => {
-  for (const pathname of ["/", "/blueprint", "/index.html", "/manifest.webmanifest", "/service-worker.js",
+  for (const pathname of ["/", "/blueprint", "/index.html", "/acc", "/acc.html","/manifest.webmanifest", "/service-worker.js",
     "/assets/piobot-home.css", "/icons/piobot-192.png", "/piosales/"]) {
     assert.equal(await status(pathname), 200, pathname);
   }

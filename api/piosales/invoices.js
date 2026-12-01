@@ -52,7 +52,7 @@ module.exports = async function handler(req, res) {
       });
       return res.status(200).json({ ok: true });
     }
-    const id = String(req.query && req.query.id || new URL(req.url, "https://itpioassistv2.vercel.app").searchParams.get("id") || "");
+    const id = String(req.query && req.query.id || new URL(req.url, "http://localhost").searchParams.get("id") || "");
     if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: "ID invoice tidak valid." });
     await supabaseRequest("rpc/delete_piosales_invoice", { method: "POST", body: JSON.stringify({ p_invoice_id: id }) });
     return res.status(200).json({ ok: true });

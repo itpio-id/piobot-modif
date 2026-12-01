@@ -1,0 +1,14 @@
+# Satu-satunya pintu masuk publik (spec Q4): PUBLIC_HOST (pioassist.itpio.id) dan, bila diisi,
+# TEST_HOST (uji.itpio.id) diteruskan ke web PioBot. HTTPS otomatis (Let's Encrypt/ZeroSSL), diperpanjang sendiri.
+#
+# n8n, 9Router, dan Hermes SENGAJA tidak punya host di sini; buka lewat SSH tunnel (lihat docker-compose.yml).
+# Bila kelak ada webhook luar ke n8n, tambahkan path di bawah PUBLIC_HOST, bukan host baru.
+#
+# `trusted_proxies` SENGAJA tidak diatur: Caddy lalu menimpa X-Forwarded-For dengan IP asli pengunjung,
+# sehingga pembatas login PioChecker/Admin tidak bisa diakali header palsu (spec R3).
+# Header keamanan dipasang oleh web sendiri (dibaca dari vercel.json), jadi tidak diulang di sini.
+
+{$PUBLIC_HOST} {$TEST_HOST} {
+	encode zstd gzip
+	reverse_proxy piobot-web:8765
+}
