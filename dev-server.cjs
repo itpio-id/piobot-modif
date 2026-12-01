@@ -89,7 +89,7 @@ function serveStatic(pathname, req, res) {
     return;
   }
   const route = decoded.replace(/\/+$/, "") || "/";
-  const relative = route === "/" || route === "/blueprint" ? "index.html" : route.replace(/^[/\\]+/, "");
+  const relative = route === "/" || route === "/blueprint" || route === "/bantuan" ? "index.html" : route.replace(/^[/\\]+/, "");
   let file = path.resolve(ROOT, relative);
   if (!file.startsWith(ROOT + path.sep)) { sendJson(res, 404, { error: "Tidak ditemukan." }); return; }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");

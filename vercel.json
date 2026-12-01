@@ -25,6 +25,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/bantuan",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/bantuan/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/api/auth/callback/google",
       "destination": "/api/workspace?__pioWorkspaceRoute=/api/auth/callback/google"
     },
