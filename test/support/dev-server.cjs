@@ -33,7 +33,7 @@ function spawnServer(env = {}) {
 }
 
 async function startServer(env = {}) {
-  const { child, port, exited } = spawnServer(env);
+  const { child, port, exited, output } = spawnServer(env);
   await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("server did not start")), 5000);
     child.stdout.on("data", chunk => {
@@ -63,7 +63,8 @@ async function startServer(env = {}) {
     });
   }
 
-  return { port, base: `http://127.0.0.1:${port}`, request, stop: () => child.kill() };
+  // output(): stdout/stderr server sejauh ini, untuk memeriksa isi log.
+  return { port, base: `http://127.0.0.1:${port}`, request, output, stop: () => child.kill() };
 }
 
 module.exports = { ROOT, spawnServer, startServer };

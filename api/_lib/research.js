@@ -1,3 +1,4 @@
+const { clientIp } = require("./rate-limit");
 const API_URL = "https://api.kie.ai/claude/v1/messages";
 const MODEL = "claude-opus-5";
 const MAX_SOURCES = 10;
@@ -6,8 +7,7 @@ const RATE_LIMIT = 5;
 const requestCounts = new Map();
 
 function limited(req) {
-  const forwarded = req.headers["x-forwarded-for"] || "unknown";
-  const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded).split(",")[0].trim().slice(0, 80);
+  const ip = clientIp(req);
   const now = Date.now();
   let record = requestCounts.get(ip);
   if (!record || now - record.startedAt >= RATE_WINDOW_MS) requestCounts.set(ip, record = { startedAt: now, count: 0 });

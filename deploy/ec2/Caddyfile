@@ -4,11 +4,21 @@
 # n8n, 9Router, dan Hermes SENGAJA tidak punya host di sini; buka lewat SSH tunnel (lihat docker-compose.yml).
 # Bila kelak ada webhook luar ke n8n, tambahkan path di bawah PUBLIC_HOST, bukan host baru.
 #
-# `trusted_proxies` SENGAJA tidak diatur: Caddy lalu menimpa X-Forwarded-For dengan IP asli pengunjung,
-# sehingga pembatas login PioChecker/Admin tidak bisa diakali header palsu (spec R3).
+# IP asli pengunjung (spec R3, audit tiket 13, lihat AUDIT.md):
+# - `trusted_proxies` SENGAJA tidak diatur, jadi Caddy tidak mempercayai X-Forwarded-For kiriman pengunjung.
+# - `header_up X-Forwarded-For {remote_host}` menulis ulang header itu secara eksplisit dengan IP koneksi
+#   yang masuk ke Caddy (satu nilai), apa pun yang dikirim pengunjung. Pembatas login PioChecker/Admin
+#   dan pelanggan (api/_lib/rate-limit.js `clientIp`) membaca nilai ini.
+# - Bila DNS pioassist kelak lewat proxy Cloudflare (awan oranye), {remote_host} = IP Cloudflare: semua
+#   pengunjung di satu edge berbagi kuota login. Itu tidak membuka celah, tapi bisa mengunci login
+#   bersama. Pakai DNS only (awan abu-abu) untuk host ini, atau atur trusted_proxies khusus rentang
+#   Cloudflare + ganti {remote_host} jadi {client_ip} (keputusan Owner, catat di AUDIT.md).
+# - Jangan menyalakan `log_credentials`: Caddy menyensor Authorization/Cookie di lognya secara default.
 # Header keamanan dipasang oleh web sendiri (dibaca dari vercel.json), jadi tidak diulang di sini.
 
 {$PUBLIC_HOST} {$TEST_HOST} {
 	encode zstd gzip
-	reverse_proxy piobot-web:8765
+	reverse_proxy piobot-web:8765 {
+		header_up X-Forwarded-For {remote_host}
+	}
 }

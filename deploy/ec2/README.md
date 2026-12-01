@@ -6,7 +6,9 @@ Docker Compose, `.env`, dan backup; tanpa layanan khusus AWS. Database = Supabas
 | File | Fungsi |
 |---|---|
 | `docker-compose.yml` | Semua service, batas memori tiket 03, `restart: unless-stopped`, log dibatasi, hanya Caddy membuka 80/443 |
-| `Caddyfile` | `PUBLIC_HOST` (dan `TEST_HOST` bila diisi) diteruskan ke web. Tanpa `trusted_proxies` (spec R3) |
+| `Caddyfile` | `PUBLIC_HOST` (dan `TEST_HOST` bila diisi) diteruskan ke web. Tanpa `trusted_proxies`, X-Forwarded-For ditimpa IP asli (spec R3) |
+| `RAHASIA.md` | Daftar semua rahasia: fungsi, tempat membuat/merotasi, dampak rotasi, apa yang di-restart (tanpa nilai) |
+| `AUDIT.md` | Hasil audit keamanan sebelum dibuka ke internet (tiket 13): temuan, perbaikan, cara cek ulang |
 | `web.Dockerfile` (+ `.dockerignore`) | Image web Node 24, daftar putih file, tanpa runtime scraper |
 | `env.example` | Semua variabel tanpa nilai. Salin ke `.env`, `chmod 600 .env` |
 | `n8n-workflows.sh` | Pasang ulang workflow Router Tiket + PSPost yang menunjuk Supabase REST |

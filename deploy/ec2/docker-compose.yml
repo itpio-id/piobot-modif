@@ -6,7 +6,9 @@
 #
 # Hanya Caddy yang membuka port ke host (80/443). n8n, 9Router, Hermes, dan web hanya ada di jaringan
 # internal, jadi `trusted_proxies` Caddy sengaja tidak diisi: Caddy menimpa X-Forwarded-For dengan IP asli
-# pengunjung, dan pembatas login PioChecker/Admin membaca IP itu (spec R3).
+# pengunjung (`header_up X-Forwarded-For {remote_host}`), dan pembatas login PioChecker/Admin membaca IP itu
+# (spec R3). JANGAN menambah `ports:` ke piobot-web: header itu hanya bisa dipercaya bila semua lalu lintas
+# lewat Caddy. Daftar rahasia dan cara rotasinya: RAHASIA.md. Hasil audit: AUDIT.md.
 #
 # Editor n8n, dashboard 9Router, dan dashboard Hermes lewat SSH tunnel ke IP tetap di jaringan internal:
 #   ssh -L 5678:172.30.10.10:5678 -L 20128:172.30.10.11:20128 -L 9119:172.30.10.12:9119 ubuntu@<server>

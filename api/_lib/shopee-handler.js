@@ -17,9 +17,9 @@ function brightDataConfigured() {
   return Boolean(String(process.env.BRIGHTDATA_API_TOKEN || "").trim());
 }
 
+// IP pengunjung dengan aturan yang sama dengan pembatas login (lihat rate-limit.js).
 function clientId(req) {
-  const forwarded = req.headers["x-forwarded-for"];
-  return String(Array.isArray(forwarded) ? forwarded[0] : forwarded || "local").split(",")[0].trim().slice(0, 80);
+  return require("./rate-limit").clientIp(req);
 }
 
 function rateLimited(req, limit) {
