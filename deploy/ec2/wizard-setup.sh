@@ -220,10 +220,10 @@ finish() {
 KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$KIT_DIR/../.." && pwd)"
 
-REGION="ap-southeast-1"
+REGION="${PIOBOT_AWS_REGION:-ap-southeast-2}"  # Sydney: akun ini menolak ap-southeast-1 (SCP organisasi)
 EC2_CONSOLE="https://${REGION}.console.aws.amazon.com/ec2/home?region=${REGION}"
 INSTANCE_NAME="pioassist-server"
-SG_NAME="pioassist-sg"
+SG_NAME="${PIOBOT_SG_NAME:-launch-wizard-1}"  # nama SG yang dipakai pioassist-server (dibuat konsol EC2 27 Nov)
 KEY_NAME="pioassist-key"
 SERVER_USER="${PIOBOT_SERVER_USER:-ubuntu}"
 # Tata letak server dari README kit: repo di ~/pioassist, .env di folder kit (dibaca compose dan backup).
@@ -266,7 +266,7 @@ STAGE_IDS=(budget akses ec2 eip server dns kunci env healthchecks rclone google 
 STAGE_TITLES=(
   "Alarm budget AWS 100 dan 130 USD"
   "Key pair SSH dan security group"
-  "Server EC2 c7i-flex.large di Singapore"
+  "Server EC2 c7i-flex.large di Sydney"
   "Elastic IP"
   "Tes SSH dan siapkan server"
   "DNS uji.itpio.id di Cloudflare"
@@ -438,7 +438,7 @@ cek_ec2_cli() {
   note "  proteksi terminasi: $(awsq ec2 describe-instance-attribute --instance-id "$INSTANCE_ID" --attribute disableApiTermination --query 'DisableApiTermination.Value')"
   note "  disk (GiB, tipe): $(awsq ec2 describe-volumes --filters "Name=attachment.instance-id,Values=$INSTANCE_ID" --query 'Volumes[].[Size,VolumeType]' | tr '\t\n' ' ;')"
   note "  security group: $(awsq ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].SecurityGroups[].GroupName' | tr '\t' ' ')"
-  note "  (harapan: c7i-flex.large running default ap-southeast-1x · True · 30 gp3 · $SG_NAME)"
+  note "  (harapan: c7i-flex.large running default ${REGION}x · True · 30 gp3 · $SG_NAME)"
 }
 
 cek_eip_cli() {
@@ -696,7 +696,7 @@ tahap_akses() {
     ok "key SSH sudah ada: $SSH_KEY"
   else
     open_url "$EC2_CONSOLE#KeyPairs:"
-    step "Region kanan atas: Asia Pacific (Singapore). Create key pair → Name: $KEY_NAME"
+    step "Region kanan atas: Asia Pacific (Sydney). Create key pair → Name: $KEY_NAME"
     step "Key pair type: ED25519 · Private key file format: .pem → Create key pair."
     step "File $KEY_NAME.pem terunduh. Jangan taruh di folder repo."
     tanya SSH_KEY_SRC "Path file .pem yang terunduh:" "$HOME/Downloads/$KEY_NAME.pem" || return 1
@@ -735,12 +735,12 @@ tahap_akses() {
 }
 
 tahap_ec2() {
-  stage "Server EC2 c7i-flex.large di Singapore"
+  stage "Server EC2 c7i-flex.large di Sydney"
   local setup="$KIT_DIR/siapkan-server.sh" winpath="$KIT_DIR/siapkan-server.sh"
   command -v cygpath >/dev/null 2>&1 && winpath="$(cygpath -w "$setup")"
   if ke_clipboard < "$setup"; then ok "isi siapkan-server.sh sudah disalin ke clipboard (untuk User data)"; fi
   open_url "$EC2_CONSOLE#LaunchInstances:"
-  step "Region: Asia Pacific (Singapore) $REGION."
+  step "Region: Asia Pacific (Sydney) $REGION."
   step "Name: $INSTANCE_NAME"
   step "AMI: Ubuntu → 'Ubuntu Server 24.04 LTS (HVM), SSD Volume Type' · Architecture 64-bit (x86)."
   step "Instance type: c7i-flex.large"

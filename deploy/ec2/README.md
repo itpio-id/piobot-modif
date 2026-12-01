@@ -29,8 +29,8 @@ bash deploy/ec2/wizard-setup.sh
 | # | Tahap | Hasil |
 |---|---|---|
 | 1 | Alarm budget AWS | Budget `PioBot-kredit-AWS`, alert 100 dan 130 USD (kredit Free plan ±140 USD) |
-| 2 | Key pair + security group | `pioassist-key.pem` di `~/.ssh`; `pioassist-sg`: SSH dari IPv4 laptop + EC2 Instance Connect `ap-southeast-1`, 80/443 publik |
-| 3 | EC2 | `pioassist-server`: `c7i-flex.large` Singapore, Ubuntu 24.04, 30 GB gp3, proteksi terminasi, auto-recovery, user data `siapkan-server.sh` |
+| 2 | Key pair + security group | `pioassist-key.pem` di `~/.ssh`; `pioassist-sg`: SSH dari IPv4 laptop + EC2 Instance Connect `ap-southeast-2`, 80/443 publik |
+| 3 | EC2 | `pioassist-server`: `c7i-flex.large` Sydney (akun menolak Singapore), Ubuntu 24.04, 30 GB gp3, proteksi terminasi, auto-recovery, user data `siapkan-server.sh` |
 | 4 | Elastic IP | Alamat tetap terpasang ke server |
 | 5 | Tes SSH + siapkan server | Docker, rclone, swap siap; repo di-clone ke `~/pioassist` |
 | 6 | DNS Cloudflare | `uji.itpio.id` A → Elastic IP, **DNS only** (record lain tidak disentuh) |
