@@ -8,7 +8,10 @@ dengan `restore.sh` yang sama.
 |---|---|
 | `export-volumes.ps1` | Satu perintah: volume laptop -> `piobot-laptop-full-<tanggal>.tar.gz.gpg` |
 | `copy-n8n-key.ps1` | Salin `N8N_ENCRYPTION_KEY` dari volume n8n ke clipboard tanpa ditampilkan |
-| `pack.sh`, `common.ps1` | Dipakai kedua script di atas, tidak dijalankan langsung |
+| `pack.sh`, `common.ps1` | Dipakai kedua script di atas (dan `deploy/cadangan`), tidak dijalankan langsung |
+
+Arah sebaliknya (backup server dari Drive -> stack cadangan di PC, `cadangan.itpio.id`): lihat
+[`deploy/cadangan/README.md`](../cadangan/README.md), perintah `nyalakan-cadangan.ps1` dan `matikan-cadangan.ps1`.
 
 Prasyarat: Docker Desktop jalan, Git for Windows (bash, tar, gpg). Volume dibaca **read-only** lewat
 container sekali pakai `ubuntu:24.04`; container dan volume live tidak dihentikan atau diubah.
