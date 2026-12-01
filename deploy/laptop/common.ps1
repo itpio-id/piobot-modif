@@ -55,3 +55,15 @@ function Get-Semester([datetime]$date) {
   if ($date.Month -le 6) { return "$($date.Year)-H1" }
   return "$($date.Year)-H2"
 }
+
+# Teks rahasia ke clipboard tanpa masuk riwayat clipboard Windows (Win+V) atau clipboard cloud.
+function Set-PrivateClipboard([string]$text) {
+  Add-Type -AssemblyName System.Windows.Forms
+  $data = New-Object System.Windows.Forms.DataObject
+  $data.SetData([System.Windows.Forms.DataFormats]::UnicodeText, $text)
+  # Format standar Windows: DWORD 0 = jangan simpan di riwayat / jangan unggah ke cloud clipboard.
+  foreach ($format in 'CanIncludeInClipboardHistory', 'CanUploadToCloudClipboard') {
+    $data.SetData($format, (New-Object IO.MemoryStream (, [byte[]](0, 0, 0, 0))))
+  }
+  [System.Windows.Forms.Clipboard]::SetDataObject($data, $true)
+}

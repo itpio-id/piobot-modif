@@ -1,0 +1,20 @@
+# Caddy stack cadangan PC (lihat compose.cadangan.yml). Pengganti deploy/ec2/Caddyfile di cadangan.
+#
+# HTTPS tidak di sini: pengunjung -> Cloudflare (TLS) -> tunnel -> cloudflared -> Caddy :80 -> web.
+# Caddy tidak membuka port ke host, jadi satu-satunya yang bisa memanggilnya adalah cloudflared.
+#
+# Pembatas login PioChecker/Admin membaca X-Forwarded-For (spec R3). Di belakang Cloudflare, header itu bisa
+# berisi nilai palsu dari pengirim, sedangkan Cf-Connecting-Ip selalu ditimpa Cloudflare dengan IP asli
+# pengunjung. Jadi X-Forwarded-For ke web diisi dari Cf-Connecting-Ip saja.
+
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	encode zstd gzip
+	reverse_proxy piobot-web:8765 {
+		header_up X-Forwarded-For {http.request.header.Cf-Connecting-Ip}
+	}
+}

@@ -23,17 +23,6 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 . (Join-Path $PSScriptRoot 'common.ps1')
 
-function Set-PrivateClipboard([string]$text) {
-  Add-Type -AssemblyName System.Windows.Forms
-  $data = New-Object System.Windows.Forms.DataObject
-  $data.SetData([System.Windows.Forms.DataFormats]::UnicodeText, $text)
-  # Format standar Windows: DWORD 0 = jangan simpan di riwayat / jangan unggah ke cloud clipboard.
-  foreach ($format in 'CanIncludeInClipboardHistory', 'CanUploadToCloudClipboard') {
-    $data.SetData($format, (New-Object IO.MemoryStream (, [byte[]](0, 0, 0, 0))))
-  }
-  [System.Windows.Forms.Clipboard]::SetDataObject($data, $true)
-}
-
 $exitCode = 0
 try {
   $key = Read-N8nKey $Volume $TarImage
