@@ -149,6 +149,7 @@ docker compose logs --no-color 2>&1 | grep -E -c 'eyJ[A-Za-z0-9_-]{10,}\.|sb_sec
   beserta secret-nya, dan job cron-job.org, lalu rotasi `PIOBOT_CRON_SECRET` sekali (RAHASIA.md
   bagian 6).
 - **Di luar cakupan keamanan, ditemukan saat audit:** `api/cron/reminders.js` membaca
-  `HEALTHCHECK_REMINDERS_URL`, tetapi `docker-compose.yml` tidak meneruskan variabel itu ke web, jadi ping
-  healthchecks dari endpoint pengingat tidak aktif di server. Pemantauan jadwal (spec W3) perlu
-  memastikan jalurnya lewat Hermes atau menambah variabel itu (tiket 12/11).
+  `HEALTHCHECK_REMINDERS_URL`, tetapi `docker-compose.yml` dulu tidak meneruskan variabel itu ke web.
+  Sudah diperbaiki di tiket 07: variabel ada di `env.example`, diteruskan ke web, dan diisi wizard.
+  Catatan: ping ini membuktikan Hermes dan web hidup, belum membuktikan jalur publik lewat Caddy/HTTPS
+  (spec W3); itu dicek di tiket 11/12.
