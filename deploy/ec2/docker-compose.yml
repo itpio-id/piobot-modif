@@ -87,6 +87,8 @@ services:
       BRIGHTDATA_API_TOKEN: ${BRIGHTDATA_API_TOKEN:-}
       NEXSCOPE_API_KEY: ${NEXSCOPE_API_KEY:-}
       NEXSCOPE_TIKTOK_ENABLED: ${NEXSCOPE_TIKTOK_ENABLED:-}
+      # Denyut jadwal Hermes ke healthchecks.io (api/cron/reminders.js). Kosong = tidak dipantau.
+      HEALTHCHECK_REMINDERS_URL: ${HEALTHCHECK_REMINDERS_URL:-}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8765/api/health"]
       interval: 30s

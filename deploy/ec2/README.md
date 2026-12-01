@@ -8,11 +8,42 @@ Docker Compose, `.env`, dan backup; tanpa layanan khusus AWS. Database = Supabas
 | `docker-compose.yml` | Semua service, batas memori tiket 03, `restart: unless-stopped`, log dibatasi, hanya Caddy membuka 80/443 |
 | `Caddyfile` | `PUBLIC_HOST` (dan `TEST_HOST` bila diisi) diteruskan ke web. Tanpa `trusted_proxies` (spec R3) |
 | `web.Dockerfile` (+ `.dockerignore`) | Image web Node 24, daftar putih file, tanpa runtime scraper |
-| `env.example` | Semua variabel tanpa nilai. Salin ke `.env`, `chmod 600 .env` |
+| `env.example` | Semua variabel tanpa nilai. Diisi ke `.env` server oleh wizard (izin 600) |
+| `wizard-setup.sh` | Wizard langkah Owner (tiket 07): AWS, DNS, `.env` server, rclone, healthchecks.io, redirect OAuth |
+| `siapkan-server.sh` | Persiapan Ubuntu 24.04 (Docker, Compose, rclone, gpg, swap 2 GB). User data EC2 atau lewat SSH |
 | `n8n-workflows.sh` | Pasang ulang workflow Router Tiket + PSPost yang menunjuk Supabase REST |
 | `cek-kesehatan.cjs` | Cek kesehatan satu host, jalankan dari laptop (titik uji 3) |
 | `compose.uji-laptop.yml` | Tambahan untuk menguji kit di laptop tanpa mengganggu stack laptop |
 | `backup/` | Backup dan restore (tiket 05) |
+
+## Wizard setup server (Owner)
+
+Langkah yang hanya bisa dilakukan Owner dipandu wizard. Jalankan dari Git Bash di laptop, di root repo:
+
+```bash
+bash deploy/ec2/wizard-setup.sh
+```
+
+| # | Tahap | Hasil |
+|---|---|---|
+| 1 | Alarm budget AWS | Budget `PioBot-kredit-AWS`, alert 100 dan 130 USD (kredit Free plan ±140 USD) |
+| 2 | Key pair + security group | `pioassist-key.pem` di `~/.ssh`; `pioassist-sg`: SSH dari IPv4 laptop + EC2 Instance Connect `ap-southeast-1`, 80/443 publik |
+| 3 | EC2 | `pioassist-server`: `c7i-flex.large` Singapore, Ubuntu 24.04, 30 GB gp3, proteksi terminasi, auto-recovery, user data `siapkan-server.sh` |
+| 4 | Elastic IP | Alamat tetap terpasang ke server |
+| 5 | Tes SSH + siapkan server | Docker, rclone, swap siap; repo di-clone ke `~/pioassist` |
+| 6 | DNS Cloudflare | `uji.itpio.id` A → Elastic IP, **DNS only** (record lain tidak disentuh) |
+| 7 | Password manager | Gerbang: `N8N_ENCRYPTION_KEY` dan `BACKUP_ENCRYPTION_KEY` sudah tersimpan |
+| 8 | `.env` server | Semua variabel `env.example`; rahasia lewat input tersembunyi |
+| 9 | healthchecks.io | Check dump harian, backup mingguan, jadwal Hermes → `HEALTHCHECK_*_URL` |
+| 10 | rclone | Remote `gdrive` (client bawaan, scope `drive.file`) ke akun Drive 2 TB, folder `PioBot-Backup` |
+| 11-12 | Google / ClickUp | Redirect untuk `pioassist`, `uji`, `cadangan` (`/api/auth/callback/google`, `/api/clickup/callback`) |
+
+- Rahasia hanya diketik/ditempel tersembunyi (`read -s`), tidak pernah dicetak atau disimpan di laptop, dan
+  dikirim lewat stdin SSH (bukan argumen perintah) ke `~/pioassist/deploy/ec2/.env` (umask 077, `chmod 600`).
+- Bisa dijalankan ulang. Progres (hanya nilai non-rahasia: IP, path key, tanda selesai) di
+  `~/.pioassist-wizard/state.env`. Tahap selesai dilewati; ketik nomornya untuk mengulang (mis. IP laptop
+  berubah → tahap 2). Di `.env` server, Enter membiarkan nilai yang sudah ada.
+- AWS CLI tidak wajib. Bila terpasang dan login, hasil tahap AWS ikut diperiksa (hanya baca).
 
 ## Tata letak di server
 
