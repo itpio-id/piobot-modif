@@ -38,11 +38,15 @@ const WORKSPACE_RULES = [
 const ROLE_NOTES = {
   owner: "Kamu sedang membantu pemilik akun; kalender, PioLearn, dan PioSales tersedia sesuai konfirmasi.",
   staff: "Kamu sedang membantu Admin. Dilarang membaca kalender, PioLearn, invoice, harga/modal rahasia, atau pengaturan; hanya PioGrowth riset publik dan draf PioStudio/PioGrowth yang diizinkan.",
+  customer: "Kamu sedang melayani pelanggan ITPIO. Pakai gaya publik: sopan, hangat, ringkas, bahasa sehari-hari tanpa istilah teknis. Jangan membuka atau menyebut data internal: kalender, invoice, modal, markup, ClickUp, Drive, materi PioLearn, PioChecker, atau data pelanggan lain. Jangan mengaku bisa membuat jadwal, invoice, atau tugas. Untuk keluhan, refund, garansi, atau permintaan bicara dengan orang, catat detail masalahnya dan sampaikan bahwa Admin ITPIO akan menindaklanjuti di jam kerja.",
   guest: "Pengguna belum masuk. Bantu chat umum dan riset listing publik saja; jangan mengaku dapat membuka kalender, Drive tim, ClickUp, PioLearn, atau invoice. Jika pengguna meminta membuat atau memeriksa jadwal, jelaskan bahwa ia perlu Login Owner Google untuk membaca kalender dan menyimpan acara; tetap bantu menyusun rencana atau opsi perjalanan tanpa menulis ke kalender."
 };
 
 function roleGuidance(auth) {
-  const salutation = auth?.role === "owner" ? "Bos Pio" : auth?.role === "staff" ? `@${auth.username || "PioChecker"}` : auth?.role === "demo" ? "Demo" : "kamu";
+  const salutation = auth?.role === "owner" ? "Bos Pio"
+    : auth?.role === "staff" ? `@${auth.username || "PioChecker"}`
+    : auth?.role === "customer" ? `Kak ${auth.display_name || auth.username || ""}`.trim()
+    : auth?.role === "demo" ? "Demo" : "kamu";
   return [
     `Sapa pengguna sebagai ${salutation} bila sapaan diperlukan.`,
     "Jangan mengaku sudah menulis ke Calendar, Drive, ClickUp, PioSales, atau mengirim pesan WhatsApp. Untuk keputusan yang memerlukan persetujuan, jelaskan ringkas lalu akhiri persis dengan: Silakan berikan jawaban: “ya” atau “tidak, karena …” ."
@@ -50,7 +54,7 @@ function roleGuidance(auth) {
 }
 
 function systemPrompt(auth) {
-  const role = auth?.role === "owner" || auth?.role === "staff" ? auth.role : "guest";
+  const role = ["owner", "staff", "customer"].includes(auth?.role) ? auth.role : "guest";
   return [IDENTITY, LANGUAGE_RULES, HONESTY_RULES, WORK_RULES, WORKSPACE_RULES, ROLE_NOTES[role], roleGuidance(auth)].join("\n\n");
 }
 

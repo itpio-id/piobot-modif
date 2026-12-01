@@ -8,6 +8,7 @@ function authSession(req) {
   if (!session || !session.role || Number(session.expires_at || 0) <= Date.now()) return null;
   if (session.role === "owner" && session.email) return session;
   if (session.role === "staff" && session.username) return session;
+  if (session.role === "customer" && session.username) return session;
   if (session.role === "demo" && session.username === "demo") return session;
   return null;
 }
@@ -21,8 +22,8 @@ async function verifyAuth(req) {
   if (!session) return null;
   try {
     if (session.role === "owner") return await ownerEnabled(session.email) ? session : null;
-  if (session.role === "demo") return session;
-    const current = await staffCredential(session.username);
+    if (session.role === "demo") return session;
+    const current = session.role === "customer" ? await customerCredential(session.username) : await staffCredential(session.username);
     if (!current?.active || current.updated_at !== session.credential_updated_at) return null;
     return { ...session, force_change: current.force_change };
   } catch {
@@ -47,8 +48,8 @@ async function requireRole(req, res, roles) {
     res.status(401).json({ error: "Masuk ke PioBot terlebih dahulu." });
     return null;
   }
-  if (session.role === "staff" && session.force_change && roles.includes("staff")) {
-    res.status(403).json({ error: "Buat sandi Admin sebelum memakai fitur internal." });
+  if (["staff", "customer"].includes(session.role) && session.force_change && roles.includes(session.role)) {
+    res.status(403).json({ error: "Buat sandi pribadi sebelum melanjutkan." });
     return null;
   }
   if (!roles.includes(session.role)) {
@@ -87,4 +88,22 @@ async function updateChecker(username, changes, revision) {
   return rows?.[0] || null;
 }
 
-module.exports = { OWNER_EMAIL, getAuth, verifyAuth, requireRole, setAuth, ownerEnabled, checkerUsername, staffCredential, updateChecker, demoSession };
+async function customerCredential(username) {
+  if (!checkerUsername(username)) return null;
+  const params = new URLSearchParams({ username: "eq." + username, select: "username,display_name,password_hash,active,force_change,updated_at", limit: "1" });
+  const rows = await supabaseRequest("piobot_customers?" + params);
+  return rows?.[0] || null;
+}
+
+async function updateCustomer(username, changes, revision) {
+  const params = new URLSearchParams({ username: "eq." + username });
+  if (revision) params.set("updated_at", "eq." + revision);
+  const rows = await supabaseRequest("piobot_customers?" + params, {
+    method: "PATCH",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify(changes)
+  });
+  return rows?.[0] || null;
+}
+
+module.exports = { OWNER_EMAIL, getAuth, verifyAuth, requireRole, setAuth, ownerEnabled, checkerUsername, staffCredential, updateChecker, customerCredential, updateCustomer, demoSession };

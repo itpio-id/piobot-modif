@@ -119,6 +119,7 @@ function kieFailure(status, hasAttachment) {
 function rateKey(auth, req) {
   if (auth.role === "owner") return `chat:owner:${auth.email}`;
   if (auth.role === "staff") return `chat:staff:${auth.username}`;
+  if (auth.role === "customer") return `chat:customer:${auth.username}`;
   return `chat:${auth.role}:${rateLimit.clientIp(req)}`;
 }
 
@@ -278,7 +279,9 @@ async function handler(req, res) {
   if (!attachment && NEW_INVOICE.test(messages[messages.length - 1].content)) {
     const reply = isOwner
       ? "Buka PioSales, pilih Buat Invoice, lalu isi data pelanggan, barang, jumlah, dan harga jual. Tinjau sebelum menyimpan."
-      : "Invoice hanya bisa dibuat oleh Pemilik. Masuk lewat Login Owner dengan akun Google Pemilik, lalu buka PioSales dan pilih Buat Invoice.";
+      : auth.role === "customer"
+        ? "Nota atau invoice dikirim langsung oleh Admin ITPIO. Tulis barang atau layanan yang kamu beli dan tanggal transaksinya, nanti Admin menindaklanjuti di jam kerja."
+        : "Invoice hanya bisa dibuat oleh Pemilik. Masuk lewat Login Owner dengan akun Google Pemilik, lalu buka PioSales dan pilih Buat Invoice.";
     return res.status(200).json({ reply, sources: [], actions: isOwner ? [invoiceAction] : [] });
   }
 
