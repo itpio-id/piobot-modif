@@ -1,0 +1,38 @@
+[Unit]
+Description=Hermes Office (Hermes3D Studio, login wajib, hanya 127.0.0.1:3000)
+After=network-online.target hermes3d-adapter.service
+Wants=network-online.target hermes3d-adapter.service
+
+[Service]
+Type=simple
+User=hermes3d
+Group=hermes3d
+WorkingDirectory=/opt/hermes3d/app
+Environment=HOME=/opt/hermes3d/home
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+Environment=HERMES3D_LOOPBACK_ONLY=1
+# Satu-satunya klien = Tailscale Funnel lokal; IP asli pengunjung dari X-Forwarded-For (hop terakhir).
+Environment=TRUSTED_PROXY=1
+Environment=UPSTREAM_ALLOWLIST=127.0.0.1
+Environment=HERMES3D_GATEWAY_URL=ws://127.0.0.1:18789
+Environment=HERMES3D_GATEWAY_ADAPTER_TYPE=hermes
+EnvironmentFile=/etc/hermes3d/hermes3d.env
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/hermes3d
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

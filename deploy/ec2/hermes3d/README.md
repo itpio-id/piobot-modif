@@ -1,0 +1,78 @@
+# Hermes Office (Hermes3D) di server EC2
+
+Kantor 3D untuk memantau dan chat dengan Hermes PioBot lewat satu alamat HTTPS tetap
+(`https://hermes-office.<tailnet>.ts.net`) yang dikunci dengan login.
+
+## Susunan
+
+```
+HP / laptop ──HTTPS──▶ Tailscale Funnel ──▶ 127.0.0.1:3000  Hermes3D + login (systemd: hermes3d)
+                                              │ WebSocket /api/gateway/ws (wajib login)
+                                              ▼
+                                         127.0.0.1:18789 adapter (systemd: hermes3d-adapter)
+                                              │ HTTP + HERMES_API_KEY (hanya di server)
+                                              ▼
+                                         172.30.10.12:8642  API Hermes PioBot (container hermes-agent,
+                                                            jaringan Docker internal, tidak dipublish)
+```
+
+- Kode: `/opt/hermes3d/app` (Hermes3D commit `beb76292747b816ef317aa6f9a3992e0014f81d9` + `login.patch`),
+  dijalankan user sistem `hermes3d` tanpa sudo.
+- Kit ini di server: `/opt/hermes3d-kit` (milik root).
+- Kunci: `/etc/hermes3d/hermes3d.env` (kunci login) dan `/etc/hermes3d/adapter.env` (kunci API Hermes).
+  Keduanya tidak ada di repo.
+- Tailscale: mode userspace, hostname `hermes-office`, akun Tailscale milik Owner.
+- Keepalive: `/etc/cron.d/hermes3d-keepalive` (tiap menit + saat boot; jadwal 5 menit terbukti bisa
+  pulih sedikit lewat 5 menit) menjalankan
+  `/usr/local/sbin/hermes3d-keepalive`; log di `/var/log/hermes3d-keepalive.log`.
+
+## Isi `login.patch`
+
+- `/login` (form kunci) dan `/logout`. Tanpa cookie: halaman diarahkan ke `/login`, `/api/*` dapat 401,
+  WebSocket ditolak.
+- Cookie `studio_access` HttpOnly + Secure + SameSite=Lax, 30 hari. Isinya HMAC dari kunci, bukan kuncinya.
+- Salah kunci (atau cookie palsu) dibatasi 10 kali per menit per IP.
+- WebSocket wajib login dan berasal dari situs yang sama; jalur WebSocket selain `/api/gateway/ws` ditutup.
+- `HERMES3D_LOOPBACK_ONLY=1`: server menolak listen selain di loopback.
+- Kunci minimal 24 karakter (yang dibuat script: 32 karakter acak).
+
+## Perintah
+
+Pasang / pasang ulang (aman diulang, kunci lama tetap dipakai):
+
+```bash
+sudo bash /opt/hermes3d-kit/pasang-ulang.sh
+```
+
+Login Tailscale pertama kali, lalu nyalakan Funnel:
+
+```bash
+sudo tailscale up --hostname=hermes-office
+sudo tailscale funnel --bg http://127.0.0.1:3000
+```
+
+Ganti kunci login (semua browser otomatis keluar; kunci baru tampil sekali):
+
+```bash
+sudo bash /opt/hermes3d-kit/ganti-kunci.sh
+```
+
+Cek status:
+
+```bash
+systemctl status hermes3d hermes3d-adapter tailscaled --no-pager
+tailscale funnel status
+sudo tail -20 /var/log/hermes3d-keepalive.log
+```
+
+Matikan alamat publik (kantor tetap jalan di dalam server): `sudo tailscale funnel reset`, lalu hapus
+`/etc/cron.d/hermes3d-keepalive` supaya tidak dinyalakan lagi.
+
+## Catatan
+
+- Hermes hanya punya satu `API_SERVER_KEY`. Adapter memakai kunci yang sama dengan n8n (PioStudio).
+  Kalau kunci itu dirotasi (lihat `../RAHASIA.md`), perbarui juga `/etc/hermes3d/adapter.env` lalu
+  `sudo systemctl restart hermes3d-adapter`.
+- Adapter Hermes3D tidak memeriksa token; karena itu ia hanya boleh listen di 127.0.0.1 (dicek keepalive).
+- Saat pindah ke VPS: salin kit ini, jalankan `pasang-ulang.sh`, login Tailscale lagi. Alamat `*.ts.net`
+  tetap sama selama nama mesin `hermes-office` dipakai (hapus mesin lama dari admin Tailscale dulu).

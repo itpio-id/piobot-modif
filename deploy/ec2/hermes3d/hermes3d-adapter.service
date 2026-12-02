@@ -1,0 +1,34 @@
+[Unit]
+Description=Hermes Office adapter (Hermes3D <-> API Hermes PioBot, hanya 127.0.0.1:18789)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hermes3d
+Group=hermes3d
+WorkingDirectory=/opt/hermes3d/app
+Environment=HOME=/opt/hermes3d/home
+Environment=NODE_ENV=production
+Environment=HERMES_API_URL=http://172.30.10.12:8642
+Environment=HERMES_MODEL=hermes-agent
+Environment=HERMES_AGENT_NAME=PioBot
+Environment=HERMES_ADAPTER_PORT=18789
+# HERMES_API_KEY: kunci API Hermes, hanya di server (tidak pernah ke browser).
+EnvironmentFile=/etc/hermes3d/adapter.env
+ExecStart=/usr/bin/node server/hermes-gateway-adapter.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/hermes3d
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target
