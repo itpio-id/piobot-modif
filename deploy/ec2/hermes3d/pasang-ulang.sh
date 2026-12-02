@@ -6,7 +6,8 @@
 # Aman diulang. Yang dilakukan:
 #   1. user sistem `hermes3d` + folder /opt/hermes3d (kode di /opt/hermes3d/app)
 #   2. Hermes3D di commit yang dikunci (HERMES3D_COMMIT) + login.patch
-#   3. npm ci --ignore-scripts, npm audit fix (tanpa --force), build; build gagal = rollback lockfile
+#   3. npm ci --ignore-scripts, next -> HERMES3D_NEXT_VERSION, npm audit fix (tanpa --force), build;
+#      build gagal = rollback ke lockfile asli repo
 #   4. kunci di /etc/hermes3d/ (tidak pernah ditimpa kalau sudah ada)
 #   5. layanan systemd hermes3d + hermes3d-adapter (hanya 127.0.0.1)
 #   6. Tailscale (pkgs.tailscale.com) mode userspace, hostname hermes-office
@@ -16,6 +17,9 @@ set -euo pipefail
 
 HERMES3D_REPO="${HERMES3D_REPO:-https://github.com/iamlukethedev/Hermes3D.git}"
 HERMES3D_COMMIT="${HERMES3D_COMMIT:-beb76292747b816ef317aa6f9a3992e0014f81d9}"
+# Commit di atas mengunci next 16.1.7 (rentan: GHSA-c4j6-fc7j-m34r dkk.). 16.4.6 = versi 16 yang sudah ditambal;
+# sekaligus membawa postcss dan sharp yang aman. Hasil npm audit: 0 kerentanan (2 Des 2026).
+HERMES3D_NEXT_VERSION="${HERMES3D_NEXT_VERSION:-16.4.6}"
 BASE=/opt/hermes3d
 APP="$BASE/app"
 ETC=/etc/hermes3d
@@ -50,6 +54,7 @@ log "3. paket + audit + build"
 as_app npm ci --ignore-scripts --no-audit --no-fund
 cp package.json "$BASE/package.json.sebelum-audit"
 cp package-lock.json "$BASE/package-lock.json.sebelum-audit"
+as_app npm install --ignore-scripts --no-audit --no-fund --save-exact "next@$HERMES3D_NEXT_VERSION"
 as_app npm audit fix --ignore-scripts --no-fund || echo "(npm audit fix melapor masalah yang butuh --force; dilewati)"
 if ! as_app npm run build; then
   echo "Build gagal setelah npm audit fix: rollback ke lockfile asli." >&2

@@ -16,8 +16,9 @@ HP / laptop ──HTTPS──▶ Tailscale Funnel ──▶ 127.0.0.1:3000  Herm
                                                             jaringan Docker internal, tidak dipublish)
 ```
 
-- Kode: `/opt/hermes3d/app` (Hermes3D commit `beb76292747b816ef317aa6f9a3992e0014f81d9` + `login.patch`),
-  dijalankan user sistem `hermes3d` tanpa sudo.
+- Kode: `/opt/hermes3d/app` (Hermes3D commit `beb76292747b816ef317aa6f9a3992e0014f81d9` + `login.patch`,
+  Next.js dinaikkan dari 16.1.7 ke 16.4.6 karena celah keamanan; `npm audit` = 0), dijalankan user sistem
+  `hermes3d` tanpa sudo. Versi sebelum naik Next.js disimpan di `/opt/hermes3d/app-old` untuk rollback.
 - Kit ini di server: `/opt/hermes3d-kit` (milik root).
 - Kunci: `/etc/hermes3d/hermes3d.env` (kunci login) dan `/etc/hermes3d/adapter.env` (kunci API Hermes).
   Keduanya tidak ada di repo.
