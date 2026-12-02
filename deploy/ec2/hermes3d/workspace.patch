@@ -1,0 +1,2973 @@
+diff --git a/server/access-gate.js b/server/access-gate.js
+index 56df6cc..45356f7 100644
+--- a/server/access-gate.js
++++ b/server/access-gate.js
+@@ -149,7 +149,7 @@ const renderLoginPage = ({ next, error }) => {
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex, nofollow">
+-<title>Masuk · Hermes Office</title>
++<title>Masuk · ITPIOworkspace</title>
+ <style>
+   :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --text:#16181d; --muted:#5b6170; --line:#d9dce3; --accent:#3b5bdb; --err:#c92a2a; }
+   @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b22; --text:#e9ebf0; --muted:#9aa1b2; --line:#2a2f3a; --accent:#748ffc; --err:#ff8787; } }
+@@ -167,7 +167,7 @@ const renderLoginPage = ({ next, error }) => {
+ </head>
+ <body>
+ <main>
+-  <h1>Hermes Office</h1>
++  <h1>ITPIOworkspace</h1>
+   <p>Masukkan kunci akses untuk membuka kantor agen.</p>
+   ${message ? `<div class="err" role="alert">${escapeHtml(message)}</div>` : ""}
+   <form method="post" action="${LOGIN_PATH}" autocomplete="on">
+diff --git a/src/app/layout.tsx b/src/app/layout.tsx
+index 1f452a0..f43097f 100644
+--- a/src/app/layout.tsx
++++ b/src/app/layout.tsx
+@@ -3,7 +3,7 @@ import { Bebas_Neue, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+ import "./globals.css";
+ 
+ export const metadata: Metadata = {
+-  title: "Hermes3D",
++  title: "ITPIOworkspace",
+   description: "Focused operator studio for the Hermes gateway.",
+ };
+ 
+diff --git a/src/features/agents/components/HeaderBar.tsx b/src/features/agents/components/HeaderBar.tsx
+index b74b2a1..26d0cd6 100644
+--- a/src/features/agents/components/HeaderBar.tsx
++++ b/src/features/agents/components/HeaderBar.tsx
+@@ -40,7 +40,7 @@ export const HeaderBar = ({
+     <div className="ui-topbar relative z-[180]">
+       <div className="grid h-10 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-3 sm:px-4 md:px-5">
+         <div aria-hidden="true" />
+-        <p className="truncate text-sm font-semibold tracking-[0.01em] text-foreground">Hermes3D</p>
++        <p className="truncate text-sm font-semibold tracking-[0.01em] text-foreground">ITPIOworkspace</p>
+         <div className="flex items-center justify-end gap-1">
+           {status !== "disconnected" ? (
+             <span
+diff --git a/src/features/office/components/panels/SettingsPanel.tsx b/src/features/office/components/panels/SettingsPanel.tsx
+index aafc6f5..fb67fd8 100644
+--- a/src/features/office/components/panels/SettingsPanel.tsx
++++ b/src/features/office/components/panels/SettingsPanel.tsx
+@@ -129,7 +129,7 @@ export function SettingsPanel({
+           maxLength={48}
+           disabled={!officeTitleLoaded}
+           onChange={(event) => onOfficeTitleChange(event.target.value)}
+-          placeholder="Luke Headquarters"
++          placeholder="ITPIOworkspace"
+           className="mt-3 w-full rounded-md border border-cyan-500/10 bg-black/25 px-3 py-2 text-[11px] uppercase tracking-[0.18em] text-cyan-100 outline-none transition-colors placeholder:text-cyan-100/30 focus:border-cyan-400/30 disabled:cursor-not-allowed disabled:opacity-50"
+         />
+         <div className="mt-2 text-[10px] text-white/50">
+diff --git a/src/features/office/screens/OfficeScreen.tsx b/src/features/office/screens/OfficeScreen.tsx
+index 7d9371e..c0fe291 100644
+--- a/src/features/office/screens/OfficeScreen.tsx
++++ b/src/features/office/screens/OfficeScreen.tsx
+@@ -4504,11 +4504,11 @@ export function OfficeScreen({
+       <section className="relative h-full min-h-0 min-w-0 overflow-hidden">
+         {!officeSceneReady ? (
+         <div
+-          className="flex h-full w-full items-center justify-center bg-[radial-gradient(ellipse_at_center,#1c1208_0%,#0d0804_70%)]"
++          className="flex h-full w-full items-center justify-center bg-[radial-gradient(ellipse_at_center,#0b1a2e_0%,#070b16_70%)]"
+           aria-hidden
+         >
+-          <p className="select-none font-mono text-xs tracking-[0.4em] text-amber-100/25">
+-            HERMES3D
++          <p className="select-none font-mono text-xs tracking-[0.4em] text-cyan-200/30">
++            ITPIOWORKSPACE
+           </p>
+         </div>
+         ) : officeRenderMode === "2d" ? (
+diff --git a/src/features/onboarding/components/WelcomeStep.tsx b/src/features/onboarding/components/WelcomeStep.tsx
+index 835db98..37e5885 100644
+--- a/src/features/onboarding/components/WelcomeStep.tsx
++++ b/src/features/onboarding/components/WelcomeStep.tsx
+@@ -30,7 +30,7 @@ export const WelcomeStep = () => (
+   <div className="space-y-5">
+     <div className="space-y-2">
+       <p className="text-sm leading-relaxed text-white/80">
+-        Hermes3D turns your AI automation into a{" "}
++        ITPIOworkspace turns your AI automation into a{" "}
+         <span className="font-medium text-white">visual workplace</span> — an
+         office where your AI agents collaborate, code, test, and execute
+         tasks in a shared 3D environment.
+diff --git a/src/features/onboarding/types.ts b/src/features/onboarding/types.ts
+index 238ba06..9f8e6c3 100644
+--- a/src/features/onboarding/types.ts
++++ b/src/features/onboarding/types.ts
+@@ -36,7 +36,7 @@ export type OnboardingState = {
+ export const ONBOARDING_STEPS: OnboardingStep[] = [
+   {
+     id: "welcome",
+-    title: "Welcome to Hermes3D",
++    title: "Welcome to ITPIOworkspace",
+     description: "Your AI office in 3D",
+     skippable: false,
+   },
+diff --git a/src/features/retro-office/RetroOffice3D.tsx b/src/features/retro-office/RetroOffice3D.tsx
+index e753b85..da1dfcf 100644
+--- a/src/features/retro-office/RetroOffice3D.tsx
++++ b/src/features/retro-office/RetroOffice3D.tsx
+@@ -78,15 +78,6 @@ import {
+   WORKING_WALK_SPEED_MULTIPLIER,
+ } from "@/features/retro-office/core/constants";
+ import {
+-  ensureOfficeAtm,
+-  ensureOfficeGymRoom,
+-  ensureOfficeKanbanBoard,
+-  ensureOfficePhoneBooth,
+-  ensureOfficePingPongTable,
+-  ensureOfficeQaLab,
+-  ensureOfficeSmsBooth,
+-  ensureOfficeJukebox,
+-  ensureOfficeServerRoom,
+   isRetiredPingPongLamp,
+   materializeDefaults,
+   type OfficeLayoutPreset,
+@@ -135,7 +126,6 @@ import {
+   resolveQaLabRoute,
+   resolveSmsBoothRoute,
+   resolveServerRoomRoute,
+-  ROAM_POINTS,
+   SERVER_ROOM_TARGET,
+ } from "@/features/retro-office/core/navigation";
+ import {
+@@ -178,6 +168,17 @@ import type {
+ import type { NavGrid } from "@/features/retro-office/core/navigation";
+ import type { OfficeLayoutSnapshot } from "@/lib/office/layoutSnapshot";
+ import { AgentModel as AgentObjectModel } from "@/features/retro-office/objects/agents";
++import { ItpioFurnitureModel } from "@/features/retro-office/objects/itpio";
++import { ItpioWorkspaceDecor } from "@/features/retro-office/scene/itpioDecor";
++import {
++  agentIdFromDeskId,
++  isPointInZone,
++  ITPIO_FURNITURE_TYPES,
++  ITPIO_SOCIAL_TYPES,
++  ITPIO_WORKSPACE_NAME,
++  pickIdlePoint,
++  resolveIdleZone,
++} from "@/features/retro-office/core/itpioWorkspace";
+ import { JukeboxModel as InteractiveJukeboxModel } from "@/features/retro-office/objects/Jukebox";
+ import {
+   FurnitureModel as GenericFurnitureModel,
+@@ -942,7 +943,8 @@ function useAgentTick(
+         Math.floor(Math.random() * REMOTE_ROAM_POINTS.length)
+       ];
+     }
+-    return ROAM_POINTS[Math.floor(Math.random() * ROAM_POINTS.length)];
++    // ITPIOworkspace: idle crew go to the break room, PioBot to its command room.
++    return pickIdlePoint(agentId);
+   }, []);
+   const pickSpawnPoint = useCallback((agentId: string) => {
+     if (isRemoteOfficeAgentId(agentId)) {
+@@ -950,10 +952,7 @@ function useAgentTick(
+         Math.floor(Math.random() * REMOTE_ROAM_POINTS.length)
+       ];
+     }
+-    return {
+-      x: Math.random() * 800 + 100,
+-      y: Math.random() * 500 + 100,
+-    };
++    return pickIdlePoint(agentId);
+   }, []);
+ 
+   const standupActive =
+@@ -1950,6 +1949,7 @@ function useAgentTick(
+         "beanbag",
+         "coffee_machine",
+         "water_cooler",
++        ...ITPIO_SOCIAL_TYPES,
+       ].includes(item.type),
+     );
+     const awayFurniture = socialFurniture.filter((item) =>
+@@ -2367,9 +2367,36 @@ function useAgentTick(
+             ns = "standing";
+           } else {
+             // New Idea 9: away state — if idle for > AWAY_THRESHOLD_MS, send to nearest couch.
++            // ITPIOworkspace: an idle agent outside its idle room walks there
++            // (crew to the break room, PioBot to its command room).
++            const idleZone = resolveIdleZone(agent.id);
++            if (
++              !isRemoteOfficeAgentId(agent.id) &&
++              !isPointInZone(nx, ny, idleZone) &&
++              Math.random() < 0.05
++            ) {
++              const idleTarget = pickIdlePoint(agent.id);
++              const idlePath = astar(nx, ny, idleTarget.x, idleTarget.y, grid);
++              if (idlePath.length > 0) {
++                return {
++                  ...agent,
++                  x: nx,
++                  y: ny,
++                  targetX: idleTarget.x,
++                  targetY: idleTarget.y,
++                  path: idlePath,
++                  state: "walking" as const,
++                  frame: agent.frame + 1,
++                };
++              }
++            }
++            const zoneAwayFurniture = awayFurniture.filter((item) =>
++              isPointInZone(item.x, item.y, idleZone),
++            );
+             const lastSeen = lastSeenByAgentId[agent.id] ?? 0;
+             const isAway = lastSeen > 0 && now - lastSeen > AWAY_THRESHOLD_MS;
+             if (isAway && agent.state !== "away") {
++              const awayFurniture = zoneAwayFurniture;
+               if (awayFurniture.length > 0) {
+                 const f =
+                   awayFurniture[
+@@ -2407,7 +2434,9 @@ function useAgentTick(
+               let target: { x: number; y: number } | null = null;
+               const socialCandidates = isRemoteOfficeAgentId(agent.id)
+                 ? []
+-                : socialFurniture;
++                : socialFurniture.filter((item) =>
++                    isPointInZone(item.x, item.y, idleZone),
++                  );
+               if (socialCandidates.length > 0 && Math.random() < 0.15) {
+                 const f =
+                   socialCandidates[
+@@ -2525,25 +2554,10 @@ const buildInitialFurnitureLayout = (
+   storageNamespace: string,
+   layoutPreset: OfficeLayoutPreset,
+ ): FurnitureItem[] =>
+-  ensureOfficeKanbanBoard(
+-    ensureOfficeJukebox(
+-      ensureOfficeQaLab(
+-        ensureOfficeGymRoom(
+-          ensureOfficeServerRoom(
+-            ensureOfficePhoneBooth(
+-              ensureOfficeSmsBooth(
+-                ensureOfficeAtm(
+-                  ensureOfficePingPongTable(
+-                    loadFurniture(storageNamespace) ?? materializeDefaults(layoutPreset),
+-                  ),
+-                ),
+-              ),
+-            ),
+-          ),
+-        ),
+-      ),
+-    ),
+-  );
++  // ITPIOworkspace: the floor plan is authored in core/itpioWorkspace.ts. The old
++  // ensure*() migrations re-added the ping-pong table, QA lab, ATM and booths, so
++  // they are no longer applied.
++  loadFurniture(storageNamespace) ?? materializeDefaults(layoutPreset);
+ 
+ export function RetroOffice3D({
+   agents,
+@@ -2570,7 +2584,7 @@ export function RetroOffice3D({
+   githubSkill = null,
+   taskManagerEnabled = false,
+   soundhermesEnabled = false,
+-  officeTitle = "Luke Headquarters",
++  officeTitle = ITPIO_WORKSPACE_NAME,
+   officeTitleLoaded = false,
+   remoteOfficeEnabled = false,
+   remoteOfficeSourceKind = "presence_endpoint",
+@@ -3300,6 +3314,12 @@ export function RetroOffice3D({
+   const deskLocations = useMemo(() => getDeskLocations(furniture), [furniture]);
+   const assignedDeskIndexByAgentId = useMemo(() => {
+     const next: Record<string, number> = {};
++    // ITPIOworkspace: each desk names its owner (id "agent:<agentId>"); an
++    // assignment made in the office UI still wins.
++    deskItems.forEach((item, index) => {
++      const ownerId = agentIdFromDeskId(item.id);
++      if (ownerId) next[ownerId] = index;
++    });
+     deskItems.forEach((item, index) => {
+       const agentId = deskAssignmentByDeskUid[item._uid];
+       if (!agentId) return;
+@@ -5868,6 +5888,9 @@ export function RetroOffice3D({
+             {/* Wall pictures — procedural, no async loading. */}
+             <SceneWallPictures showRemoteOffice={remoteOfficeEnabled} />
+ 
++            {/* ITPIOworkspace: room floors, neon room signs and the ITPIO logo. */}
++            <ItpioWorkspaceDecor title={officeTitle} />
++
+             {/* Furniture models — each loads its GLB asynchronously. */}
+             <Suspense fallback={null}>
+               {!editMode ? (
+@@ -6273,6 +6296,18 @@ export function RetroOffice3D({
+                     onPointerOver={handleFurniturePointerOver}
+                     onPointerOut={handleFurniturePointerOut}
+                   />
++                ) : ITPIO_FURNITURE_TYPES.has(item.type) ? (
++                  <ItpioFurnitureModel
++                    key={item._uid}
++                    item={item}
++                    isSelected={item._uid === selectedUid}
++                    isHovered={item._uid === hoverUid}
++                    editMode={editMode}
++                    onPointerDown={handleFurniturePointerDown}
++                    onPointerOver={handleFurniturePointerOver}
++                    onPointerOut={handleFurniturePointerOut}
++                    onClick={handleDeskClick}
++                  />
+                 ) : (
+                   <GenericFurnitureModel
+                     key={item._uid}
+diff --git a/src/features/retro-office/core/constants.ts b/src/features/retro-office/core/constants.ts
+index dfb01bf..17724be 100644
+--- a/src/features/retro-office/core/constants.ts
++++ b/src/features/retro-office/core/constants.ts
+@@ -1,6 +1,7 @@
+ export const DESK_STICKY_MS = 10_000;
+ export const SNAP_GRID = 10;
+-export const STORAGE_KEY = "hermes-office-furniture-v9";
++// ITPIOworkspace: new key so browsers drop the old Hermes HQ layout and load the ITPIO floor plan.
++export const STORAGE_KEY = "itpio-workspace-furniture-v1";
+ export const ATM_MIGRATION_KEY = "hermes-office-atm-migration-v1";
+ export const SERVER_ROOM_MIGRATION_KEY =
+   "hermes-office-server-room-migration-v3";
+@@ -27,7 +28,8 @@ export const CANVAS_H = 1800;
+ export const EAST_WING_START_X = 1092;
+ export const EAST_WING_SIDE_MARGIN = 34;
+ export const EAST_WING_ROOM_TOP_Y = 40;
+-export const EAST_WING_ROOM_HEIGHT = 640;
++// ITPIOworkspace: the gym ends at y 420 so the division rooms fit underneath.
++export const EAST_WING_ROOM_HEIGHT = 380;
+ export const EAST_HALL_WIDTH = 56;
+ export const EAST_WING_SPECIALTY_ROOM_WIDTH = 176;
+ export const GYM_ROOM_X = EAST_WING_START_X + EAST_WING_SIDE_MARGIN;
+diff --git a/src/features/retro-office/core/furnitureDefaults.ts b/src/features/retro-office/core/furnitureDefaults.ts
+index 3f9e6f8..60f7d51 100644
+--- a/src/features/retro-office/core/furnitureDefaults.ts
++++ b/src/features/retro-office/core/furnitureDefaults.ts
+@@ -11,6 +11,7 @@ import {
+   WALL_THICKNESS,
+ } from "@/features/retro-office/core/constants";
+ import { nextUid } from "@/features/retro-office/core/geometry";
++import { ITPIO_WORKSPACE_FURNITURE } from "@/features/retro-office/core/itpioWorkspace";
+ import {
+   hasAtmMigrationApplied,
+   hasGymRoomMigrationApplied,
+@@ -557,13 +558,17 @@ const DEFAULT_FURNITURE: FurnitureSeed[] = [
+   { type: "chair", x: 100, y: 200, facing: 180 },
+ ];
+ 
++// ITPIOworkspace: the office preset is the ITPIO floor plan. The uid prefix is new so
++// desk assignments saved against the old Hermes HQ layout never match a new item.
+ export const materializeDefaults = (
+   preset: OfficeLayoutPreset = "office",
+ ): FurnitureItem[] =>
+-  (preset === "lobby" ? DEFAULT_LOBBY_FURNITURE : DEFAULT_FURNITURE).map((item, index) => ({
+-    ...item,
+-    _uid: `${preset}_${index}`,
+-  }));
++  preset === "lobby"
++    ? DEFAULT_LOBBY_FURNITURE.map((item, index) => ({ ...item, _uid: `lobby_${index}` }))
++    : ITPIO_WORKSPACE_FURNITURE.map((item, index) => ({ ...item, _uid: `itpio_${index}` }));
++
++/** The original Hermes HQ layout, kept for reference (no longer the default). */
++export const LEGACY_HERMES_HQ_FURNITURE = DEFAULT_FURNITURE;
+ 
+ export const isRetiredPingPongLamp = (item: FurnitureItem) =>
+   item.type === "lamp" &&
+diff --git a/src/features/retro-office/core/geometry.ts b/src/features/retro-office/core/geometry.ts
+index 3850155..4daf8f8 100644
+--- a/src/features/retro-office/core/geometry.ts
++++ b/src/features/retro-office/core/geometry.ts
+@@ -12,6 +12,10 @@ import type {
+   CanvasPoint,
+   FurnitureItem,
+ } from "@/features/retro-office/core/types";
++import {
++  ITPIO_FOOTPRINTS,
++  ITPIO_NAV_METADATA,
++} from "@/features/retro-office/core/itpioWorkspace";
+ 
+ export const toWorld = (cx: number, cy: number): [number, number, number] => [
+   cx * SCALE - CANVAS_W * SCALE * 0.5,
+@@ -84,6 +88,7 @@ export const ITEM_FOOTPRINT: Record<string, [number, number]> = {
+   trash: [20, 20],
+   mug: [14, 14],
+   clock: [20, 20],
++  ...ITPIO_FOOTPRINTS,
+ };
+ 
+ export const getItemBaseSize = (item: FurnitureItem) => {
+@@ -110,7 +115,8 @@ export const getItemBaseSize = (item: FurnitureItem) => {
+  */
+ export const ITEM_METADATA: Record<string, { blocksNavigation: boolean; navPadding?: number }> = {
+   // ── structural ────────────────────────────────────────────────────────────
+-  wall:            { blocksNavigation: true  },
++  // ITPIOworkspace: thin padding so 60-wide doorways stay walkable.
++  wall:            { blocksNavigation: true, navPadding: 4 },
+   door:            { blocksNavigation: false }, // passable
+   // ── seating / lounge ──────────────────────────────────────────────────────
+   chair:           { blocksNavigation: false }, // passable / agents sit on them
+@@ -173,6 +179,7 @@ export const ITEM_METADATA: Record<string, { blocksNavigation: boolean; navPaddi
+   trash:           { blocksNavigation: false }, // small bin
+   clock:           { blocksNavigation: false }, // wall-mounted
+   mug:             { blocksNavigation: false }, // desk item
++  ...ITPIO_NAV_METADATA,
+ };
+ 
+ export const FURNITURE_ROTATION: Record<string, number> = {
+diff --git a/src/features/retro-office/core/itpioWorkspace.ts b/src/features/retro-office/core/itpioWorkspace.ts
+new file mode 100644
+index 0000000..fc54e6d
+--- /dev/null
++++ b/src/features/retro-office/core/itpioWorkspace.ts
+@@ -0,0 +1,464 @@
++// ITPIOworkspace: floor plan for the PioBot team (patched for ITPIO).
++//
++// Canvas is 1800 x 720 (x to the east, y to the south, north wall at y = 0).
++//
++//   x:   0        520          1118 1126   1302 1358          1800
++//   y=0  +---------+--------------+----+------+----+------------+
++//        | PioBot  |  Break room  |    | Gym  |hall| PioOwner   |
++//        | command |  (idle crew) |    |      |    | (boss)     |
++//   300  |         +-- doors -----+    |      |    |            |
++//   380  +- door --+   corridor        +------+    +------------+  420
++//        | lobby   |
++//   480  +--+------+---------+------------+------------+----------+
++//        |srv| PioSales      | PioLearn   | PioStudio  | PioCheck |
++//   720  +--+---------------+------------+------------+----------+
++//            300            680          1060         1440
++//
++// Working agents sit at the desk whose `id` is `agent:<agentId>`; idle crew
++// members walk to the break room, PioBot stays in its own command room.
++import type { FurnitureSeed } from "@/features/retro-office/core/types";
++import type { DistrictZone } from "@/features/retro-office/core/district";
++
++export const ITPIO_WORKSPACE_NAME = "ITPIOworkspace";
++export const ITPIO_LOGO_URL = "/office-assets/itpio-logo.png";
++export const PIOBOT_AGENT_ID = "hermes";
++
++export const ITPIO_DESK_ID_PREFIX = "agent:";
++
++export type ItpioRoom = {
++  id: string;
++  label: string;
++  sublabel?: string;
++  zone: DistrictZone;
++  floor: string;
++  accent: string;
++  /** Canvas point (top edge of the room) where the neon room sign hangs. */
++  sign: { x: number; y: number };
++};
++
++export const ITPIO_ROOMS: ItpioRoom[] = [
++  {
++    id: "piobot",
++    label: "PIOBOT",
++    sublabel: "Command Center",
++    zone: { minX: 0, maxX: 512, minY: 0, maxY: 380 },
++    floor: "#0f2236",
++    accent: "#2dd4bf",
++    sign: { x: 420, y: 4 },
++  },
++  {
++    id: "break",
++    label: "BREAK ROOM",
++    sublabel: "Kopi · Nonton · Game · Pijat",
++    zone: { minX: 520, maxX: 1118, minY: 0, maxY: 292 },
++    floor: "#1b1830",
++    accent: "#f472b6",
++    sign: { x: 800, y: 4 },
++  },
++  {
++    id: "gym",
++    label: "GYM",
++    zone: { minX: 1134, maxX: 1302, minY: 48, maxY: 412 },
++    floor: "#132030",
++    accent: "#38bdf8",
++    sign: { x: 1270, y: 48 },
++  },
++  {
++    id: "owner",
++    label: "PIOOWNER",
++    sublabel: "Executive Suite",
++    zone: { minX: 1366, maxX: 1800, minY: 0, maxY: 412 },
++    floor: "#241c12",
++    accent: "#fbbf24",
++    sign: { x: 1690, y: 4 },
++  },
++  {
++    id: "piosales",
++    label: "PIOSALES",
++    sublabel: "Gadget · Sparepart · Aksesori",
++    zone: { minX: 308, maxX: 680, minY: 488, maxY: 720 },
++    floor: "#2a2012",
++    accent: "#f59e0b",
++    sign: { x: 600, y: 488 },
++  },
++  {
++    id: "piolearn",
++    label: "PIOLEARN",
++    sublabel: "Kelas · Pelatihan · Workshop",
++    zone: { minX: 688, maxX: 1060, minY: 488, maxY: 720 },
++    floor: "#0e271d",
++    accent: "#22c55e",
++    sign: { x: 980, y: 488 },
++  },
++  {
++    id: "piostudio",
++    label: "PIOSTUDIO",
++    sublabel: "Konten Media Sosial",
++    zone: { minX: 1068, maxX: 1440, minY: 488, maxY: 720 },
++    floor: "#221433",
++    accent: "#a855f7",
++    sign: { x: 1360, y: 488 },
++  },
++  {
++    id: "piocheck",
++    label: "PIOCHECK",
++    sublabel: "Review & ACC",
++    zone: { minX: 1448, maxX: 1800, minY: 488, maxY: 720 },
++    floor: "#20242c",
++    accent: "#e2e8f0",
++    sign: { x: 1730, y: 488 },
++  },
++];
++
++export const ITPIO_PIOBOT_ROOM_ZONE = ITPIO_ROOMS[0]!.zone;
++export const ITPIO_BREAK_ROOM_ZONE = ITPIO_ROOMS[1]!.zone;
++
++/** Idle crew members drift between these break-room spots. */
++export const ITPIO_BREAK_ROOM_POINTS = [
++  { x: 690, y: 215 },
++  { x: 700, y: 170 },
++  { x: 760, y: 120 },
++  { x: 820, y: 170 },
++  { x: 580, y: 240 },
++  { x: 880, y: 235 },
++  { x: 980, y: 235 },
++  { x: 940, y: 215 },
++  { x: 1040, y: 250 },
++];
++
++/** PioBot never leaves its command room when idle. */
++export const ITPIO_PIOBOT_ROOM_POINTS = [
++  { x: 280, y: 250 },
++  { x: 200, y: 215 },
++  { x: 250, y: 60 },
++  { x: 420, y: 100 },
++  { x: 100, y: 225 },
++];
++
++export const isPointInZone = (x: number, y: number, zone: DistrictZone) =>
++  x >= zone.minX && x <= zone.maxX && y >= zone.minY && y <= zone.maxY;
++
++export const resolveIdleZone = (agentId: string): DistrictZone =>
++  agentId === PIOBOT_AGENT_ID ? ITPIO_PIOBOT_ROOM_ZONE : ITPIO_BREAK_ROOM_ZONE;
++
++const IDLE_POINT_JITTER = 36;
++
++export const pickIdlePoint = (agentId: string) => {
++  const points =
++    agentId === PIOBOT_AGENT_ID ? ITPIO_PIOBOT_ROOM_POINTS : ITPIO_BREAK_ROOM_POINTS;
++  const point = points[Math.floor(Math.random() * points.length)]!;
++  // Spread agents around the spot so a crowd does not stack on one pixel.
++  return {
++    x: point.x + (Math.random() - 0.5) * IDLE_POINT_JITTER,
++    y: point.y + (Math.random() - 0.5) * IDLE_POINT_JITTER,
++  };
++};
++
++/** Desk ids look like `agent:piosales`; returns the agent id or null. */
++export const agentIdFromDeskId = (deskId: string | undefined) =>
++  typeof deskId === "string" && deskId.startsWith(ITPIO_DESK_ID_PREFIX)
++    ? deskId.slice(ITPIO_DESK_ID_PREFIX.length)
++    : null;
++
++// ---------------------------------------------------------------------------
++// Furniture
++// ---------------------------------------------------------------------------
++
++const W = 8; // wall thickness
++
++// Doorways are 60 wide: walls pad the nav grid by 4 on each side, which leaves
++// at least two free 25-unit cells for agents to walk through.
++const DOOR_GAP = 60;
++
++const wall = (x: number, y: number, w: number, h: number): FurnitureSeed => ({
++  type: "wall",
++  x,
++  y,
++  w,
++  h,
++});
++
++// Door in a vertical wall at x, gap [gapY, gapY + 60].
++const doorV = (x: number, gapY: number): FurnitureSeed => ({
++  type: "door",
++  x: x - 16,
++  y: gapY + DOOR_GAP / 2 - 4,
++  w: 40,
++  h: 8,
++  facing: 90,
++});
++
++// Door in a horizontal wall at y, gap [gapX, gapX + 60].
++const doorH = (gapX: number, y: number): FurnitureSeed => ({
++  type: "door",
++  x: gapX + DOOR_GAP / 2 - 20,
++  y,
++  w: 40,
++  h: 8,
++  facing: 0,
++});
++
++/** A desk_cubicle with chair, monitor and peripherals, owned by one agent. */
++const deskSet = (
++  x: number,
++  y: number,
++  agentId: string,
++  color?: string,
++): FurnitureSeed[] => [
++  {
++    type: "desk_cubicle",
++    x,
++    y,
++    id: `${ITPIO_DESK_ID_PREFIX}${agentId}`,
++    ...(color ? { color } : {}),
++  },
++  { type: "chair", x: x + 20, y: y - 10, facing: 180 },
++  { type: "computer", x: x + 20, y: y - 13 },
++  { type: "keyboard", x: x + 30, y: y - 5 },
++  { type: "mouse", x: x + 52, y: y - 5 },
++];
++
++const divisionRoom = (
++  left: number,
++  head: string,
++  staff: [string, string, string],
++  accent: string,
++): FurnitureSeed[] => [
++  ...deskSet(left + 40, 530, head, accent),
++  ...deskSet(left + 240, 530, staff[0]),
++  ...deskSet(left + 40, 645, staff[1]),
++  ...deskSet(left + 240, 645, staff[2]),
++  { type: "plant", x: left + 16, y: 496 },
++  { type: "plant", x: left + 344, y: 690 },
++  { type: "itpio_holo_panel", x: left + 150, y: 706, w: 80, h: 12, color: accent },
++];
++
++// Perimeter walls are drawn by the environment; these are the interior walls.
++const STRUCTURE: FurnitureSeed[] = [
++  // PioBot command room: east wall (door into the corridor) + south wall (door into the lobby).
++  wall(512, 0, W, 310),
++  doorV(512, 310),
++  wall(512, 370, W, 18),
++  wall(0, 380, 210, W),
++  doorH(210, 380),
++  wall(270, 380, 242, W),
++
++  // Break room: south wall with two doors, east wall.
++  wall(520, 292, 70, W),
++  doorH(590, 292),
++  wall(650, 292, 340, W),
++  doorH(990, 292),
++  wall(1050, 292, 76, W),
++  wall(1118, 0, W, 292),
++
++  // Gym (constants: x 1126-1302, y 40-420, door on the east wall around y 280).
++  wall(1126, 40, W, 380),
++  wall(1126, 40, 184, W),
++  wall(1126, 412, 184, W),
++  wall(1302, 40, W, 210),
++  doorV(1302, 250),
++  wall(1302, 310, W, 110),
++
++  // PioOwner executive suite: west wall with a door to the hall, south wall.
++  wall(1358, 0, W, 330),
++  doorV(1358, 330),
++  wall(1358, 390, W, 30),
++  wall(1358, 412, 442, W),
++
++  // Server room (kept: route targets are fixed at its east door).
++  wall(0, 560, 230, W),
++  wall(220, 560, W, 50),
++  doorV(220, 610),
++  wall(220, 670, W, 50),
++
++  // Division band: one top wall with a door per room, glass partitions between rooms.
++  wall(300, 480, 160, W),
++  doorH(460, 480),
++  wall(520, 480, 320, W),
++  doorH(840, 480),
++  wall(900, 480, 320, W),
++  doorH(1220, 480),
++  wall(1280, 480, 310, W),
++  doorH(1590, 480),
++  wall(1650, 480, 150, W),
++  wall(300, 480, W, 240),
++  wall(680, 480, W, 240),
++  wall(1060, 480, W, 240),
++  wall(1440, 480, W, 240),
++];
++
++const PIOBOT_ROOM: FurnitureSeed[] = [
++  // Meeting table (chairs in x 0-290, y 0-235 become stand-up meeting seats).
++  { type: "round_table", x: 70, y: 60, r: 60 },
++  { type: "chair", x: 118, y: 28, facing: 0 },
++  { type: "chair", x: 118, y: 190, facing: 180 },
++  { type: "chair", x: 36, y: 108, facing: 90 },
++  { type: "chair", x: 200, y: 108, facing: 270 },
++  { type: "chair", x: 56, y: 46, facing: 45 },
++  { type: "chair", x: 180, y: 46, facing: 315 },
++  // PioBot's own desk, big wall screen and the team kanban board.
++  ...deskSet(320, 130, PIOBOT_AGENT_ID, "#2dd4bf"),
++  { type: "itpio_tv", x: 290, y: 2, w: 150, h: 14, facing: 0 },
++  { type: "kanban_board", x: 250, y: -60, facing: 180 },
++  { type: "jukebox", x: 446, y: 60, facing: 270 },
++  // Lounge corner facing a second screen on the east wall.
++  { type: "couch", x: 300, y: 320, w: 120, h: 40, facing: 180 },
++  { type: "table_rect", x: 320, y: 262, w: 80, h: 32 },
++  { type: "itpio_massage_chair", x: 446, y: 236, facing: 270 },
++  // Kitchenette + game.
++  { type: "fridge", x: 8, y: 282, w: 40, h: 80 },
++  { type: "cabinet", x: 56, y: 332, w: 120, h: 40 },
++  { type: "coffee_machine", x: 70, y: 336, elevation: 0.56 },
++  { type: "itpio_arcade", x: 10, y: 226, facing: 90 },
++  { type: "bookshelf", x: 452, y: 150, w: 50, h: 40, facing: 270 },
++  { type: "itpio_logo_panel", x: 30, y: 2, w: 70, h: 10 },
++  { type: "plant", x: 486, y: 14 },
++  { type: "plant", x: 186, y: 288 },
++  { type: "lamp", x: 470, y: 230 },
++];
++
++const LOBBY: FurnitureSeed[] = [
++  { type: "itpio_logo_panel", x: -39, y: 470, w: 90, h: 10, facing: 90 },
++  { type: "beanbag", x: 60, y: 440, color: "#0ea5e9", facing: 270 },
++  { type: "beanbag", x: 60, y: 496, color: "#14b8a6", facing: 270 },
++  { type: "water_cooler", x: 160, y: 400 },
++  { type: "plant", x: 190, y: 520 },
++  { type: "plant", x: 274, y: 400 },
++];
++
++const BREAK_ROOM: FurnitureSeed[] = [
++  // Coffee + snack bar along the north wall.
++  { type: "cabinet", x: 530, y: 8, w: 120, h: 40 },
++  { type: "coffee_machine", x: 540, y: 12, elevation: 0.56 },
++  { type: "microwave", x: 600, y: 10, elevation: 0.56 },
++  { type: "fridge", x: 660, y: 8, w: 40, h: 80 },
++  { type: "vending", x: 710, y: 8 },
++  { type: "itpio_snack_bar", x: 760, y: 8, w: 100, h: 40 },
++  // Dining / snacking table.
++  { type: "table_rect", x: 560, y: 150, w: 90, h: 40 },
++  { type: "chair", x: 593, y: 118, facing: 0 },
++  { type: "chair", x: 593, y: 200, facing: 180 },
++  { type: "chair", x: 530, y: 158, facing: 90 },
++  { type: "chair", x: 658, y: 158, facing: 270 },
++  // TV lounge.
++  { type: "itpio_tv", x: 890, y: 2, w: 160, h: 14, facing: 0 },
++  { type: "couch", x: 915, y: 140, w: 120, h: 40, facing: 180 },
++  { type: "beanbag", x: 860, y: 70, color: "#f472b6", facing: 150 },
++  { type: "beanbag", x: 1050, y: 70, color: "#38bdf8", facing: 210 },
++  // Games + massage chairs (kept against the walls so the room stays walkable).
++  { type: "itpio_arcade", x: 1072, y: 170, facing: 270 },
++  { type: "itpio_arcade", x: 1072, y: 220, facing: 270 },
++  { type: "itpio_massage_chair", x: 720, y: 226, facing: 180 },
++  { type: "itpio_massage_chair", x: 780, y: 226, facing: 180 },
++];
++
++const GYM: FurnitureSeed[] = [
++  { type: "treadmill", x: 1142, y: 70, facing: 90 },
++  { type: "weight_bench", x: 1200, y: 64, facing: 90 },
++  { type: "dumbbell_rack", x: 1214, y: 130, facing: 180 },
++  { type: "rowing_machine", x: 1140, y: 190, facing: 90 },
++  { type: "kettlebell_rack", x: 1214, y: 220, facing: 180 },
++  { type: "exercise_bike", x: 1146, y: 300, facing: 90 },
++  { type: "punching_bag", x: 1250, y: 340, facing: 0 },
++  { type: "yoga_mat", x: 1190, y: 372, facing: 0, color: "#0f766e" },
++];
++
++const OWNER_SUITE: FurnitureSeed[] = [
++  { type: "itpio_rug", x: 1430, y: 90, w: 300, h: 200, color: "#3b2a14" },
++  { type: "itpio_adjustable_desk", x: 1520, y: 150, w: 150, h: 70 },
++  { type: "itpio_exec_chair", x: 1578, y: 104, facing: 0 },
++  { type: "itpio_ac", x: 1520, y: 2, w: 110, h: 22, elevation: 1.18 },
++  { type: "itpio_glass_fridge", x: 1754, y: 34, w: 40, h: 40, facing: 270 },
++  { type: "itpio_logo_panel", x: 1739, y: 190, w: 110, h: 10, facing: 270 },
++  { type: "itpio_tv", x: 1400, y: 2, w: 100, h: 14, facing: 0 },
++  { type: "couch", x: 1420, y: 340, w: 140, h: 44, facing: 180, color: "#4a3418" },
++  { type: "table_rect", x: 1450, y: 290, w: 90, h: 34 },
++  { type: "beanbag", x: 1596, y: 336, color: "#b45309", facing: 200 },
++  { type: "bookshelf", x: 1680, y: 360, w: 100, h: 40, facing: 180 },
++  { type: "plant", x: 1376, y: 18 },
++  { type: "plant", x: 1770, y: 300 },
++  { type: "lamp", x: 1720, y: 280 },
++  { type: "lamp", x: 1380, y: 300 },
++];
++
++const PIOCHECK_ROOM: FurnitureSeed[] = [
++  { type: "itpio_rug", x: 1490, y: 560, w: 200, h: 120, color: "#cbd5e1" },
++  { type: "itpio_adjustable_desk", x: 1530, y: 580, w: 120, h: 56, color: "#e2e8f0" },
++  { type: "itpio_exec_chair", x: 1574, y: 540, facing: 0, color: "#94a3b8" },
++  { type: "beanbag", x: 1710, y: 600, color: "#d6c7b0", facing: 270 },
++  { type: "lamp", x: 1750, y: 530 },
++  { type: "plant", x: 1460, y: 680 },
++  { type: "plant", x: 1764, y: 680 },
++  { type: "bookshelf", x: 1650, y: 686, w: 80, h: 30, facing: 180 },
++];
++
++export const ITPIO_WORKSPACE_FURNITURE: FurnitureSeed[] = [
++  ...STRUCTURE,
++  ...PIOBOT_ROOM,
++  ...LOBBY,
++  ...BREAK_ROOM,
++  ...GYM,
++  ...OWNER_SUITE,
++  ...PIOCHECK_ROOM,
++  // Server room kit.
++  { type: "server_rack", x: 50, y: 595, facing: 0 },
++  { type: "server_rack", x: 125, y: 595, facing: 0 },
++  { type: "server_terminal", x: 110, y: 645, facing: 180 },
++  ...divisionRoom(300, "piosales", ["pgask", "pgriset", "pgquo"], "#f59e0b"),
++  ...divisionRoom(680, "piolearn", ["plscan", "plbuild", "plnote"], "#22c55e"),
++  ...divisionRoom(1060, "piostudio", ["psdraft", "psmedia", "pspost"], "#a855f7"),
++];
++
++/** Furniture types drawn by objects/itpio.tsx. */
++export const ITPIO_FURNITURE_TYPES = new Set([
++  "itpio_tv",
++  "itpio_arcade",
++  "itpio_massage_chair",
++  "itpio_snack_bar",
++  "itpio_ac",
++  "itpio_adjustable_desk",
++  "itpio_exec_chair",
++  "itpio_glass_fridge",
++  "itpio_logo_panel",
++  "itpio_holo_panel",
++  "itpio_rug",
++]);
++
++/** Footprints (canvas units) for the ITPIO furniture types. */
++export const ITPIO_FOOTPRINTS: Record<string, [number, number]> = {
++  itpio_tv: [150, 14],
++  itpio_arcade: [40, 40],
++  itpio_massage_chair: [44, 60],
++  itpio_snack_bar: [100, 40],
++  itpio_ac: [110, 22],
++  itpio_adjustable_desk: [150, 70],
++  itpio_exec_chair: [34, 34],
++  itpio_glass_fridge: [40, 60],
++  itpio_logo_panel: [70, 10],
++  itpio_holo_panel: [80, 12],
++  itpio_rug: [200, 140],
++};
++
++/** Floor props agents walk around. Wall-mounted items, rugs and chairs stay passable. */
++export const ITPIO_NAV_METADATA: Record<string, { blocksNavigation: boolean }> = {
++  itpio_tv: { blocksNavigation: false },
++  itpio_arcade: { blocksNavigation: true },
++  itpio_massage_chair: { blocksNavigation: true },
++  itpio_snack_bar: { blocksNavigation: true },
++  itpio_ac: { blocksNavigation: false },
++  itpio_adjustable_desk: { blocksNavigation: true },
++  itpio_exec_chair: { blocksNavigation: false },
++  itpio_glass_fridge: { blocksNavigation: true },
++  itpio_logo_panel: { blocksNavigation: false },
++  itpio_holo_panel: { blocksNavigation: false },
++  itpio_rug: { blocksNavigation: false },
++};
++
++/** Break-room props idle crew members hang around. */
++export const ITPIO_SOCIAL_TYPES = [
++  "itpio_arcade",
++  "itpio_massage_chair",
++  "itpio_snack_bar",
++  "vending",
++  "fridge",
++];
+diff --git a/src/features/retro-office/objects/agents.tsx b/src/features/retro-office/objects/agents.tsx
+index a0c0dc4..efacaaa 100644
+--- a/src/features/retro-office/objects/agents.tsx
++++ b/src/features/retro-office/objects/agents.tsx
+@@ -1,6 +1,6 @@
+ import { Billboard, Text } from "@react-three/drei";
+ import { useFrame } from "@react-three/fiber";
+-import { memo, useMemo, useRef } from "react";
++import { memo, Suspense, useMemo, useRef } from "react";
+ import * as THREE from "three";
+ import { createDefaultAgentAvatarProfile } from "@/lib/avatars/profile";
+ import {
+@@ -13,6 +13,42 @@ import type {
+   RenderAgent,
+ } from "@/features/retro-office/core/types";
+ import { AgentModelProps } from "@/features/retro-office/objects/types";
++import { PIOBOT_AGENT_ID } from "@/features/retro-office/core/itpioWorkspace";
++import { ItpioLogoDecal } from "@/features/retro-office/objects/itpio";
++
++// PioBot wears the ITPIO mascot look: brown bob, white shirt with rolled
++// sleeves, teal tie, the original ITPIO logo on the left chest, navy pants.
++const MASCOT_SKIN = "#efbf9c";
++const MASCOT_HAIR = "#6b3a22";
++const MASCOT_SHIRT = "#f8fafc";
++const MASCOT_TIE = "#14b8a6";
++const MASCOT_PANTS = "#1e2a55";
++const MASCOT_SHOES = "#111111";
++
++function MascotSleeve({ skin, watch }: { skin: string; watch: boolean }) {
++  return (
++    <>
++      <mesh position={[0, -0.045, 0]} castShadow>
++        <boxGeometry args={[0.06, 0.09, 0.06]} />
++        <meshStandardMaterial color={MASCOT_SHIRT} roughness={0.7} />
++      </mesh>
++      <mesh position={[0, -0.095, 0]}>
++        <boxGeometry args={[0.066, 0.026, 0.066]} />
++        <meshStandardMaterial color="#e2e8f0" roughness={0.7} />
++      </mesh>
++      <mesh position={[0, -0.125, 0]} castShadow>
++        <boxGeometry args={[0.05, 0.05, 0.05]} />
++        <meshStandardMaterial color={skin} roughness={0.55} />
++      </mesh>
++      {watch ? (
++        <mesh position={[0, -0.14, 0]}>
++          <boxGeometry args={[0.056, 0.016, 0.056]} />
++          <meshStandardMaterial color="#1f2937" roughness={0.4} metalness={0.5} />
++        </mesh>
++      ) : null}
++    </>
++  );
++}
+ 
+ const MAX_NAMEPLATE_TEXT_LENGTH = 10;
+ const MAX_SUBTITLE_TEXT_LENGTH = 20;
+@@ -118,10 +154,31 @@ export const AgentModel = memo(function AgentModel({
+   const awayBubbleRef = useRef<THREE.Group>(null);
+   const bodyMatRef = useRef<THREE.MeshStandardMaterial>(null);
+   const pos = useRef(new THREE.Vector3(0, 0, 0));
+-  const resolvedAppearance = useMemo(
+-    () => appearance ?? createDefaultAgentAvatarProfile(agentId),
+-    [agentId, appearance],
+-  );
++  const isMascot = agentId === PIOBOT_AGENT_ID;
++  const resolvedAppearance = useMemo(() => {
++    const base = appearance ?? createDefaultAgentAvatarProfile(agentId);
++    if (agentId !== PIOBOT_AGENT_ID) return base;
++    return {
++      ...base,
++      body: { ...base.body, skinTone: MASCOT_SKIN },
++      hair: { ...base.hair, color: MASCOT_HAIR, style: "short" as const },
++      clothing: {
++        ...base.clothing,
++        topStyle: "tee" as const,
++        topColor: MASCOT_SHIRT,
++        bottomStyle: "pants" as const,
++        bottomColor: MASCOT_PANTS,
++        shoesColor: MASCOT_SHOES,
++      },
++      accessories: {
++        ...base.accessories,
++        glasses: false,
++        headset: false,
++        hatStyle: "none" as const,
++        backpack: false,
++      },
++    };
++  }, [agentId, appearance]);
+ 
+   useFrame(() => {
+     const agent =
+@@ -640,12 +697,18 @@ export const AgentModel = memo(function AgentModel({
+     ctx.fillStyle = "#d8a06e";
+     ctx.fillRect(30, 28, 4, 10);
+     ctx.fillRect(29, 37, 6, 2);
++    if (isMascot) {
++      ctx.fillStyle = "rgba(150,90,60,0.55)";
++      for (const [fx, fy] of [[14, 33], [19, 35], [16, 39], [45, 33], [50, 35], [48, 39]]) {
++        ctx.fillRect(fx, fy, 2, 2);
++      }
++    }
+ 
+     const texture = new THREE.CanvasTexture(canvas);
+     texture.colorSpace = THREE.SRGBColorSpace;
+     texture.needsUpdate = true;
+     return texture;
+-  }, [skin]);
++  }, [skin, isMascot]);
+ 
+   const resolvedSpeechText =
+     showSpeech && speechText?.trim()
+@@ -828,6 +891,29 @@ export const AgentModel = memo(function AgentModel({
+         <boxGeometry args={[0.18, 0.2, 0.1]} />
+         <meshStandardMaterial ref={bodyMatRef} color={topColor} roughness={0.75} />
+       </mesh>
++      {isMascot ? (
++        <>
++          <mesh position={[-0.03, 0.372, 0.046]} rotation={[0, 0, 0.5]}>
++            <boxGeometry args={[0.05, 0.02, 0.012]} />
++            <meshStandardMaterial color="#ffffff" roughness={0.6} />
++          </mesh>
++          <mesh position={[0.03, 0.372, 0.046]} rotation={[0, 0, -0.5]}>
++            <boxGeometry args={[0.05, 0.02, 0.012]} />
++            <meshStandardMaterial color="#ffffff" roughness={0.6} />
++          </mesh>
++          <mesh position={[0, 0.362, 0.052]}>
++            <boxGeometry args={[0.024, 0.02, 0.008]} />
++            <meshStandardMaterial color={MASCOT_TIE} roughness={0.45} />
++          </mesh>
++          <mesh position={[0, 0.29, 0.052]}>
++            <boxGeometry args={[0.026, 0.13, 0.006]} />
++            <meshStandardMaterial color={MASCOT_TIE} roughness={0.45} />
++          </mesh>
++          <Suspense fallback={null}>
++            <ItpioLogoDecal height={0.062} position={[0.05, 0.325, 0.0515]} />
++          </Suspense>
++        </>
++      ) : null}
+       {topStyle === "hoodie" ? (
+         <>
+           <mesh position={[0, 0.35, -0.045]} castShadow>
+@@ -853,10 +939,14 @@ export const AgentModel = memo(function AgentModel({
+         </>
+       ) : null}
+       <group ref={rightArmRef} position={[-0.12, 0.28, 0]}>
+-        <mesh position={[0, -0.08, 0]} castShadow>
+-          <boxGeometry args={[0.06, 0.16, 0.06]} />
+-          <meshStandardMaterial color={sleeveColor} roughness={0.75} />
+-        </mesh>
++        {isMascot ? (
++          <MascotSleeve skin={skin} watch={false} />
++        ) : (
++          <mesh position={[0, -0.08, 0]} castShadow>
++            <boxGeometry args={[0.06, 0.16, 0.06]} />
++            <meshStandardMaterial color={sleeveColor} roughness={0.75} />
++          </mesh>
++        )}
+         {topStyle === "hoodie" ? (
+           <mesh position={[0, -0.145, 0]}>
+             <boxGeometry args={[0.064, 0.03, 0.064]} />
+@@ -956,10 +1046,14 @@ export const AgentModel = memo(function AgentModel({
+         </group>
+       </group>
+       <group ref={leftArmRef} position={[0.12, 0.28, 0]}>
+-        <mesh position={[0, -0.08, 0]} castShadow>
+-          <boxGeometry args={[0.06, 0.16, 0.06]} />
+-          <meshStandardMaterial color={sleeveColor} roughness={0.75} />
+-        </mesh>
++        {isMascot ? (
++          <MascotSleeve skin={skin} watch={true} />
++        ) : (
++          <mesh position={[0, -0.08, 0]} castShadow>
++            <boxGeometry args={[0.06, 0.16, 0.06]} />
++            <meshStandardMaterial color={sleeveColor} roughness={0.75} />
++          </mesh>
++        )}
+         {topStyle === "hoodie" ? (
+           <mesh position={[0, -0.145, 0]}>
+             <boxGeometry args={[0.064, 0.03, 0.064]} />
+@@ -990,6 +1084,34 @@ export const AgentModel = memo(function AgentModel({
+           <meshStandardMaterial color={hairColor} roughness={0.35} metalness={0.05} />
+         </mesh>
+       ) : null}
++      {isMascot ? (
++        <>
++          <mesh position={[-0.088, 0.465, -0.005]} castShadow>
++            <boxGeometry args={[0.03, 0.17, 0.15]} />
++            <meshStandardMaterial color={hairColor} roughness={0.35} metalness={0.05} />
++          </mesh>
++          <mesh position={[0.088, 0.465, -0.005]} castShadow>
++            <boxGeometry args={[0.03, 0.17, 0.15]} />
++            <meshStandardMaterial color={hairColor} roughness={0.35} metalness={0.05} />
++          </mesh>
++          <mesh position={[0, 0.47, -0.078]} castShadow>
++            <boxGeometry args={[0.2, 0.18, 0.03]} />
++            <meshStandardMaterial color={hairColor} roughness={0.35} metalness={0.05} />
++          </mesh>
++          <mesh position={[0, 0.54, 0.072]} rotation={[0, 0, 0.06]}>
++            <boxGeometry args={[0.165, 0.032, 0.014]} />
++            <meshStandardMaterial color={hairColor} roughness={0.35} metalness={0.05} />
++          </mesh>
++          <mesh position={[-0.058, 0.49, 0.078]}>
++            <boxGeometry args={[0.012, 0.006, 0.006]} />
++            <meshBasicMaterial color="#1a1a2e" />
++          </mesh>
++          <mesh position={[0.058, 0.49, 0.078]}>
++            <boxGeometry args={[0.012, 0.006, 0.006]} />
++            <meshBasicMaterial color="#1a1a2e" />
++          </mesh>
++        </>
++      ) : null}
+       {hairStyle === "parted" ? (
+         <>
+           <mesh position={[0, 0.555, 0]} castShadow>
+diff --git a/src/features/retro-office/objects/itpio.tsx b/src/features/retro-office/objects/itpio.tsx
+new file mode 100644
+index 0000000..55d862d
+--- /dev/null
++++ b/src/features/retro-office/objects/itpio.tsx
+@@ -0,0 +1,554 @@
++"use client";
++
++// ITPIOworkspace furniture: procedural models for the ITPIO floor plan
++// (core/itpioWorkspace.ts). Local +Z is the front of every model; `facing`
++// rotates it like the stock furniture. The ITPIO logo is always the original
++// file (public/office-assets/itpio-logo.png) used as a texture, never redrawn.
++
++import { Text, useTexture } from "@react-three/drei";
++import { useFrame } from "@react-three/fiber";
++import { useRef, type ReactNode } from "react";
++import * as THREE from "three";
++import { SCALE } from "@/features/retro-office/core/constants";
++import {
++  getItemBaseSize,
++  getItemRotationRadians,
++  toWorld,
++} from "@/features/retro-office/core/geometry";
++import {
++  ITPIO_LOGO_URL,
++  ITPIO_WORKSPACE_NAME,
++} from "@/features/retro-office/core/itpioWorkspace";
++import type { InteractiveFurnitureModelProps } from "@/features/retro-office/objects/types";
++
++const LOGO_ASPECT = 398 / 419; // width / height of the original logo file
++
++function useItpioLogo() {
++  const texture = useTexture(ITPIO_LOGO_URL);
++  texture.colorSpace = THREE.SRGBColorSpace;
++  texture.anisotropy = 4;
++  return texture;
++}
++
++/** The original ITPIO logo as a flat, unlit decal facing local +Z. */
++export function ItpioLogoDecal({
++  height,
++  position = [0, 0, 0],
++  rotation = [0, 0, 0],
++}: {
++  height: number;
++  position?: [number, number, number];
++  rotation?: [number, number, number];
++}) {
++  const logo = useItpioLogo();
++  return (
++    <mesh position={position} rotation={rotation}>
++      <planeGeometry args={[height * LOGO_ASPECT, height]} />
++      <meshBasicMaterial map={logo} transparent toneMapped={false} depthWrite={false} />
++    </mesh>
++  );
++}
++
++function Shell({
++  props,
++  children,
++}: {
++  props: InteractiveFurnitureModelProps;
++  children: (size: { w: number; d: number }) => ReactNode;
++}) {
++  const { item, isSelected, isHovered, editMode, onPointerDown, onPointerOver, onPointerOut, onClick } =
++    props;
++  const [wx, , wz] = toWorld(item.x, item.y);
++  const { width, height } = getItemBaseSize(item);
++  const w = width * SCALE;
++  const d = height * SCALE;
++  const rotY = getItemRotationRadians(item);
++  const showHighlight = isSelected || (isHovered && editMode);
++  return (
++    <group
++      position={[wx, item.elevation ?? 0, wz]}
++      onPointerDown={(event) => {
++        event.stopPropagation();
++        onPointerDown(item._uid);
++      }}
++      onPointerOver={(event) => {
++        event.stopPropagation();
++        onPointerOver(item._uid);
++      }}
++      onPointerOut={(event) => {
++        event.stopPropagation();
++        onPointerOut();
++      }}
++      onClick={(event) => {
++        event.stopPropagation();
++        onClick?.(item._uid);
++      }}
++    >
++      <group position={[w / 2, 0, d / 2]} rotation={[0, rotY, 0]}>
++        {children({ w, d })}
++        {showHighlight ? (
++          <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
++            <planeGeometry args={[w + 0.08, d + 0.08]} />
++            <meshBasicMaterial
++              color={isSelected ? "#fbbf24" : "#4a90d9"}
++              transparent
++              opacity={0.35}
++              depthWrite={false}
++            />
++          </mesh>
++        ) : null}
++      </group>
++    </group>
++  );
++}
++
++function WallTv({ w, accent }: { w: number; accent: string }) {
++  const screenH = Math.min(0.9, w * 0.56);
++  const y = 0.62 + screenH / 2;
++  return (
++    <group position={[0, y, 0]}>
++      <mesh castShadow>
++        <boxGeometry args={[w, screenH, 0.05]} />
++        <meshStandardMaterial color="#05070d" roughness={0.35} metalness={0.6} />
++      </mesh>
++      <mesh position={[0, 0, 0.027]}>
++        <planeGeometry args={[w * 0.95, screenH * 0.9]} />
++        <meshStandardMaterial
++          color="#071a2e"
++          emissive="#0b3b66"
++          emissiveIntensity={0.9}
++          roughness={0.2}
++        />
++      </mesh>
++      <ItpioLogoDecal height={screenH * 0.6} position={[-w * 0.3, 0, 0.03]} />
++      <Text
++        position={[w * 0.12, screenH * 0.08, 0.031]}
++        fontSize={Math.min(0.16, w * 0.06)}
++        color="#e0f2fe"
++        anchorX="center"
++        anchorY="middle"
++        maxWidth={w * 0.55}
++      >
++        {ITPIO_WORKSPACE_NAME}
++      </Text>
++      <mesh position={[w * 0.12, -screenH * 0.16, 0.031]}>
++        <planeGeometry args={[w * 0.5, 0.012]} />
++        <meshBasicMaterial color={accent} toneMapped={false} />
++      </mesh>
++      <mesh position={[0, -screenH / 2 - 0.012, 0.03]}>
++        <boxGeometry args={[w * 0.9, 0.012, 0.01]} />
++        <meshBasicMaterial color={accent} toneMapped={false} />
++      </mesh>
++    </group>
++  );
++}
++
++function Arcade({ accent }: { accent: string }) {
++  const screenRef = useRef<THREE.MeshStandardMaterial>(null);
++  useFrame(({ clock }) => {
++    if (screenRef.current) {
++      screenRef.current.emissiveIntensity = 1.1 + Math.sin(clock.elapsedTime * 3) * 0.35;
++    }
++  });
++  return (
++    <group>
++      <mesh position={[0, 0.55, -0.04]} castShadow receiveShadow>
++        <boxGeometry args={[0.56, 1.1, 0.5]} />
++        <meshStandardMaterial color="#111827" roughness={0.45} metalness={0.4} />
++      </mesh>
++      <mesh position={[0, 0.82, 0.2]} rotation={[-0.35, 0, 0]}>
++        <planeGeometry args={[0.44, 0.34]} />
++        <meshStandardMaterial
++          ref={screenRef}
++          color="#1e1b4b"
++          emissive={accent}
++          emissiveIntensity={1.1}
++          toneMapped={false}
++        />
++      </mesh>
++      <mesh position={[0, 0.55, 0.24]}>
++        <boxGeometry args={[0.56, 0.06, 0.22]} />
++        <meshStandardMaterial color="#1f2937" roughness={0.5} />
++      </mesh>
++      <mesh position={[-0.12, 0.62, 0.28]}>
++        <cylinderGeometry args={[0.012, 0.012, 0.08, 8]} />
++        <meshStandardMaterial color="#cbd5e1" metalness={0.6} roughness={0.3} />
++      </mesh>
++      <mesh position={[-0.12, 0.67, 0.28]}>
++        <sphereGeometry args={[0.028, 12, 12]} />
++        <meshStandardMaterial color="#ef4444" roughness={0.4} />
++      </mesh>
++      {[0.04, 0.11, 0.18].map((x, index) => (
++        <mesh key={x} position={[x, 0.59, 0.28]}>
++          <cylinderGeometry args={[0.02, 0.02, 0.02, 12]} />
++          <meshBasicMaterial
++            color={["#22d3ee", "#f472b6", "#facc15"][index]}
++            toneMapped={false}
++          />
++        </mesh>
++      ))}
++      <mesh position={[0, 1.06, 0.2]}>
++        <boxGeometry args={[0.56, 0.1, 0.04]} />
++        <meshBasicMaterial color={accent} toneMapped={false} />
++      </mesh>
++      {[-0.29, 0.29].map((x) => (
++        <mesh key={x} position={[x, 0.55, 0]}>
++          <boxGeometry args={[0.012, 1.08, 0.5]} />
++          <meshBasicMaterial color="#22d3ee" toneMapped={false} />
++        </mesh>
++      ))}
++    </group>
++  );
++}
++
++function MassageChair({ accent }: { accent: string }) {
++  const leather = "#1f2933";
++  return (
++    <group>
++      <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
++        <boxGeometry args={[0.6, 0.24, 0.7]} />
++        <meshStandardMaterial color="#111827" roughness={0.6} metalness={0.2} />
++      </mesh>
++      <mesh position={[0, 0.32, 0.02]} castShadow>
++        <boxGeometry args={[0.46, 0.14, 0.56]} />
++        <meshStandardMaterial color={leather} roughness={0.5} />
++      </mesh>
++      <mesh position={[0, 0.66, -0.3]} rotation={[-0.32, 0, 0]} castShadow>
++        <boxGeometry args={[0.48, 0.74, 0.16]} />
++        <meshStandardMaterial color={leather} roughness={0.5} />
++      </mesh>
++      <mesh position={[0, 1.02, -0.42]} rotation={[-0.32, 0, 0]}>
++        <boxGeometry args={[0.36, 0.16, 0.18]} />
++        <meshStandardMaterial color={leather} roughness={0.45} />
++      </mesh>
++      {[-0.29, 0.29].map((x) => (
++        <group key={x}>
++          <mesh position={[x, 0.46, -0.02]} castShadow>
++            <boxGeometry args={[0.12, 0.22, 0.62]} />
++            <meshStandardMaterial color="#374151" roughness={0.45} metalness={0.3} />
++          </mesh>
++          <mesh position={[x, 0.46, 0.29]}>
++            <boxGeometry args={[0.124, 0.03, 0.02]} />
++            <meshBasicMaterial color={accent} toneMapped={false} />
++          </mesh>
++        </group>
++      ))}
++      <mesh position={[0, 0.2, 0.42]} rotation={[0.55, 0, 0]} castShadow>
++        <boxGeometry args={[0.4, 0.34, 0.12]} />
++        <meshStandardMaterial color={leather} roughness={0.5} />
++      </mesh>
++    </group>
++  );
++}
++
++function SnackBar({ w, d }: { w: number; d: number }) {
++  const snacks = ["#f97316", "#facc15", "#22c55e", "#ef4444", "#38bdf8", "#a855f7"];
++  return (
++    <group>
++      <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
++        <boxGeometry args={[w, 0.84, d]} />
++        <meshStandardMaterial color="#1e293b" roughness={0.4} metalness={0.5} />
++      </mesh>
++      <mesh position={[0, 0.85, 0]}>
++        <boxGeometry args={[w + 0.02, 0.03, d + 0.02]} />
++        <meshStandardMaterial color="#e2e8f0" roughness={0.15} metalness={0.3} />
++      </mesh>
++      <mesh position={[0, 0.5, d / 2 + 0.002]}>
++        <planeGeometry args={[w * 0.92, 0.02]} />
++        <meshBasicMaterial color="#f472b6" toneMapped={false} />
++      </mesh>
++      {snacks.map((color, index) => (
++        <mesh
++          key={color}
++          position={[-w / 2 + 0.16 + index * ((w - 0.3) / 5), 0.93, (index % 2) * 0.08 - 0.04]}
++          castShadow
++        >
++          <boxGeometry args={[0.1, 0.13, 0.06]} />
++          <meshStandardMaterial color={color} roughness={0.5} />
++        </mesh>
++      ))}
++      {[-w / 2 + 0.25, w / 2 - 0.25].map((x) => (
++        <mesh key={x} position={[x, 0.98, 0.1]}>
++          <cylinderGeometry args={[0.07, 0.07, 0.22, 16]} />
++          <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.35} roughness={0.05} />
++        </mesh>
++      ))}
++    </group>
++  );
++}
++
++function AirConditioner({ w }: { w: number }) {
++  return (
++    <group position={[0, 0, -0.02]}>
++      <mesh castShadow>
++        <boxGeometry args={[w, 0.24, 0.2]} />
++        <meshStandardMaterial color="#f1f5f9" roughness={0.35} metalness={0.1} />
++      </mesh>
++      {[-0.06, -0.03].map((y) => (
++        <mesh key={y} position={[0, y, 0.101]}>
++          <planeGeometry args={[w * 0.86, 0.012]} />
++          <meshStandardMaterial color="#94a3b8" roughness={0.6} />
++        </mesh>
++      ))}
++      <mesh position={[w * 0.36, 0.06, 0.101]}>
++        <planeGeometry args={[0.12, 0.04]} />
++        <meshBasicMaterial color="#22d3ee" toneMapped={false} />
++      </mesh>
++      <Text
++        position={[w * 0.36, 0.06, 0.103]}
++        fontSize={0.03}
++        color="#0f172a"
++        anchorX="center"
++        anchorY="middle"
++      >
++        18°C
++      </Text>
++    </group>
++  );
++}
++
++function AdjustableDesk({ w, d, color }: { w: number; d: number; color?: string }) {
++  const topRef = useRef<THREE.Group>(null);
++  // The desk slowly rises and lowers: a sit-stand desk showing off.
++  useFrame(({ clock }) => {
++    if (topRef.current) {
++      topRef.current.position.y = 0.06 * Math.sin(clock.elapsedTime * 0.25);
++    }
++  });
++  const glow = color ?? "#fbbf24";
++  return (
++    <group>
++      {[-w / 2 + 0.12, w / 2 - 0.12].map((x) => (
++        <group key={x}>
++          <mesh position={[x, 0.02, 0]} receiveShadow>
++            <boxGeometry args={[0.08, 0.04, d * 0.85]} />
++            <meshStandardMaterial color="#111827" metalness={0.7} roughness={0.3} />
++          </mesh>
++          <mesh position={[x, 0.3, 0]} castShadow>
++            <boxGeometry args={[0.07, 0.56, 0.07]} />
++            <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.25} />
++          </mesh>
++        </group>
++      ))}
++      <group ref={topRef}>
++        {[-w / 2 + 0.12, w / 2 - 0.12].map((x) => (
++          <mesh key={x} position={[x, 0.56, 0]}>
++            <boxGeometry args={[0.055, 0.2, 0.055]} />
++            <meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.2} />
++          </mesh>
++        ))}
++        <mesh position={[0, 0.68, 0]} castShadow receiveShadow>
++          <boxGeometry args={[w, 0.04, d]} />
++          <meshPhysicalMaterial
++            color="#0b1220"
++            roughness={0.12}
++            metalness={0.35}
++            clearcoat={1}
++            clearcoatRoughness={0.1}
++          />
++        </mesh>
++        <mesh position={[0, 0.68, d / 2 + 0.004]}>
++          <boxGeometry args={[w, 0.012, 0.008]} />
++          <meshBasicMaterial color={glow} toneMapped={false} />
++        </mesh>
++        {[-0.38, 0.38].map((x) => (
++          <group key={x} position={[x * (w / 2.7), 0.92, -d * 0.28]} rotation={[0, -x * 0.5, 0]}>
++            <mesh castShadow>
++              <boxGeometry args={[0.5, 0.3, 0.02]} />
++              <meshStandardMaterial color="#020617" roughness={0.3} metalness={0.5} />
++            </mesh>
++            <mesh position={[0, 0, 0.011]}>
++              <planeGeometry args={[0.47, 0.27]} />
++              <meshStandardMaterial
++                color="#0c1a2b"
++                emissive="#155e75"
++                emissiveIntensity={0.9}
++              />
++            </mesh>
++            <mesh position={[0, -0.2, -0.01]}>
++              <boxGeometry args={[0.03, 0.12, 0.03]} />
++              <meshStandardMaterial color="#94a3b8" metalness={0.8} roughness={0.3} />
++            </mesh>
++          </group>
++        ))}
++        <mesh position={[0, 0.71, d * 0.12]}>
++          <boxGeometry args={[0.36, 0.014, 0.12]} />
++          <meshStandardMaterial color="#1f2937" roughness={0.5} />
++        </mesh>
++        <mesh position={[w / 2 - 0.2, 0.705, d / 2 - 0.08]}>
++          <boxGeometry args={[0.12, 0.01, 0.05]} />
++          <meshBasicMaterial color="#22d3ee" toneMapped={false} />
++        </mesh>
++      </group>
++    </group>
++  );
++}
++
++function ExecutiveChair({ color }: { color?: string }) {
++  const leather = color ?? "#1c1917";
++  return (
++    <group rotation={[0, Math.PI, 0]}>
++      <mesh position={[0, 0.03, 0]}>
++        <cylinderGeometry args={[0.26, 0.26, 0.03, 5]} />
++        <meshStandardMaterial color="#111827" metalness={0.8} roughness={0.25} />
++      </mesh>
++      <mesh position={[0, 0.2, 0]}>
++        <cylinderGeometry args={[0.03, 0.03, 0.32, 12]} />
++        <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.2} />
++      </mesh>
++      <mesh position={[0, 0.4, 0]} castShadow>
++        <boxGeometry args={[0.5, 0.1, 0.48]} />
++        <meshStandardMaterial color={leather} roughness={0.45} />
++      </mesh>
++      <mesh position={[0, 0.8, -0.22]} castShadow>
++        <boxGeometry args={[0.48, 0.74, 0.1]} />
++        <meshStandardMaterial color={leather} roughness={0.45} />
++      </mesh>
++      {[-0.27, 0.27].map((x) => (
++        <mesh key={x} position={[x, 0.55, 0]}>
++          <boxGeometry args={[0.05, 0.05, 0.4]} />
++          <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.25} />
++        </mesh>
++      ))}
++    </group>
++  );
++}
++
++function GlassFridge({ w, d }: { w: number; d: number }) {
++  const bottles = ["#22c55e", "#f97316", "#38bdf8", "#facc15", "#ef4444"];
++  return (
++    <group>
++      <mesh position={[0, 0.75, -0.01]} castShadow>
++        <boxGeometry args={[w, 1.5, d]} />
++        <meshStandardMaterial color="#0f172a" metalness={0.7} roughness={0.25} />
++      </mesh>
++      {[0.4, 0.8, 1.2].map((y) => (
++        <group key={y}>
++          <mesh position={[0, y, 0]}>
++            <boxGeometry args={[w * 0.86, 0.015, d * 0.8]} />
++            <meshStandardMaterial color="#e2e8f0" emissive="#bae6fd" emissiveIntensity={0.6} />
++          </mesh>
++          {bottles.map((color, index) => (
++            <mesh
++              key={color}
++              position={[-w * 0.34 + index * (w * 0.17), y + 0.09, d * 0.1]}
++            >
++              <cylinderGeometry args={[0.03, 0.03, 0.17, 10]} />
++              <meshStandardMaterial color={color} roughness={0.3} />
++            </mesh>
++          ))}
++        </group>
++      ))}
++      <mesh position={[0, 0.75, d / 2 + 0.005]}>
++        <planeGeometry args={[w * 0.9, 1.42]} />
++        <meshPhysicalMaterial
++          color="#bae6fd"
++          transparent
++          opacity={0.22}
++          roughness={0.02}
++          metalness={0.1}
++        />
++      </mesh>
++      <mesh position={[w * 0.38, 0.8, d / 2 + 0.03]}>
++        <boxGeometry args={[0.03, 0.5, 0.03]} />
++        <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.2} />
++      </mesh>
++    </group>
++  );
++}
++
++function LogoPanel({ w, accent }: { w: number; accent: string }) {
++  const panelH = Math.min(1.05, Math.max(0.6, w * 0.85));
++  return (
++    <group position={[0, 0.25 + panelH / 2, 0]}>
++      <mesh castShadow>
++        <boxGeometry args={[w, panelH, 0.04]} />
++        <meshStandardMaterial color="#f8fafc" roughness={0.3} metalness={0.1} />
++      </mesh>
++      <ItpioLogoDecal height={Math.min(panelH * 0.85, (w * 0.9) / LOGO_ASPECT)} position={[0, 0, 0.022]} />
++      <mesh position={[0, -panelH / 2 - 0.01, 0.02]}>
++        <boxGeometry args={[w, 0.015, 0.012]} />
++        <meshBasicMaterial color={accent} toneMapped={false} />
++      </mesh>
++    </group>
++  );
++}
++
++function HoloPanel({ w, accent }: { w: number; accent: string }) {
++  const ref = useRef<THREE.MeshBasicMaterial>(null);
++  useFrame(({ clock }) => {
++    if (ref.current) ref.current.opacity = 0.55 + Math.sin(clock.elapsedTime * 1.6) * 0.15;
++  });
++  return (
++    <group position={[0, 0.72, 0]}>
++      <mesh>
++        <boxGeometry args={[w, 0.42, 0.03]} />
++        <meshStandardMaterial color="#020617" roughness={0.3} metalness={0.6} />
++      </mesh>
++      <mesh position={[0, 0, 0.017]}>
++        <planeGeometry args={[w * 0.92, 0.36]} />
++        <meshBasicMaterial ref={ref} color={accent} transparent opacity={0.6} toneMapped={false} />
++      </mesh>
++      {[0.1, 0, -0.1].map((y, index) => (
++        <mesh key={y} position={[-w * 0.1 + index * 0.05, y, 0.02]}>
++          <planeGeometry args={[w * (0.6 - index * 0.12), 0.025]} />
++          <meshBasicMaterial color="#f8fafc" toneMapped={false} />
++        </mesh>
++      ))}
++    </group>
++  );
++}
++
++function Rug({ w, d, color }: { w: number; d: number; color: string }) {
++  return (
++    <group>
++      <mesh position={[0, 0.006, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
++        <planeGeometry args={[w, d]} />
++        <meshStandardMaterial color={color} roughness={0.95} />
++      </mesh>
++      <mesh position={[0, 0.007, 0]} rotation={[-Math.PI / 2, 0, 0]}>
++        <ringGeometry args={[Math.min(w, d) * 0.3, Math.min(w, d) * 0.31, 64]} />
++        <meshBasicMaterial color="#d4af37" transparent opacity={0.6} />
++      </mesh>
++    </group>
++  );
++}
++
++export function ItpioFurnitureModel(props: InteractiveFurnitureModelProps) {
++  const { item } = props;
++  return (
++    <Shell props={props}>
++      {({ w, d }) => {
++        switch (item.type) {
++          case "itpio_tv":
++            return <WallTv w={w} accent={item.color ?? "#22d3ee"} />;
++          case "itpio_arcade":
++            return <Arcade accent={item.color ?? "#a855f7"} />;
++          case "itpio_massage_chair":
++            return <MassageChair accent={item.color ?? "#2dd4bf"} />;
++          case "itpio_snack_bar":
++            return <SnackBar w={w} d={d} />;
++          case "itpio_ac":
++            return <AirConditioner w={w} />;
++          case "itpio_adjustable_desk":
++            return <AdjustableDesk w={w} d={d} color={item.color} />;
++          case "itpio_exec_chair":
++            return <ExecutiveChair color={item.color} />;
++          case "itpio_glass_fridge":
++            return <GlassFridge w={w} d={d} />;
++          case "itpio_logo_panel":
++            return <LogoPanel w={w} accent={item.color ?? "#2dd4bf"} />;
++          case "itpio_holo_panel":
++            return <HoloPanel w={w} accent={item.color ?? "#22d3ee"} />;
++          case "itpio_rug":
++            return <Rug w={w} d={d} color={item.color ?? "#334155"} />;
++          default:
++            return null;
++        }
++      }}
++    </Shell>
++  );
++}
++
++// Preload the logo so the first panel doesn't pop in late.
++useTexture.preload(ITPIO_LOGO_URL);
+diff --git a/src/features/retro-office/objects/primitives.tsx b/src/features/retro-office/objects/primitives.tsx
+index 67d8369..770637a 100644
+--- a/src/features/retro-office/objects/primitives.tsx
++++ b/src/features/retro-office/objects/primitives.tsx
+@@ -12,7 +12,6 @@ import {
+ import { getItemRotationRadians, toWorld } from "@/features/retro-office/core/geometry";
+ import {
+   getBrushedMetalTextures,
+-  getPlasterTextures,
+   getWoodFloorTextures,
+   withRepeat,
+ } from "@/features/retro-office/core/proceduralTextures";
+@@ -26,33 +25,46 @@ type DoorModelProps = InteractiveFurnitureModelProps & {
+   agentsRef?: RefObject<RenderAgent[]>;
+ };
+ 
+-export function InstancedWallSegmentsModel({
++// ITPIOworkspace: interior walls are glass partitions (frosted cyan glass, a
++// dark base rail and a neon top trim) instead of plaster.
++const WALL_GLASS_COLOR = "#7dd3fc";
++const WALL_TRIM_COLOR = "#22d3ee";
++const WALL_BASE_COLOR = "#0f172a";
++
++const buildWallMatrices = (
++  items: FurnitureItem[],
++  layer: { y: number; height: number; grow: number },
++) => {
++  const tempQuaternion = new THREE.Quaternion();
++  const tempPosition = new THREE.Vector3();
++  const tempScale = new THREE.Vector3();
++  return items.map((item) => {
++    const [wx, , wz] = toWorld(item.x, item.y);
++    const width = (item.w ?? 80) * SCALE;
++    const depth = (item.h ?? WALL_THICKNESS) * SCALE;
++    const rotY = getItemRotationRadians(item);
++    tempPosition.set(wx + width / 2, (item.elevation ?? 0) + layer.y, wz + depth / 2);
++    tempQuaternion.setFromEuler(new THREE.Euler(0, rotY, 0));
++    tempScale.set(width + layer.grow, layer.height, depth + layer.grow);
++    return new THREE.Matrix4().compose(
++      tempPosition.clone(),
++      tempQuaternion.clone(),
++      tempScale.clone(),
++    );
++  });
++};
++
++function InstancedWallLayer({
+   items,
++  layer,
++  children,
+ }: {
+   items: FurnitureItem[];
++  layer: { y: number; height: number; grow: number };
++  children: React.ReactNode;
+ }) {
+   const meshRef = useRef<THREE.InstancedMesh>(null);
+-  const plaster = useMemo(() => withRepeat(getPlasterTextures(), 2, 1), []);
+-  const matrices = useMemo(() => {
+-    const tempQuaternion = new THREE.Quaternion();
+-    const tempPosition = new THREE.Vector3();
+-    const tempScale = new THREE.Vector3();
+-    return items.map((item) => {
+-      const [wx, , wz] = toWorld(item.x, item.y);
+-      const width = (item.w ?? 80) * SCALE;
+-      const depth = (item.h ?? WALL_THICKNESS) * SCALE;
+-      const rotY = getItemRotationRadians(item);
+-      tempPosition.set(wx + width / 2, (item.elevation ?? 0) + 0.5, wz + depth / 2);
+-      tempQuaternion.setFromEuler(new THREE.Euler(0, rotY, 0));
+-      tempScale.set(width, 1, depth);
+-      return new THREE.Matrix4().compose(
+-        tempPosition.clone(),
+-        tempQuaternion.clone(),
+-        tempScale.clone(),
+-      );
+-    });
+-  }, [items]);
+-
++  const matrices = useMemo(() => buildWallMatrices(items, layer), [items, layer]);
+   useLayoutEffect(() => {
+     if (!meshRef.current) return;
+     for (let index = 0; index < matrices.length; index += 1) {
+@@ -61,28 +73,47 @@ export function InstancedWallSegmentsModel({
+     meshRef.current.instanceMatrix.needsUpdate = true;
+     meshRef.current.computeBoundingSphere();
+   }, [matrices]);
+-
+   if (items.length === 0) return null;
+-
+   return (
+-    <instancedMesh
+-      ref={meshRef}
+-      args={[undefined, undefined, items.length]}
+-      castShadow
+-      receiveShadow
+-    >
++    <instancedMesh ref={meshRef} args={[undefined, undefined, items.length]}>
+       <boxGeometry args={[1, 1, 1]} />
+-      <meshStandardMaterial
+-        color="#e9e4da"
+-        map={plaster.map}
+-        roughnessMap={plaster.roughnessMap}
+-        normalMap={plaster.normalMap}
+-        roughness={0.92}
+-      />
++      {children}
+     </instancedMesh>
+   );
+ }
+ 
++const WALL_GLASS_LAYER = { y: 0.5, height: 0.94, grow: 0 };
++const WALL_BASE_LAYER = { y: 0.04, height: 0.08, grow: 0.012 };
++const WALL_TRIM_LAYER = { y: 0.985, height: 0.03, grow: 0.014 };
++
++export function InstancedWallSegmentsModel({
++  items,
++}: {
++  items: FurnitureItem[];
++}) {
++  if (items.length === 0) return null;
++  return (
++    <group>
++      <InstancedWallLayer items={items} layer={WALL_BASE_LAYER}>
++        <meshStandardMaterial color={WALL_BASE_COLOR} roughness={0.35} metalness={0.7} />
++      </InstancedWallLayer>
++      <InstancedWallLayer items={items} layer={WALL_GLASS_LAYER}>
++        <meshPhysicalMaterial
++          color={WALL_GLASS_COLOR}
++          transparent
++          opacity={0.14}
++          roughness={0.25}
++          metalness={0}
++          depthWrite={false}
++        />
++      </InstancedWallLayer>
++      <InstancedWallLayer items={items} layer={WALL_TRIM_LAYER}>
++        <meshBasicMaterial color={WALL_TRIM_COLOR} toneMapped={false} />
++      </InstancedWallLayer>
++    </group>
++  );
++}
++
+ export function RoundTableModel({
+   item,
+   isSelected,
+@@ -179,7 +210,6 @@ export function WallSegmentModel({
+   const width = (item.w ?? 80) * SCALE;
+   const depth = (item.h ?? WALL_THICKNESS) * SCALE;
+   const rotY = getItemRotationRadians(item);
+-  const plaster = useMemo(() => withRepeat(getPlasterTextures(), 2, 1), []);
+   const highlightColor = isSelected
+     ? "#fbbf24"
+     : isHovered && editMode
+@@ -208,21 +238,26 @@ export function WallSegmentModel({
+       }}
+     >
+       <group position={[width / 2, 0, depth / 2]} rotation={[0, rotY, 0]}>
+-        <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
+-          <boxGeometry args={[width, 1, depth]} />
+-          <meshStandardMaterial
+-            color="#e9e4da"
+-            map={plaster.map}
+-            roughnessMap={plaster.roughnessMap}
+-            normalMap={plaster.normalMap}
++        <mesh position={[0, 0.5, 0]}>
++          <boxGeometry args={[width, 0.94, depth]} />
++          <meshPhysicalMaterial
++            color={WALL_GLASS_COLOR}
++            transparent
++            opacity={0.3}
++            roughness={0.08}
++            metalness={0.1}
+             emissive={highlightColor}
+-            emissiveIntensity={0.4 + highlightIntensity}
+-            roughness={0.92}
++            emissiveIntensity={highlightIntensity}
++            depthWrite={false}
+           />
+         </mesh>
+-        <mesh position={[0, 0.03, 0]} receiveShadow>
+-          <boxGeometry args={[width + 0.02, 0.06, Math.max(depth, 0.06)]} />
+-          <meshStandardMaterial color="#1d1e24" roughness={0.7} />
++        <mesh position={[0, 0.04, 0]} receiveShadow>
++          <boxGeometry args={[width + 0.012, 0.08, Math.max(depth, 0.06)]} />
++          <meshStandardMaterial color={WALL_BASE_COLOR} roughness={0.35} metalness={0.7} />
++        </mesh>
++        <mesh position={[0, 0.985, 0]}>
++          <boxGeometry args={[width + 0.014, 0.03, depth + 0.014]} />
++          <meshBasicMaterial color={WALL_TRIM_COLOR} toneMapped={false} />
+         </mesh>
+       </group>
+     </group>
+diff --git a/src/features/retro-office/scene/environment.tsx b/src/features/retro-office/scene/environment.tsx
+index b67bab8..cafc24b 100644
+--- a/src/features/retro-office/scene/environment.tsx
++++ b/src/features/retro-office/scene/environment.tsx
+@@ -8,8 +8,6 @@ import {
+   EAST_WING_ROOM_TOP_Y,
+   GYM_ROOM_WIDTH,
+   GYM_ROOM_X,
+-  QA_LAB_WIDTH,
+-  QA_LAB_X,
+   SCALE,
+ } from "@/features/retro-office/core/constants";
+ import {
+@@ -68,113 +66,6 @@ function FramedPicture({
+   );
+ }
+ 
+-function UsaFlagArt() {
+-  const flagWidth = 0.52;
+-  const flagHeight = 0.3;
+-  const stripeHeight = flagHeight / 13;
+-  const cantonWidth = flagWidth * 0.4;
+-  const cantonHeight = stripeHeight * 7;
+-
+-  return (
+-    <>
+-      {Array.from({ length: 13 }).map((_, index) => (
+-        <mesh
+-          key={`usa-stripe-${index}`}
+-          position={[0, flagHeight / 2 - stripeHeight / 2 - index * stripeHeight, 0]}
+-        >
+-          <planeGeometry args={[flagWidth, stripeHeight]} />
+-          <meshBasicMaterial
+-            color={index % 2 === 0 ? "#b22234" : "#ffffff"}
+-            side={2}
+-          />
+-        </mesh>
+-      ))}
+-      <mesh
+-        position={[
+-          -flagWidth / 2 + cantonWidth / 2,
+-          flagHeight / 2 - cantonHeight / 2,
+-          0.001,
+-        ]}
+-      >
+-        <planeGeometry args={[cantonWidth, cantonHeight]} />
+-        <meshBasicMaterial color="#3c3b6e" side={2} />
+-      </mesh>
+-      {Array.from({ length: 5 }).map((_, row) =>
+-        Array.from({ length: 6 }).map((__, column) => (
+-          <mesh
+-            key={`usa-star-${row}-${column}`}
+-            position={[
+-              -flagWidth / 2 + 0.04 + column * 0.025,
+-              flagHeight / 2 - 0.03 - row * 0.035,
+-              0.002,
+-            ]}
+-          >
+-            <circleGeometry args={[0.0045, 6]} />
+-            <meshBasicMaterial color="#ffffff" side={2} />
+-          </mesh>
+-        )),
+-      )}
+-    </>
+-  );
+-}
+-
+-function BrazilFlagArt() {
+-  return (
+-    <>
+-      <mesh position={[0, 0, 0]}>
+-        <planeGeometry args={[0.52, 0.3]} />
+-        <meshBasicMaterial color="#009b3a" side={2} />
+-      </mesh>
+-      <mesh position={[0, 0, 0.001]} rotation={[0, 0, Math.PI / 4]}>
+-        <planeGeometry args={[0.25, 0.25]} />
+-        <meshBasicMaterial color="#ffdf00" side={2} />
+-      </mesh>
+-      <mesh position={[0, 0, 0.002]}>
+-        <circleGeometry args={[0.068, 28]} />
+-        <meshBasicMaterial color="#002776" side={2} />
+-      </mesh>
+-      <mesh position={[0, 0.004, 0.003]} rotation={[0, 0, -0.22]}>
+-        <planeGeometry args={[0.19, 0.026]} />
+-        <meshBasicMaterial color="#ffffff" side={2} />
+-      </mesh>
+-    </>
+-  );
+-}
+-
+-function OfficeFlagPole({
+-  position,
+-  rotY = 0,
+-  art,
+-}: {
+-  position: [number, number, number];
+-  rotY?: number;
+-  art: ReactNode;
+-}) {
+-  return (
+-    <group position={position} rotation={[0, rotY, 0]}>
+-      <mesh position={[0, 0.08, 0]} receiveShadow>
+-        <cylinderGeometry args={[0.22, 0.28, 0.16, 18]} />
+-        <meshStandardMaterial color="#3a3229" roughness={0.94} metalness={0.08} />
+-      </mesh>
+-      <mesh position={[0, 1.32, 0]} castShadow receiveShadow>
+-        <cylinderGeometry args={[0.024, 0.03, 2.48, 14]} />
+-        <meshStandardMaterial color="#c4c9d1" roughness={0.32} metalness={0.88} />
+-      </mesh>
+-      <mesh position={[0, 2.6, 0]}>
+-        <sphereGeometry args={[0.06, 16, 16]} />
+-        <meshStandardMaterial color="#d4af37" roughness={0.28} metalness={0.92} />
+-      </mesh>
+-      <mesh position={[0.3, 2.34, 0]}>
+-        <cylinderGeometry args={[0.012, 0.012, 0.62, 10]} />
+-        <meshStandardMaterial color="#c4c9d1" roughness={0.32} metalness={0.88} />
+-      </mesh>
+-      <group position={[0.42, 2.16, 0.02]} scale={[1.9, 1.9, 1.9]}>
+-        {art}
+-      </group>
+-    </group>
+-  );
+-}
+-
+ // One perimeter wall: a solid plaster wall with a thin dark cap trim on top.
+ // Roughly 1.7 units tall overall so the walls read taller than agents (~1.0)
+ // and tall furniture such as the fridge (~1.4). The x/z footprint still
+@@ -208,19 +99,24 @@ function PerimeterWall({
+     <group position={[center[0], 0, center[1]]}>
+       <mesh position={[0, wallHeight / 2, 0]} castShadow receiveShadow>
+         <boxGeometry args={dims(length, wallHeight, thickness)} />
++        {/* ITPIOworkspace: dark metal panel walls. */}
+         <meshStandardMaterial
+-          color="#e9dfd0"
++          color="#1a2333"
+           map={plaster.map}
+           roughnessMap={plaster.roughnessMap}
+           normalMap={plaster.normalMap}
+-          normalScale={[0.5, 0.5]}
+-          roughness={0.92}
+-          metalness={0.02}
++          normalScale={[0.3, 0.3]}
++          roughness={0.45}
++          metalness={0.55}
+         />
+       </mesh>
+-      <mesh position={[0, wallHeight + capHeight / 2, 0]} castShadow>
+-        <boxGeometry args={dims(length, capHeight, thickness)} />
+-        <meshStandardMaterial color="#2b2f33" roughness={0.42} metalness={0.68} />
++      <mesh position={[0, wallHeight + capHeight / 2, 0]}>
++        <boxGeometry args={dims(length, capHeight, thickness + 0.01)} />
++        <meshBasicMaterial color="#22d3ee" toneMapped={false} />
++      </mesh>
++      <mesh position={[0, 0.62, 0]}>
++        <boxGeometry args={dims(length, 0.02, thickness + 0.012)} />
++        <meshBasicMaterial color="#0ea5e9" toneMapped={false} transparent opacity={0.7} />
+       </mesh>
+     </group>
+   );
+@@ -279,10 +175,6 @@ export const FloorAndWalls = memo(function FloorAndWalls({
+     GYM_ROOM_X + GYM_ROOM_WIDTH / 2,
+     EAST_WING_ROOM_TOP_Y + EAST_WING_ROOM_HEIGHT / 2,
+   );
+-  const [qaZoneCenterX] = toWorld(
+-    QA_LAB_X + QA_LAB_WIDTH / 2,
+-    EAST_WING_ROOM_TOP_Y + EAST_WING_ROOM_HEIGHT / 2,
+-  );
+   const [pathCenterX, , pathCenterZ] = toWorld(
+     (CITY_PATH_ZONE.minX + CITY_PATH_ZONE.maxX) / 2,
+     (CITY_PATH_ZONE.minY + CITY_PATH_ZONE.maxY) / 2,
+@@ -292,14 +184,10 @@ export const FloorAndWalls = memo(function FloorAndWalls({
+     (REMOTE_OFFICE_ZONE.minY + REMOTE_OFFICE_ZONE.maxY) / 2,
+   );
+   const gymZoneWidth = Math.max(0, GYM_ROOM_WIDTH * SCALE);
+-  const qaZoneWidth = Math.max(0, QA_LAB_WIDTH * SCALE);
+   const roomZoneHeight = EAST_WING_ROOM_HEIGHT * SCALE;
+   const roomFloorInset = 0.08;
+   const roomZoneFloorHeight = Math.max(0, roomZoneHeight - roomFloorInset * 2);
+   const gymZoneFloorWidth = Math.max(0, gymZoneWidth - roomFloorInset * 2);
+-  const qaZoneFloorWidth = Math.max(0, qaZoneWidth - roomFloorInset * 2);
+-  const qaZoneStripeHeight = roomZoneFloorHeight * 0.86;
+-  const qaZoneStripeWidth = qaZoneFloorWidth * 0.92;
+   const remoteOfficeOffsetZ = remoteOfficeCenterZ - localOfficeCenterZ;
+   const localNorthWallZ = localOfficeCenterZ - localOfficeHeight / 2;
+   const localSouthWallZ = localOfficeCenterZ + localOfficeHeight / 2;
+@@ -360,15 +248,13 @@ export const FloorAndWalls = memo(function FloorAndWalls({
+         receiveShadow
+       >
+         <planeGeometry args={[localOfficeWidth, localOfficeHeight, 22, 14]} />
++        {/* ITPIOworkspace: dark polished floor. */}
+         <meshPhysicalMaterial
+-          color="#e8d5b8"
+-          map={woodFloor.map}
+-          roughnessMap={woodFloor.roughnessMap}
+-          normalMap={woodFloor.normalMap}
+-          normalScale={[0.6, 0.6]}
+-          clearcoat={0.2}
+-          clearcoatRoughness={0.6}
+-          metalness={0.02}
++          color="#141b27"
++          roughness={0.3}
++          clearcoat={0.9}
++          clearcoatRoughness={0.2}
++          metalness={0.3}
+         />
+       </mesh>
+ 
+@@ -550,141 +436,7 @@ export const FloorAndWalls = memo(function FloorAndWalls({
+         </>
+       ) : null}
+ 
+-      {qaZoneFloorWidth > 0 && roomZoneFloorHeight > 0 ? (
+-        <>
+-          <mesh
+-            position={[qaZoneCenterX, 0.003, roomZoneCenterZ]}
+-            rotation={[-Math.PI / 2, 0, 0]}
+-            receiveShadow
+-          >
+-            <planeGeometry args={[qaZoneFloorWidth, roomZoneFloorHeight]} />
+-            <meshStandardMaterial
+-              color="#12091d"
+-              roughness={0.92}
+-              metalness={0.08}
+-            />
+-          </mesh>
+-          {showRemoteOffice ? (
+-            <mesh
+-              position={[qaZoneCenterX, 0.003, roomZoneCenterZ + remoteOfficeOffsetZ]}
+-              rotation={[-Math.PI / 2, 0, 0]}
+-              receiveShadow
+-            >
+-              <planeGeometry args={[qaZoneFloorWidth, roomZoneFloorHeight]} />
+-              <meshStandardMaterial
+-                color="#12091d"
+-                roughness={0.92}
+-                metalness={0.08}
+-              />
+-            </mesh>
+-          ) : null}
+-          <mesh
+-            position={[qaZoneCenterX, 0.004, roomZoneCenterZ]}
+-            rotation={[-Math.PI / 2, 0, 0]}
+-            receiveShadow
+-          >
+-            <planeGeometry args={[qaZoneFloorWidth * 0.96, roomZoneFloorHeight * 0.88]} />
+-            <meshStandardMaterial
+-              color="#170d28"
+-              roughness={0.86}
+-              metalness={0.12}
+-            />
+-          </mesh>
+-          {showRemoteOffice ? (
+-            <mesh
+-              position={[qaZoneCenterX, 0.004, roomZoneCenterZ + remoteOfficeOffsetZ]}
+-              rotation={[-Math.PI / 2, 0, 0]}
+-              receiveShadow
+-            >
+-              <planeGeometry args={[qaZoneFloorWidth * 0.96, roomZoneFloorHeight * 0.88]} />
+-              <meshStandardMaterial
+-                color="#170d28"
+-                roughness={0.86}
+-                metalness={0.12}
+-              />
+-            </mesh>
+-          ) : null}
+-          {Array.from({ length: 7 }).map((_, index) => {
+-            const offsetX =
+-              qaZoneCenterX - qaZoneFloorWidth * 0.38 + index * (qaZoneFloorWidth / 7);
+-            return (
+-              <group key={`qa-vertical-group-${index}`}>
+-                <mesh
+-                  key={`qa-vertical-local-${index}`}
+-                  position={[offsetX, 0.006, roomZoneCenterZ]}
+-                  rotation={[-Math.PI / 2, 0, 0]}
+-                >
+-                  <planeGeometry args={[0.015, qaZoneStripeHeight]} />
+-                  <meshStandardMaterial
+-                    color="#0b0614"
+-                    emissive="#7c3aed"
+-                    emissiveIntensity={1.6}
+-                    transparent
+-                    opacity={0.34}
+-                  />
+-                </mesh>
+-                {showRemoteOffice ? (
+-                  <mesh
+-                    key={`qa-vertical-remote-${index}`}
+-                    position={[offsetX, 0.006, roomZoneCenterZ + remoteOfficeOffsetZ]}
+-                    rotation={[-Math.PI / 2, 0, 0]}
+-                  >
+-                    <planeGeometry args={[0.015, qaZoneStripeHeight]} />
+-                    <meshStandardMaterial
+-                      color="#0b0614"
+-                      emissive="#7c3aed"
+-                      emissiveIntensity={1.6}
+-                      transparent
+-                      opacity={0.34}
+-                    />
+-                  </mesh>
+-                ) : null}
+-              </group>
+-            );
+-          })}
+-          {Array.from({ length: 12 }).map((_, index) => {
+-            const z =
+-              roomZoneCenterZ -
+-              qaZoneStripeHeight / 2 +
+-              index * (qaZoneStripeHeight / 11);
+-            return (
+-              <group key={`qa-horizontal-group-${index}`}>
+-                <mesh
+-                  key={`qa-horizontal-local-${index}`}
+-                  position={[qaZoneCenterX, 0.006, z]}
+-                  rotation={[-Math.PI / 2, 0, 0]}
+-                >
+-                  <planeGeometry args={[qaZoneStripeWidth, 0.012]} />
+-                  <meshStandardMaterial
+-                    color="#04080d"
+-                    emissive="#38bdf8"
+-                    emissiveIntensity={1.6}
+-                    transparent
+-                    opacity={index % 3 === 0 ? 0.28 : 0.12}
+-                  />
+-                </mesh>
+-                {showRemoteOffice ? (
+-                  <mesh
+-                    key={`qa-horizontal-remote-${index}`}
+-                    position={[qaZoneCenterX, 0.006, z + remoteOfficeOffsetZ]}
+-                    rotation={[-Math.PI / 2, 0, 0]}
+-                  >
+-                    <planeGeometry args={[qaZoneStripeWidth, 0.012]} />
+-                    <meshStandardMaterial
+-                      color="#04080d"
+-                      emissive="#38bdf8"
+-                      emissiveIntensity={1.6}
+-                      transparent
+-                      opacity={index % 3 === 0 ? 0.28 : 0.12}
+-                    />
+-                  </mesh>
+-                ) : null}
+-              </group>
+-            );
+-          })}
+-        </>
+-      ) : null}
+-
++      {/* ITPIOworkspace: QA lab floor removed (owner suite + PioCheck now). */}
+       <PerimeterWall
+         center={[localOfficeCenterX, localNorthWallZ]}
+         length={localOfficeWidth}
+@@ -794,35 +546,10 @@ export const WallPictures = memo(function WallPictures({
+   const westX = localCenterX - localWidth / 2 + 0.07;
+   const eastX = localCenterX + localWidth / 2 - 0.07;
+   const pictureY = 0.64;
+-  const [localFlagPoleX, , localFlagPoleZ] = toWorld(
+-    180,
+-    LOCAL_OFFICE_CANVAS_HEIGHT - 110,
+-  );
+-  const [remoteFlagPoleX, , remoteFlagPoleZ] = toWorld(
+-    180,
+-    REMOTE_OFFICE_ZONE.maxY - 110,
+-  );
+-  const localFlagPolePosition: [number, number, number] = [localFlagPoleX, 0, localFlagPoleZ];
+-  const remoteFlagPolePosition: [number, number, number] = [
+-    remoteFlagPoleX,
+-    0,
+-    remoteFlagPoleZ,
+-  ];
+ 
+   return (
+     <group>
+-      <OfficeFlagPole
+-        position={localFlagPolePosition}
+-        rotY={0.32}
+-        art={<UsaFlagArt />}
+-      />
+-      {showRemoteOffice ? (
+-        <OfficeFlagPole
+-          position={remoteFlagPolePosition}
+-          rotY={0.32}
+-          art={<BrazilFlagArt />}
+-        />
+-      ) : null}
++      {/* ITPIOworkspace: no flags in the office. */}
+ 
+       <FramedPicture
+         position={[localCenterX - 7.5, pictureY, northZ]}
+diff --git a/src/features/retro-office/scene/itpioDecor.tsx b/src/features/retro-office/scene/itpioDecor.tsx
+new file mode 100644
+index 0000000..dec995e
+--- /dev/null
++++ b/src/features/retro-office/scene/itpioDecor.tsx
+@@ -0,0 +1,144 @@
++"use client";
++
++// ITPIOworkspace decor: tinted room floors with neon edges, a glowing sign over
++// every room and the big ITPIOworkspace title with the original ITPIO logo.
++
++import { Text } from "@react-three/drei";
++import { memo, Suspense } from "react";
++import { SCALE } from "@/features/retro-office/core/constants";
++import { toWorld } from "@/features/retro-office/core/geometry";
++import {
++  ITPIO_ROOMS,
++  ITPIO_WORKSPACE_NAME,
++  type ItpioRoom,
++} from "@/features/retro-office/core/itpioWorkspace";
++import { ItpioLogoDecal } from "@/features/retro-office/objects/itpio";
++
++function RoomFloor({ room }: { room: ItpioRoom }) {
++  const { minX, maxX, minY, maxY } = room.zone;
++  const [cx, , cz] = toWorld((minX + maxX) / 2, (minY + maxY) / 2);
++  const w = (maxX - minX) * SCALE;
++  const d = (maxY - minY) * SCALE;
++  const edge = 0.025;
++  return (
++    <group position={[cx, 0, cz]}>
++      <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
++        <planeGeometry args={[w, d]} />
++        <meshPhysicalMaterial
++          color={room.floor}
++          roughness={0.28}
++          metalness={0.25}
++          clearcoat={0.8}
++          clearcoatRoughness={0.25}
++        />
++      </mesh>
++      {/* Neon inlay just inside the room edge. */}
++      {[
++        { p: [0, -d / 2 + 0.12] as const, s: [w - 0.24, edge] as const },
++        { p: [0, d / 2 - 0.12] as const, s: [w - 0.24, edge] as const },
++        { p: [-w / 2 + 0.12, 0] as const, s: [edge, d - 0.24] as const },
++        { p: [w / 2 - 0.12, 0] as const, s: [edge, d - 0.24] as const },
++      ].map((strip, index) => (
++        <mesh
++          key={index}
++          position={[strip.p[0], 0.005, strip.p[1]]}
++          rotation={[-Math.PI / 2, 0, 0]}
++        >
++          <planeGeometry args={[strip.s[0], strip.s[1]]} />
++          <meshBasicMaterial color={room.accent} transparent opacity={0.75} toneMapped={false} />
++        </mesh>
++      ))}
++    </group>
++  );
++}
++
++function RoomSign({ room }: { room: ItpioRoom }) {
++  const [x, , z] = toWorld(room.sign.x, room.sign.y);
++  const boardW = Math.max(1.3, room.label.length * 0.13 + 0.3);
++  const boardH = room.sublabel ? 0.42 : 0.3;
++  return (
++    <group position={[x, 1.22, z + 0.1]}>
++      <mesh>
++        <boxGeometry args={[boardW, boardH, 0.04]} />
++        <meshStandardMaterial color="#020617" roughness={0.3} metalness={0.6} />
++      </mesh>
++      <mesh position={[0, -boardH / 2 + 0.012, 0.022]}>
++        <planeGeometry args={[boardW * 0.92, 0.014]} />
++        <meshBasicMaterial color={room.accent} toneMapped={false} />
++      </mesh>
++      <Text
++        position={[0, room.sublabel ? 0.06 : 0, 0.024]}
++        fontSize={0.19}
++        letterSpacing={0.08}
++        color={room.accent}
++        anchorX="center"
++        anchorY="middle"
++        outlineWidth={0.004}
++        outlineColor={room.accent}
++      >
++        {room.label}
++      </Text>
++      {room.sublabel ? (
++        <Text
++          position={[0, -0.1, 0.024]}
++          fontSize={0.075}
++          color="#cbd5e1"
++          anchorX="center"
++          anchorY="middle"
++          maxWidth={boardW * 0.95}
++        >
++          {room.sublabel}
++        </Text>
++      ) : null}
++    </group>
++  );
++}
++
++function WorkspaceTitle({ title }: { title: string }) {
++  const [x, , z] = toWorld(900, 0);
++  return (
++    <group position={[x, 2.2, z - 0.05]}>
++      <mesh position={[0, 0, -0.03]}>
++        <boxGeometry args={[6.2, 0.9, 0.05]} />
++        <meshStandardMaterial color="#020617" roughness={0.3} metalness={0.6} />
++      </mesh>
++      <Suspense fallback={null}>
++        <ItpioLogoDecal height={0.74} position={[-2.55, 0, 0.001]} />
++      </Suspense>
++      <Text
++        position={[0.35, 0.02, 0.001]}
++        fontSize={0.5}
++        letterSpacing={0.04}
++        color="#5eead4"
++        anchorX="center"
++        anchorY="middle"
++        outlineWidth={0.01}
++        outlineColor="#0ea5e9"
++      >
++        {title}
++      </Text>
++      <mesh position={[0, -0.43, 0.001]}>
++        <planeGeometry args={[6.0, 0.02]} />
++        <meshBasicMaterial color="#22d3ee" toneMapped={false} />
++      </mesh>
++    </group>
++  );
++}
++
++export const ItpioWorkspaceDecor = memo(function ItpioWorkspaceDecor({
++  title = ITPIO_WORKSPACE_NAME,
++}: {
++  title?: string;
++}) {
++  return (
++    <group>
++      {ITPIO_ROOMS.map((room) => (
++        <RoomFloor key={`floor-${room.id}`} room={room} />
++      ))}
++      {ITPIO_ROOMS.map((room) => (
++        <RoomSign key={`sign-${room.id}`} room={room} />
++      ))}
++      <WorkspaceTitle title={title.trim() || ITPIO_WORKSPACE_NAME} />
++    </group>
++  );
++});
+diff --git a/src/features/retro-office/systems/NavigationSystem.tsx b/src/features/retro-office/systems/NavigationSystem.tsx
+index 74987f1..6c0f870 100644
+--- a/src/features/retro-office/systems/NavigationSystem.tsx
++++ b/src/features/retro-office/systems/NavigationSystem.tsx
+@@ -7,7 +7,11 @@ import {
+   isRemoteOfficeAgentId,
+   REMOTE_ROAM_POINTS,
+ } from "@/features/retro-office/core/district";
+-import { ROAM_POINTS } from "@/features/retro-office/core/navigation";
++import {
++  ITPIO_BREAK_ROOM_POINTS,
++  ITPIO_PIOBOT_ROOM_POINTS,
++  PIOBOT_AGENT_ID,
++} from "@/features/retro-office/core/itpioWorkspace";
+ import type { RenderAgent } from "@/features/retro-office/core/types";
+ 
+ type ApplyAgentCollisionBumpsArgs = {
+@@ -91,9 +95,13 @@ export function applyAgentCollisionBumps({
+     const pushMag = Math.hypot(sx, sy);
+     const norm = pushMag || 1;
+     let bestDot = -Infinity;
++    // ITPIOworkspace: a bumped agent steps toward its own idle room, never
++    // into the corridors.
+     const roamCandidates = isRemoteOfficeAgentId(moved[i].id)
+       ? REMOTE_ROAM_POINTS
+-      : ROAM_POINTS;
++      : moved[i].id === PIOBOT_AGENT_ID
++        ? ITPIO_PIOBOT_ROOM_POINTS
++        : ITPIO_BREAK_ROOM_POINTS;
+     let escapeTarget = roamCandidates[0];
+     for (const rp of roamCandidates) {
+       const rdx = rp.x - moved[i].x,
+diff --git a/src/features/retro-office/systems/atmosphere.tsx b/src/features/retro-office/systems/atmosphere.tsx
+index ca5a32d..21dceef 100644
+--- a/src/features/retro-office/systems/atmosphere.tsx
++++ b/src/features/retro-office/systems/atmosphere.tsx
+@@ -49,8 +49,8 @@ const SHADOW_EXTENT = Math.max(WORLD_W, WORLD_H) * 0.72;
+ const DAYLIGHT_DRIFT_PERIOD = 480;
+ 
+ const SUN_BASE_POSITION = new THREE.Vector3(16, 24, 13);
+-const SUN_WARM = new THREE.Color("#ffe3bd");
+-const SUN_NEUTRAL = new THREE.Color("#fff4e4");
++const SUN_WARM = new THREE.Color("#dbeafe");
++const SUN_NEUTRAL = new THREE.Color("#e0f2fe");
+ 
+ /** Deterministic hash so the exterior looks identical across sessions. */
+ const hash1 = (n: number) => {
+@@ -78,7 +78,7 @@ function DaylightDrift({
+     elapsedRef.current += delta;
+     const phase =
+       (Math.sin((elapsedRef.current / DAYLIGHT_DRIFT_PERIOD) * Math.PI * 2) + 1) / 2;
+-    sun.intensity = 3.05 + phase * 0.5;
++    sun.intensity = 2.3 + phase * 0.35;
+     sun.color.copy(SUN_WARM).lerp(SUN_NEUTRAL, phase);
+     // Sun swings a few degrees across the sky over the drift period.
+     const sway = (phase - 0.5) * 6;
+@@ -92,50 +92,6 @@ function DaylightDrift({
+   return null;
+ }
+ 
+-/** Simple procedural park tree: tapered trunk plus a clustered canopy. */
+-function ParkTree({
+-  position,
+-  scale,
+-  seed,
+-}: {
+-  position: [number, number, number];
+-  scale: number;
+-  seed: number;
+-}) {
+-  const canopyColors = ["#4d7038", "#5a7f40", "#446331"];
+-  const lean = (hash1(seed * 7) - 0.5) * 0.14;
+-
+-  return (
+-    <group position={position} scale={[scale, scale, scale]} rotation={[0, 0, lean]}>
+-      <mesh position={[0, 0.8, 0]} castShadow>
+-        <cylinderGeometry args={[0.09, 0.14, 1.6, 8]} />
+-        <meshStandardMaterial color="#5d4a36" roughness={0.95} />
+-      </mesh>
+-      {[0, 1, 2].map((index) => {
+-        const angle = hash1(seed * 13 + index) * Math.PI * 2;
+-        const spread = 0.28 + hash1(seed * 17 + index) * 0.2;
+-        return (
+-          <mesh
+-            key={index}
+-            position={[
+-              Math.cos(angle) * spread * 0.6,
+-              1.7 + index * 0.34,
+-              Math.sin(angle) * spread * 0.6,
+-            ]}
+-            castShadow
+-          >
+-            <sphereGeometry args={[0.85 - index * 0.16, 12, 10]} />
+-            <meshStandardMaterial
+-              color={canopyColors[(seed + index) % canopyColors.length]}
+-              roughness={1}
+-            />
+-          </mesh>
+-        );
+-      })}
+-    </group>
+-  );
+-}
+-
+ const DUST_COUNT = 220;
+ 
+ /**
+@@ -190,7 +146,7 @@ function DustMotes({
+         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+       </bufferGeometry>
+       <pointsMaterial
+-        color="#ffe9c4"
++        color="#7dd3fc"
+         size={0.032}
+         sizeAttenuation
+         transparent
+@@ -254,30 +210,28 @@ export function SceneAtmosphere({
+   return (
+     <>
+       {/* Depth fog — pushes the far grounds into soft haze for scale. */}
+-      <fog attach="fog" args={["#c3cedb", 58, 165]} />
++      {/* ITPIOworkspace: night-blue backdrop instead of a daytime sky. */}
++      <color attach="background" args={["#070b16"]} />
++      <fog attach="fog" args={["#0a1222", 60, 170]} />
+ 
+       {/* Sky + image-based lighting from the bundled CC0 HDRI. */}
+       <Suspense fallback={null}>
+         <Environment
+           files={OFFICE_ENVIRONMENT_HDR}
+-          background
+-          backgroundBlurriness={0.04}
+-          backgroundIntensity={1}
+-          environmentIntensity={0.55}
+-          backgroundRotation={[0, Math.PI * 0.85, 0]}
++          environmentIntensity={0.42}
+           environmentRotation={[0, Math.PI * 0.85, 0]}
+         />
+       </Suspense>
+ 
+       {/* Sky/ground bounce fill. */}
+-      <hemisphereLight args={["#cfe0f4", "#8a6b4d", 0.38]} />
++      <hemisphereLight args={["#b8d8ff", "#1e1b4b", 0.55]} />
+ 
+       {/* Warm key sun with tight, high-resolution soft shadows. */}
+       <directionalLight
+         ref={sunRef}
+         position={SUN_BASE_POSITION.toArray()}
+-        intensity={3.3}
+-        color="#ffedd2"
++        intensity={2.5}
++        color="#e0f2ff"
+         castShadow
+         shadow-mapSize={[config.shadowMapSize, config.shadowMapSize]}
+         shadow-bias={-0.00015}
+@@ -292,7 +246,7 @@ export function SceneAtmosphere({
+       />
+ 
+       {/* Cool sky fill from the opposite side — lifts shadowed faces. */}
+-      <directionalLight position={[-14, 12, -10]} intensity={0.55} color="#a7c4ef" />
++      <directionalLight position={[-14, 12, -10]} intensity={0.7} color="#a78bfa" />
+ 
+       {/* Concrete plaza apron directly around the building. */}
+       <mesh
+@@ -302,13 +256,13 @@ export function SceneAtmosphere({
+       >
+         <planeGeometry args={[groundWidth + 9, groundHeight + 9]} />
+         <meshStandardMaterial
+-          color="#9a998f"
++          color="#1e293b"
+           map={apronConcrete.map}
+           roughnessMap={apronConcrete.roughnessMap}
+           normalMap={apronConcrete.normalMap}
+           normalScale={[0.5, 0.5]}
+-          roughness={1}
+-          metalness={0}
++          roughness={0.55}
++          metalness={0.45}
+         />
+       </mesh>
+ 
+@@ -316,17 +270,21 @@ export function SceneAtmosphere({
+           sky — the fog fades it into the horizon. */}
+       <mesh position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+         <circleGeometry args={[420, 48]} />
+-        <meshStandardMaterial color="#55654a" roughness={1} metalness={0} />
++        <meshStandardMaterial color="#0b1222" roughness={0.9} metalness={0.2} />
+       </mesh>
+ 
+-      {/* Park trees ringing the campus. */}
++      {/* Neon light pylons ringing the campus (ITPIOworkspace). */}
+       {trees.map((tree) => (
+-        <ParkTree
+-          key={tree.seed}
+-          position={tree.position}
+-          scale={tree.scale}
+-          seed={tree.seed}
+-        />
++        <group key={tree.seed} position={tree.position}>
++          <mesh position={[0, 1.4 * tree.scale, 0]}>
++            <boxGeometry args={[0.12, 2.8 * tree.scale, 0.12]} />
++            <meshStandardMaterial color="#111827" metalness={0.8} roughness={0.3} />
++          </mesh>
++          <mesh position={[0, 2.85 * tree.scale, 0]}>
++            <boxGeometry args={[0.16, 0.08, 0.16]} />
++            <meshBasicMaterial color={tree.seed % 2 ? "#22d3ee" : "#a855f7"} toneMapped={false} />
++          </mesh>
++        </group>
+       ))}
+ 
+       {/* Drifting dust motes over the office interior. */}
+diff --git a/src/lib/studio/settings.ts b/src/lib/studio/settings.ts
+index 169fbcb..7da94c0 100644
+--- a/src/lib/studio/settings.ts
++++ b/src/lib/studio/settings.ts
+@@ -557,7 +557,7 @@ const normalizeTaskBoardPreference = (
+   };
+ };
+ 
+-const DEFAULT_OFFICE_TITLE = "Luke Headquarters";
++const DEFAULT_OFFICE_TITLE = "ITPIOworkspace";
+ const DEFAULT_REMOTE_OFFICE_LABEL = "Remote Office";
+ const DEFAULT_REMOTE_OFFICE_SOURCE_KIND = "presence_endpoint" as const;
+ 
+diff --git a/tests/unit/accessGate.test.ts b/tests/unit/accessGate.test.ts
+index cd0740f..ae80cf9 100644
+--- a/tests/unit/accessGate.test.ts
++++ b/tests/unit/accessGate.test.ts
+@@ -1,152 +1,119 @@
+ // @vitest-environment node
+ 
++import crypto from "node:crypto";
+ import { describe, expect, it } from "vitest";
+ 
++// The login gate needs keys of at least 24 characters and keeps an HMAC of
++// the key in the cookie, never the key itself.
++const TEST_TOKEN = "test-access-key-0123456789abcdef";
++const TEST_SESSION = crypto
++  .createHmac("sha256", TEST_TOKEN)
++  .update("hermes3d-session-v1")
++  .digest("base64url");
++const GOOD_COOKIE = `studio_access=${TEST_SESSION}`;
++
++const loadGate = async () => {
++  const { createAccessGate } = await import("../../server/access-gate");
++  return createAccessGate;
++};
++
++const createResponse = () => {
++  const state = { statusCode: 0, headers: {} as Record<string, string>, body: "" };
++  return {
++    state,
++    headersSent: false,
++    writeHead(status: number, headers: Record<string, string> = {}) {
++      state.statusCode = status;
++      state.headers = { ...state.headers, ...headers };
++    },
++    setHeader(name: string, value: string) {
++      state.headers[name] = value;
++    },
++    end(value?: string) {
++      state.body = value ?? "";
++    },
++  };
++};
++
++const request = (url: string, cookie?: string, extra: Record<string, unknown> = {}) => ({
++  url,
++  method: "GET",
++  headers: cookie ? { cookie, host: "office.example" } : { host: "office.example" },
++  socket: { remoteAddress: "203.0.113.7" },
++  ...extra,
++});
++
+ describe("createAccessGate", () => {
+-  it("allows when token is unset", async () => {
+-    const { createAccessGate } = await import("../../server/access-gate");
++  it("lets everything through when no key is set", async () => {
++    const createAccessGate = await loadGate();
+     const gate = createAccessGate({ token: "" });
+-    expect(gate.allowUpgrade({ headers: {} })).toBe(true);
++    expect(gate.enabled).toBe(false);
++    expect(gate.handleHttp(request("/office"), createResponse())).toBe(false);
++    expect(gate.allowUpgrade(request("/api/gateway/ws"))).toBe(true);
+   });
+ 
+-  it("rejects /api requests without cookie when enabled", async () => {
+-    const { createAccessGate } = await import("../../server/access-gate");
+-    const gate = createAccessGate({ token: "abc" });
+-
+-    let statusCode = 0;
+-    let ended = false;
+-    const res = {
+-      setHeader: () => {},
+-      end: () => {
+-        ended = true;
+-      },
+-      get statusCode() {
+-        return statusCode;
+-      },
+-      set statusCode(value: number) {
+-        statusCode = value;
+-      },
+-    };
+-
+-    const handled = gate.handleHttp(
+-      { url: "/api/studio", headers: { host: "example.test" } },
+-      res
+-    );
+-
+-    expect(handled).toBe(true);
+-    expect(statusCode).toBe(401);
+-    expect(ended).toBe(true);
++  it("refuses keys shorter than 24 characters", async () => {
++    const createAccessGate = await loadGate();
++    expect(() => createAccessGate({ token: "abc" })).toThrow(/24 characters/);
+   });
+ 
+-  it("allows upgrades when cookie matches", async () => {
+-    const { createAccessGate } = await import("../../server/access-gate");
+-    const gate = createAccessGate({ token: "abc" });
+-    expect(
+-      gate.allowUpgrade({ headers: { cookie: "studio_access=abc" } })
+-    ).toBe(true);
++  it("sends a browser without a cookie to /login", async () => {
++    const createAccessGate = await loadGate();
++    const gate = createAccessGate({ token: TEST_TOKEN });
++    const res = createResponse();
++    expect(gate.handleHttp(request("/office"), res)).toBe(true);
++    expect(res.state.statusCode).toBe(303);
++    expect(res.state.headers.Location).toBe("/login?next=%2Foffice");
+   });
+ 
+-  it("returns 429 after repeated failed attempts", async () => {
+-    const { createAccessGate } = await import("../../server/access-gate");
+-    const gate = createAccessGate({ token: "abc" });
+-
+-    const createResponse = () => {
+-      let statusCode = 0;
+-      let body = "";
+-      return {
+-        setHeader: () => {},
+-        end: (value?: string) => {
+-          body = value ?? "";
+-        },
+-        get statusCode() {
+-          return statusCode;
+-        },
+-        set statusCode(value: number) {
+-          statusCode = value;
+-        },
+-        get body() {
+-          return body;
+-        },
+-      };
+-    };
+-
+-    for (let index = 0; index < 9; index++) {
+-      const res = createResponse();
+-      gate.handleHttp(
+-        { url: "/api/studio", headers: {}, socket: { remoteAddress: "127.0.0.1" } },
+-        res
+-      );
+-      expect(res.statusCode).toBe(401);
+-    }
+-
+-    const limited = createResponse();
+-    gate.handleHttp(
+-      { url: "/api/studio", headers: {}, socket: { remoteAddress: "127.0.0.1" } },
+-      limited
+-    );
+-
+-    expect(limited.statusCode).toBe(429);
+-    expect(limited.body).toContain("Too many failed studio access attempts");
++  it("rejects /api requests without a cookie", async () => {
++    const createAccessGate = await loadGate();
++    const gate = createAccessGate({ token: TEST_TOKEN });
++    const res = createResponse();
++    expect(gate.handleHttp(request("/api/studio"), res)).toBe(true);
++    expect(res.state.statusCode).toBe(401);
+   });
+ 
+-  it("recovers immediately when a valid cookie is sent after throttling", async () => {
+-    const { createAccessGate } = await import("../../server/access-gate");
+-    const gate = createAccessGate({ token: "abc" });
+-
+-    const createResponse = () => {
+-      let statusCode = 0;
+-      let body = "";
+-      return {
+-        setHeader: () => {},
+-        end: (value?: string) => {
+-          body = value ?? "";
+-        },
+-        get statusCode() {
+-          return statusCode;
+-        },
+-        set statusCode(value: number) {
+-          statusCode = value;
+-        },
+-        get body() {
+-          return body;
+-        },
+-      };
+-    };
++  it("serves the ITPIOworkspace login page", async () => {
++    const createAccessGate = await loadGate();
++    const gate = createAccessGate({ token: TEST_TOKEN });
++    const res = createResponse();
++    gate.handleHttp(request("/login"), res);
++    expect(res.state.statusCode).toBe(200);
++    expect(res.state.body).toContain("ITPIOworkspace");
++    expect(res.state.body).not.toContain(TEST_TOKEN);
++  });
+ 
+-    for (let index = 0; index < 10; index++) {
+-      const res = createResponse();
+-      gate.handleHttp(
+-        { url: "/api/studio", headers: {}, socket: { remoteAddress: "127.0.0.1" } },
+-        res
+-      );
+-    }
++  it("passes requests that carry the right cookie", async () => {
++    const createAccessGate = await loadGate();
++    const gate = createAccessGate({ token: TEST_TOKEN });
++    expect(gate.handleHttp(request("/office", GOOD_COOKIE), createResponse())).toBe(false);
++    expect(gate.handleHttp(request("/api/studio", GOOD_COOKIE), createResponse())).toBe(false);
++  });
+ 
++  it("gates WebSocket upgrades on the cookie and the origin", async () => {
++    const createAccessGate = await loadGate();
++    const gate = createAccessGate({ token: TEST_TOKEN });
++    expect(gate.allowUpgrade(request("/api/gateway/ws"))).toBe(false);
++    expect(gate.allowUpgrade(request("/api/gateway/ws", "studio_access=wrong"))).toBe(false);
++    expect(gate.allowUpgrade(request("/api/gateway/ws", GOOD_COOKIE))).toBe(true);
+     expect(
+-      gate.allowUpgrade({
+-        headers: { cookie: "studio_access=abc" },
+-        socket: { remoteAddress: "127.0.0.1" },
+-      })
+-    ).toBe(true);
+-
+-    const recovered = createResponse();
+-    gate.handleHttp(
+-      {
+-        url: "/api/studio",
+-        headers: { cookie: "studio_access=abc" },
+-        socket: { remoteAddress: "127.0.0.1" },
+-      },
+-      recovered
+-    );
+-
+-    expect(recovered.statusCode).toBe(0);
+-
+-    const afterReset = createResponse();
+-    gate.handleHttp(
+-      { url: "/api/studio", headers: {}, socket: { remoteAddress: "127.0.0.1" } },
+-      afterReset
+-    );
++      gate.allowUpgrade(
++        request("/api/gateway/ws", GOOD_COOKIE, {
++          headers: { cookie: GOOD_COOKIE, host: "office.example", origin: "https://evil.example" },
++        }),
++      ),
++    ).toBe(false);
++  });
+ 
+-    expect(afterReset.statusCode).toBe(401);
+-    expect(afterReset.body).toContain("Studio access token required");
++  it("answers 429 after 10 wrong keys from one address in a minute", async () => {
++    const createAccessGate = await loadGate();
++    const gate = createAccessGate({ token: TEST_TOKEN });
++    for (let index = 0; index < 10; index += 1) {
++      gate.handleHttp(request("/api/studio", "studio_access=wrong"), createResponse());
++    }
++    const res = createResponse();
++    gate.handleHttp(request("/api/studio", "studio_access=wrong"), res);
++    expect(res.state.statusCode).toBe(429);
+   });
+ });
+diff --git a/tests/unit/itpioWorkspace.test.ts b/tests/unit/itpioWorkspace.test.ts
+new file mode 100644
+index 0000000..3bc7795
+--- /dev/null
++++ b/tests/unit/itpioWorkspace.test.ts
+@@ -0,0 +1,85 @@
++import { describe, expect, it } from "vitest";
++import {
++  ITPIO_BREAK_ROOM_POINTS,
++  ITPIO_BREAK_ROOM_ZONE,
++  ITPIO_PIOBOT_ROOM_POINTS,
++  ITPIO_WORKSPACE_FURNITURE,
++  PIOBOT_AGENT_ID,
++  agentIdFromDeskId,
++  isPointInZone,
++  pickIdlePoint,
++} from "@/features/retro-office/core/itpioWorkspace";
++import { materializeDefaults } from "@/features/retro-office/core/furnitureDefaults";
++import { astar, buildNavGrid } from "@/features/retro-office/core/navigation";
++
++const TEAM = [
++  "hermes",
++  "piosales",
++  "pgask",
++  "pgriset",
++  "pgquo",
++  "piolearn",
++  "plscan",
++  "plbuild",
++  "plnote",
++  "piostudio",
++  "psdraft",
++  "psmedia",
++  "pspost",
++];
++
++const furniture = materializeDefaults("office");
++const grid = buildNavGrid(furniture);
++const deskOf = (agentId: string) => {
++  const desk = furniture.find(
++    (item) => item.type === "desk_cubicle" && agentIdFromDeskId(item.id) === agentId,
++  );
++  return desk ? { x: desk.x + 40, y: desk.y - 5 } : null;
++};
++const reaches = (from: { x: number; y: number }, to: { x: number; y: number }) => {
++  const path = astar(from.x, from.y, to.x, to.y, grid);
++  if (path.length === 0) return false;
++  const last = path[path.length - 1]!;
++  return Math.hypot(last.x - to.x, last.y - to.y) <= 40;
++};
++
++describe("ITPIOworkspace layout", () => {
++  it("gives every team member exactly one desk", () => {
++    for (const agentId of TEAM) {
++      const desks = furniture.filter(
++        (item) => item.type === "desk_cubicle" && agentIdFromDeskId(item.id) === agentId,
++      );
++      expect(desks, agentId).toHaveLength(1);
++    }
++  });
++
++  it("drops the ping-pong table and flags", () => {
++    const types = new Set(ITPIO_WORKSPACE_FURNITURE.map((item) => item.type));
++    expect(types.has("ping_pong_table")).toBe(false);
++    expect([...types].some((type) => type.includes("flag"))).toBe(false);
++  });
++
++  it("lets every crew member walk from the break room to their own desk and back", () => {
++    for (const agentId of TEAM.filter((id) => id !== PIOBOT_AGENT_ID)) {
++      const desk = deskOf(agentId)!;
++      for (const point of ITPIO_BREAK_ROOM_POINTS) {
++        expect(reaches(point, desk), `${agentId} from ${point.x},${point.y}`).toBe(true);
++        expect(reaches(desk, point), `${agentId} back to ${point.x},${point.y}`).toBe(true);
++      }
++    }
++  });
++
++  it("lets PioBot walk between its room spots and its desk", () => {
++    const desk = deskOf(PIOBOT_AGENT_ID)!;
++    for (const point of ITPIO_PIOBOT_ROOM_POINTS) {
++      expect(reaches(point, desk), `${point.x},${point.y}`).toBe(true);
++    }
++  });
++
++  it("keeps idle crew inside the break room", () => {
++    for (let index = 0; index < 200; index += 1) {
++      const point = pickIdlePoint("plscan");
++      expect(isPointInZone(point.x, point.y, ITPIO_BREAK_ROOM_ZONE)).toBe(true);
++    }
++  });
++});
+diff --git a/tests/unit/studioSettings.test.ts b/tests/unit/studioSettings.test.ts
+index 46e12af..9e4eca0 100644
+--- a/tests/unit/studioSettings.test.ts
++++ b/tests/unit/studioSettings.test.ts
+@@ -169,7 +169,7 @@ describe("studio settings normalization", () => {
+     );
+     expect(normalized.office.bad).toEqual(
+       expect.objectContaining({
+-        title: "Luke Headquarters",
++        title: "ITPIOworkspace",
+       }),
+     );
+   });
+@@ -178,7 +178,7 @@ describe("studio settings normalization", () => {
+     const current = normalizeStudioSettings({
+       office: {
+         "ws://localhost:18789": {
+-          title: "Luke Headquarters",
++          title: "ITPIOworkspace",
+         },
+       },
+     });

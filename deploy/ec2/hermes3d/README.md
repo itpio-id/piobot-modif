@@ -16,7 +16,7 @@ HP / laptop ──HTTPS──▶ Tailscale Funnel ──▶ 127.0.0.1:3000  Herm
                                                             jaringan Docker internal, tidak dipublish)
 ```
 
-- Kode: `/opt/hermes3d/app` (Hermes3D commit `beb76292747b816ef317aa6f9a3992e0014f81d9` + `login.patch`,
+- Kode: `/opt/hermes3d/app` (Hermes3D commit `beb76292747b816ef317aa6f9a3992e0014f81d9` + `login.patch` + `team.patch` + `workspace.patch`,
   Next.js dinaikkan dari 16.1.7 ke 16.4.6 karena celah keamanan; `npm audit` = 0), dijalankan user sistem
   `hermes3d` tanpa sudo. Versi sebelum naik Next.js disimpan di `/opt/hermes3d/app-old` untuk rollback.
 - Kit ini di server: `/opt/hermes3d-kit` (milik root).
@@ -36,6 +36,32 @@ HP / laptop ──HTTPS──▶ Tailscale Funnel ──▶ 127.0.0.1:3000  Herm
 - WebSocket wajib login dan berasal dari situs yang sama; jalur WebSocket selain `/api/gateway/ws` ditutup.
 - `HERMES3D_LOOPBACK_ONLY=1`: server menolak listen selain di loopback.
 - Kunci minimal 24 karakter (yang dibuat script: 32 karakter acak).
+
+## Kantor ITPIOworkspace (`workspace.patch` + `itpio-logo.png`)
+
+Mengganti kantor bawaan ("Luke Headquarters") dengan ITPIOworkspace bergaya futuristik gelap: lantai mengkilap,
+garis neon per ruangan, partisi kaca, papan nama tiap ruangan, dan papan besar "ITPIOworkspace" dengan logo.
+`itpio-logo.png` adalah salinan persis `assets/logo.png` (logo asli, tidak digambar ulang), dipasang ke
+`public/office-assets/` oleh `pasang-ulang.sh`.
+
+| Ruang | Isi |
+|---|---|
+| PioBot (besar, kiri atas) | meja PioBot, meja rapat bundar, TV, papan kanban, jukebox, sofa, kursi pijat, kulkas, kopi, arcade, rak buku |
+| Ruang istirahat | kopi + microwave, kulkas, vending, snack bar, meja makan, TV + sofa, beanbag, 2 arcade, 2 kursi pijat |
+| Gym | treadmill, bench, dumbbell, rowing, kettlebell, sepeda, samsak, matras (meja pingpong dihapus) |
+| PioOwner (kanan atas) | meja adjustable futuristik 2 monitor, kursi eksekutif, AC, kulkas kaca, TV, sofa, logo |
+| PioSales / PioLearn / PioStudio | 4 meja: kepala divisi + 3 staf, tiap meja bernama pemiliknya (`agent:<id>`) |
+| PioCheck | minimalis: karpet terang, meja adjustable, kursi, beanbag, lampu, rak buku |
+
+- Agent yang sedang bekerja duduk di mejanya sendiri. Yang menganggur berkumpul di ruang istirahat;
+  PioBot menganggur tetap di ruangannya.
+- PioBot memakai tampilan maskot ITPIO: rambut bob cokelat, kemeja putih lengan digulung, dasi teal,
+  logo ITPIO di dada kiri, celana navy.
+- Bendera, meja pingpong, QA lab, ruang seni, ATM, dan booth telepon/SMS dihapus.
+- Tata letak tersimpan di browser dengan kunci baru (`itpio-workspace-furniture-v1`), jadi tata letak lama
+  tidak muncul lagi.
+- Tes: `tests/unit/itpioWorkspace.test.ts` (setiap anggota tim punya 1 meja, rute ruang istirahat ↔ meja
+  bisa dilalui) dan `tests/unit/accessGate.test.ts` (aturan login sekarang).
 
 ## Tim di kantor (`team.patch` + `tim-pio.json`)
 

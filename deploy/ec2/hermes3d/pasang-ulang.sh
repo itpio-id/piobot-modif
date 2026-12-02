@@ -6,6 +6,7 @@
 # Aman diulang. Yang dilakukan:
 #   1. user sistem `hermes3d` + folder /opt/hermes3d (kode di /opt/hermes3d/app)
 #   2. Hermes3D di commit yang dikunci (HERMES3D_COMMIT) + login.patch + team.patch (tim-pio.json)
+#      + workspace.patch (kantor ITPIOworkspace) + itpio-logo.png (logo ITPIO asli, tidak digambar ulang)
 #   3. npm ci --ignore-scripts, next -> HERMES3D_NEXT_VERSION, npm audit fix (tanpa --force), build;
 #      build gagal = rollback ke lockfile asli repo
 #   4. kunci di /etc/hermes3d/ (tidak pernah ditimpa kalau sudah ada)
@@ -49,6 +50,9 @@ as_app git reset --quiet --hard "$HERMES3D_COMMIT"
 as_app git clean -fdq -e node_modules -e .next
 as_app git apply --whitespace=nowarn "$HERE/login.patch"
 as_app git apply --whitespace=nowarn "$HERE/team.patch"
+as_app git apply --whitespace=nowarn "$HERE/workspace.patch"
+install -d -o hermes3d -g hermes3d -m 755 "$APP/public/office-assets"
+install -o hermes3d -g hermes3d -m 644 "$HERE/itpio-logo.png" "$APP/public/office-assets/itpio-logo.png"
 echo "commit: $(as_app git rev-parse HEAD)"
 
 log "3. paket + audit + build"
