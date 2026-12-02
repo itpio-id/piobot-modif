@@ -16,7 +16,8 @@ Environment=PORT=3000
 Environment=HERMES3D_LOOPBACK_ONLY=1
 # Satu-satunya klien = Tailscale Funnel lokal; IP asli pengunjung dari X-Forwarded-For (hop terakhir).
 Environment=TRUSTED_PROXY=1
-Environment=UPSTREAM_ALLOWLIST=127.0.0.1
+# Hanya loopback. Layar "Connect Your Gateway" mengisi ws://localhost:18789, jadi localhost ikut diizinkan.
+Environment=UPSTREAM_ALLOWLIST=127.0.0.1,localhost
 Environment=HERMES3D_GATEWAY_URL=ws://127.0.0.1:18789
 Environment=HERMES3D_GATEWAY_ADAPTER_TYPE=hermes
 EnvironmentFile=/etc/hermes3d/hermes3d.env
