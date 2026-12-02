@@ -104,6 +104,39 @@ index 238ba06..9f8e6c3 100644
      description: "Your AI office in 3D",
      skippable: false,
    },
+diff --git a/src/features/onboarding/useOnboardingState.ts b/src/features/onboarding/useOnboardingState.ts
+index ac30c03..dd2e04d 100644
+--- a/src/features/onboarding/useOnboardingState.ts
++++ b/src/features/onboarding/useOnboardingState.ts
+@@ -30,11 +30,13 @@ const subscribe = (listener: () => void): (() => void) => {
+   };
+ };
+ 
++// ITPIOworkspace: the team is fixed on the server (tim-pio.json) and the gateway is set up there,
++// so the setup wizard is never needed. It stays reachable only through resetOnboarding().
+ const readCompleted = (): boolean => {
+   try {
+-    return window.localStorage.getItem(STORAGE_KEY) === "true";
++    return window.localStorage.getItem(STORAGE_KEY) !== "false";
+   } catch {
+-    return false;
++    return true;
+   }
+ };
+ 
+@@ -42,11 +44,7 @@ const readCompletedOnServer = (): boolean => true;
+ 
+ const writeCompleted = (value: boolean): void => {
+   try {
+-    if (value) {
+-      window.localStorage.setItem(STORAGE_KEY, "true");
+-    } else {
+-      window.localStorage.removeItem(STORAGE_KEY);
+-    }
++    window.localStorage.setItem(STORAGE_KEY, value ? "true" : "false");
+   } catch {
+     // Storage might be unavailable in some environments.
+   }
 diff --git a/src/features/retro-office/RetroOffice3D.tsx b/src/features/retro-office/RetroOffice3D.tsx
 index e753b85..da1dfcf 100644
 --- a/src/features/retro-office/RetroOffice3D.tsx
@@ -2949,6 +2982,88 @@ index 0000000..3bc7795
 +    }
 +  });
 +});
+diff --git a/tests/unit/onboardingState.test.ts b/tests/unit/onboardingState.test.ts
+index 956f14f..8b2d0c8 100644
+--- a/tests/unit/onboardingState.test.ts
++++ b/tests/unit/onboardingState.test.ts
+@@ -2,62 +2,47 @@ import { afterEach, describe, expect, it } from "vitest";
+ import { act, renderHook } from "@testing-library/react";
+ import { useOnboardingState } from "@/features/onboarding/useOnboardingState";
+ 
++const KEY = "hermes3d:onboarding:completed";
++
+ describe("useOnboardingState", () => {
+   afterEach(() => {
+-    // Clean up localStorage between tests
+     try {
+-      window.localStorage.removeItem("hermes3d:onboarding:completed");
++      window.localStorage.removeItem(KEY);
+     } catch {
+       // noop
+     }
+   });
+ 
+-  it("shows onboarding by default when localStorage is empty", () => {
++  it("hides the setup wizard by default: ITPIOworkspace is configured on the server", () => {
+     const { result } = renderHook(() => useOnboardingState());
+-    expect(result.current.showOnboarding).toBe(true);
++    expect(result.current.showOnboarding).toBe(false);
+   });
+ 
+-  it("hides onboarding after completeOnboarding is called", () => {
++  it("shows the wizard after resetOnboarding and remembers it", () => {
+     const { result } = renderHook(() => useOnboardingState());
+-    expect(result.current.showOnboarding).toBe(true);
+ 
+     act(() => {
+-      result.current.completeOnboarding();
++      result.current.resetOnboarding();
+     });
+-
+-    expect(result.current.showOnboarding).toBe(false);
++    expect(result.current.showOnboarding).toBe(true);
++    expect(window.localStorage.getItem(KEY)).toBe("false");
+   });
+ 
+-  it("persists completion to localStorage", () => {
++  it("hides the wizard again after completeOnboarding", () => {
++    window.localStorage.setItem(KEY, "false");
+     const { result } = renderHook(() => useOnboardingState());
++    expect(result.current.showOnboarding).toBe(true);
+ 
+     act(() => {
+       result.current.completeOnboarding();
+     });
+-
+-    expect(window.localStorage.getItem("hermes3d:onboarding:completed")).toBe(
+-      "true",
+-    );
+-  });
+-
+-  it("reads completion state from localStorage on mount", () => {
+-    window.localStorage.setItem("hermes3d:onboarding:completed", "true");
+-    const { result } = renderHook(() => useOnboardingState());
+     expect(result.current.showOnboarding).toBe(false);
++    expect(window.localStorage.getItem(KEY)).toBe("true");
+   });
+ 
+-  it("resets onboarding when resetOnboarding is called", () => {
++  it("keeps the wizard hidden for browsers that already finished it", () => {
++    window.localStorage.setItem(KEY, "true");
+     const { result } = renderHook(() => useOnboardingState());
+-
+-    act(() => {
+-      result.current.completeOnboarding();
+-    });
+     expect(result.current.showOnboarding).toBe(false);
+-
+-    act(() => {
+-      result.current.resetOnboarding();
+-    });
+-    expect(result.current.showOnboarding).toBe(true);
+-    expect(window.localStorage.getItem("hermes3d:onboarding:completed")).toBeNull();
+   });
+ });
 diff --git a/tests/unit/studioSettings.test.ts b/tests/unit/studioSettings.test.ts
 index 46e12af..9e4eca0 100644
 --- a/tests/unit/studioSettings.test.ts
