@@ -36,16 +36,20 @@ dump_db() {
 }
 
 archive_volume() {
-  local key="$1" name="$2" out="$3"
+  local key="$1" name="$2" out="$3" rc=0
   log "arsip volume $key ($name)"
+  # Stack tetap jalan saat backup (cron): tar keluar dengan kode 1 bila ada file berubah saat dibaca
+  # (log, socket, database Hermes). Itu peringatan, bukan gagal; kode lain tetap menggagalkan backup.
   if [[ -n "$BACKUP_VOLUME_DIR" ]]; then
     [[ -d "$BACKUP_VOLUME_DIR/$name" ]] || die "folder volume tidak ada: $BACKUP_VOLUME_DIR/$name"
-    tar -C "$BACKUP_VOLUME_DIR/$name" --numeric-owner "${EXCLUDES[@]}" -cf "$out" .
+    tar -C "$BACKUP_VOLUME_DIR/$name" --numeric-owner "${EXCLUDES[@]}" -cf "$out" . || rc=$?
   else
     "$DOCKER" volume inspect "$name" >/dev/null 2>&1 || die "volume docker tidak ada: $name"
     "$DOCKER" run --rm -v "$name:/src:ro" "$TAR_IMAGE" \
-      tar -C /src --numeric-owner "${EXCLUDES[@]}" -cf - . > "$out"
+      tar -C /src --numeric-owner "${EXCLUDES[@]}" -cf - . > "$out" || rc=$?
   fi
+  ((rc == 0 || rc == 1)) || die "gagal membaca volume $name (kode tar $rc)"
+  ((rc == 0)) || log "peringatan: ada file di $name yang berubah saat dibaca (container jalan)"
 }
 
 write_app_version() {

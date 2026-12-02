@@ -22,7 +22,12 @@ grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fs
 
 # Docker + Compose v2 (stack), rclone + gpg + curl (backup/), git (repo di ~/pioassist).
 apt-get update
-apt-get install -y docker.io docker-compose-v2 rclone gnupg curl git unattended-upgrades
+apt-get install -y rclone gnupg curl git unattended-upgrades
+# Docker dari Ubuntu hanya bila belum ada. Paket docker.io/docker-compose-v2 bentrok dengan docker-ce dari
+# repo Docker (keduanya memiliki file plugin compose), dan apt yang gagal menghentikan script di sini.
+if ! docker compose version >/dev/null 2>&1; then
+  apt-get install -y docker.io docker-compose-v2
+fi
 systemctl enable --now docker
 usermod -aG docker "$APP_USER"
 

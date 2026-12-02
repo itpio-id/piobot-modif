@@ -22,6 +22,11 @@ ms-playwright
 .cache/google-chrome
 .cache/mozilla
 
+# Cache pengelola paket di volume Hermes (uv ±480 MB, npm ±290 MB; diunduh ulang otomatis)
+cache/uv
+.cache/uv
+.npm
+
 # Profil browser (cookie, riwayat, cache halaman)
 browser-profile*
 chrome-profile*

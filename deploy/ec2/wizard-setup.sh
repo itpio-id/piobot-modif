@@ -1024,10 +1024,12 @@ tahap_rclone() {
     say ""
     say "Wizard membuka SSH dengan tunnel port 53682. rclone mencetak link http://127.0.0.1:53682/auth?state=..."
     say "→ buka link itu di browser LAPTOP, pilih akun Drive 2 TB, klik Allow / Continue. rclone selesai sendiri."
+    note "Copy link di Git Bash: blok dengan mouse (otomatis tersalin). JANGAN Ctrl+C: itu menghentikan rclone."
     pause "Tekan Enter untuk mulai"
     ssh_opts
+    # stdout dibuang: 'config create' mencetak isi remote termasuk token OAuth. Link login dan error ada di stderr.
     if ! "${SSH_BIN:-ssh}" "${SSH_OPTS[@]}" -t -L 53682:127.0.0.1:53682 "$SERVER_USER@$ELASTIC_IP" \
-      "rclone config create $RCLONE_REMOTE drive scope=drive.file"; then
+      "rclone config create $RCLONE_REMOTE drive scope=drive.file >/dev/null"; then
       warn "rclone config create gagal. Cara interaktif (tetap lewat tunnel):"
       note "  ssh -i \"$SSH_KEY\" -L 53682:127.0.0.1:53682 $SERVER_USER@$ELASTIC_IP rclone config"
       note "  n → name: $RCLONE_REMOTE → storage: drive → client_id/secret: Enter → scope: drive.file"
