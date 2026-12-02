@@ -19,3 +19,12 @@ api/shopee.js
 api/tokopedia.js
 api/tiktokshop.js
 cloudflare/
+# Bukan bagian situs: issue privat, server/VPS, database, tes, catatan agen
+.scratch/
+.claude/
+deploy/
+docker/
+supabase/
+test/
+/*.md
+docs/agents/
