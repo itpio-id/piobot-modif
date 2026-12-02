@@ -53,9 +53,29 @@ function roleGuidance(auth) {
   ].join(" ");
 }
 
-function systemPrompt(auth) {
+// Alur PioLearn sesuai Blueprint: PioBot → PioLearn → PLScan → PLBuild + PLNote → PioBot → pengguna.
+// Baris penanda di awal balasan dipakai server untuk mengenali tahap pada pesan berikutnya.
+const PIOLEARN = {
+  work: [
+    "Mode PioLearn aktif. Permintaan ini adalah materi kelas, jadi kamu (PioBot) mendelegasikannya ke divisi PioLearn sesuai Blueprint: PioBot → PioLearn → PLScan (asesmen kebutuhan) → PLBuild (riset dan susun materi serta latihan) dan PLNote (lengkapi paket kelas) → PioBot memeriksa hasil → pengguna memberi ACC.",
+    "Baris pertama balasan WAJIB persis salah satu penanda ini, tanpa format tambahan: \"PioLearn · PLScan\" atau \"PioLearn · PLBuild\".",
+    "Pakai PLScan bila tujuan kelas, profil peserta, tingkat pemahaman awal, atau durasi dan format kelas belum jelas dari percakapan. Di PLScan: tulis singkat apa yang sudah diketahui, lalu ajukan semua yang kurang dalam satu daftar bernomor (maksimal 5 pertanyaan) dengan contoh pilihan jawaban, dan sebutkan bahwa pengguna boleh menjawab \"pakai asumsimu\". Jangan menulis materi di tahap PLScan.",
+    "Pakai PLBuild bila asesmen sudah cukup, atau pengguna meminta memakai asumsi (sebutkan asumsinya). Di PLBuild tulis draf padat, maksimal sekitar 900 kata: ringkasan asesmen; kerangka per sesi berisi tujuan belajar, pokok bahasan, dan latihan; referensi yang disarankan dengan tanda \"perlu dicek\" karena belum diverifikasi; paket kelas PLNote berisi usulan durasi, kebutuhan peserta, serta jadwal dan biaya yang ditulis \"menunggu keputusan Owner\" kecuali sudah diberikan pengguna. Tutup dengan pemeriksaan PioBot (kesesuaian draf dengan asesmen dan hal yang perlu diputuskan), lalu tanyakan apakah draf disimpan sebagai Google Doc dan task ClickUp.",
+    "Bila pengguna meminta revisi, tulis ulang draf PLBuild lengkap beserta perubahannya.",
+    "Draf tidak dipublikasikan atau dibagikan ke peserta. Versi final dan daftar akun Google penerima menunggu ACC PioCheck dan Owner."
+  ].join(" "),
+  save: [
+    "Mode PioLearn · Simpan. Pengguna menyetujui draf PLBuild terakhir untuk disimpan sebagai Google Doc dan task ClickUp.",
+    "Bila membalas dengan teks biasa, baris pertama WAJIB persis \"PioLearn · Simpan\".",
+    "Panggil get_clickup_lists bila list belum dipilih lalu minta pengguna memilih list. Setelah list dipilih, panggil prepare_content_draft dengan title dan listId saja. Jangan menulis ulang isi materi di input tool; sistem otomatis memakai draf PLBuild terakhir sebagai isi."
+  ].join(" ")
+};
+
+function systemPrompt(auth, pioLearnStage) {
   const role = ["owner", "staff", "customer"].includes(auth?.role) ? auth.role : "guest";
-  return [IDENTITY, LANGUAGE_RULES, HONESTY_RULES, WORK_RULES, WORKSPACE_RULES, ROLE_NOTES[role], roleGuidance(auth)].join("\n\n");
+  const parts = [IDENTITY, LANGUAGE_RULES, HONESTY_RULES, WORK_RULES, WORKSPACE_RULES, ROLE_NOTES[role], roleGuidance(auth)];
+  if (role === "owner" && PIOLEARN[pioLearnStage]) parts.push(PIOLEARN[pioLearnStage]);
+  return parts.join("\n\n");
 }
 
 // Aturan bahasa + kejujuran untuk prompt pendek di luar chat (riset harga, enrich deskripsi).

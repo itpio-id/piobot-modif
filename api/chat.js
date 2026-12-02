@@ -7,7 +7,10 @@ const persona = require("./_lib/persona");
 const rateLimit = require("./_lib/rate-limit");
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_CHARS = 3000;
-const KIE_TIMEOUT_MS = 45_000;
+// Balasan PioBot (mis. draf PLBuild) dikirim balik sebagai riwayat; batasnya lebih longgar dari pesan pengguna.
+const MAX_ASSISTANT_CHARS = 12000;
+// Vercel memutus fungsi di 60 detik; sisakan ruang untuk mengirim hasil atau pesan galat.
+const CHAT_DEADLINE_MS = 54_000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 12;
 
@@ -199,7 +202,44 @@ function toolsForRole(role) {
   });
 }
 
+const PIOLEARN_HEADER = /^[\s*#_>`]*PioLearn\s*[·•\-|:]\s*(PLScan|PLBuild|Simpan)\b/i;
+const PIOLEARN_SAVE_REQUEST = /\b(?:simpan|arsipkan|save)\b|\b(?:ke|di)\s+(?:clickup|drive|google\s+docs?)\b/i;
+const PIOLEARN_AFFIRM = /^(?:ya|iya|oke|ok|setuju|acc|lanjut|boleh|sip|yes)\b/i;
+
+function pioLearnHeader(content) {
+  const match = typeof content === "string" ? PIOLEARN_HEADER.exec(content) : null;
+  return match ? match[1].toLowerCase() : null;
+}
+
+function messageText(message) {
+  if (typeof message?.content === "string") return message.content;
+  return Array.isArray(message?.content) ? message.content.filter(part => part?.type === "text").map(part => part.text).join("\n") : "";
+}
+
+// Tahap PioLearn untuk pesan terakhir: "work" (PLScan atau PLBuild, tanpa tool), "save" (simpan draf), atau null.
+function pioLearnStage(messages, role) {
+  if (role !== "owner" || !messages.length) return null;
+  const text = messageText(messages[messages.length - 1]);
+  const previous = messages.slice(0, -1).reverse().find(message => message.role === "assistant");
+  const previousStage = previous ? pioLearnHeader(previous.content) : null;
+  const hasDraft = messages.some(message => message.role === "assistant" && pioLearnHeader(message.content) === "plbuild");
+  if (hasDraft && previousStage && PIOLEARN_SAVE_REQUEST.test(text)) return "save";
+  if (MATERIAL_REQUEST.test(text)) return "work";
+  if (hasDraft && ((previousStage === "plbuild" && PIOLEARN_AFFIRM.test(text)) || previousStage === "simpan")) return "save";
+  if (previousStage === "plscan" || previousStage === "plbuild") return "work";
+  return null;
+}
+
+// Isi draf PLBuild terakhir tanpa baris penanda, dipakai sebagai isi Google Doc saat disimpan.
+function pioLearnDraft(messages) {
+  const draft = messages.slice().reverse().find(message => message.role === "assistant" && pioLearnHeader(message.content) === "plbuild");
+  return draft ? draft.content.replace(/^[^\n]*\n?/, "").trim() : "";
+}
+
 function toolsForMessage(messages, role) {
+  const stage = pioLearnStage(messages, role);
+  if (stage === "work") return [];
+  if (stage === "save") return toolsForRole(role).filter(tool => ["get_clickup_lists", "prepare_content_draft"].includes(tool.name));
   const userMessages = messages.filter(message => message.role === "user");
   let requested = [];
   for (let index = userMessages.length - 1; index >= 0; index -= 1) {
@@ -251,7 +291,7 @@ async function handler(req, res) {
       return res.status(400).json({ error: "Format pesan tidak valid." });
     }
     const content = item.content.trim();
-    if (!content || content.length > MAX_MESSAGE_CHARS) {
+    if (!content || content.length > (item.role === "assistant" ? MAX_ASSISTANT_CHARS : MAX_MESSAGE_CHARS)) {
       return res.status(400).json({ error: "Pesan kosong atau terlalu panjang (maksimal 3.000 karakter)." });
     }
     messages.push({ role: item.role, content });
@@ -273,6 +313,7 @@ async function handler(req, res) {
   const materialAccess = materialAccessResponse(auth, messages[messages.length - 1].content);
   if (materialAccess) return res.status(200).json({ reply: materialAccess.reply, sources: [], actions: [] });
   const tools = toolsForMessage(messages, auth?.force_change ? null : auth?.role);
+  const learnStage = pioLearnStage(messages, auth?.force_change ? null : auth?.role);
   const allowedToolNames = new Set(tools.map(tool => tool.name));
   const isOwner = auth && auth.role === "owner";
   const invoiceAction = { type: "invoice.open" };
@@ -331,10 +372,12 @@ async function handler(req, res) {
     }
   }
 
+  // Teks yang sudah tampil di layar; bila waktu habis di tengah stream, bagian ini tetap dikirim.
+  let streamedText = "";
   try {
     const pendingActions = [];
     const researchResults = [];
-    const context = { req, res, auth, pendingActions, researchResults };
+    const context = { req, res, auth, pendingActions, researchResults, draftContent: learnStage === "save" ? pioLearnDraft(messages) : "" };
     let conversation = messages;
     let finalData = null;
     let finalMessage = null;
@@ -342,7 +385,8 @@ async function handler(req, res) {
     const notes = [];
     const disconnect = new AbortController();
     res.once("close", () => disconnect.abort());
-    const deadline = Date.now()+54000;
+    const deadline = Date.now() + CHAT_DEADLINE_MS;
+    if (wantsStream && learnStage === "work") emit({ type: "progress", reset: true, text: "PioBot mendelegasikan permintaan ke PioLearn…" });
 
     for (let turn = 0; turn < 4; turn += 1) {
       // Kie selalu streaming (tanpa streaming bisa menggantung >90 detik). Parameter `tools` tidak dikirim
@@ -352,7 +396,7 @@ async function handler(req, res) {
       const offerTools = tools.length > 0 && turn < 3 && deadline - Date.now() > 20000;
       const payload = {
         model: MODEL,
-        system: persona.systemPrompt(auth) + (offerTools ? "\n\n" + toolContract(tools) : ""),
+        system: persona.systemPrompt(auth, learnStage) + (offerTools ? "\n\n" + toolContract(tools) : ""),
         messages: conversation,
         thinkingFlag: false,
         max_tokens: 4096,
@@ -369,7 +413,12 @@ async function handler(req, res) {
       let data = {};
       if (stream && upstream.ok && upstream.headers.get("content-type")?.includes("text/event-stream")) {
         // Saat tools ditawarkan, balasan bisa berupa JSON pemanggilan tool, jadi jangan ditampilkan dulu.
-        data = await readModelStream(upstream, text => { if (wantsStream && !offerTools) emit({ type: "delta", text }); });
+        streamedText = "";
+        data = await readModelStream(upstream, text => {
+          if (!wantsStream || offerTools) return;
+          streamedText += text;
+          emit({ type: "delta", text });
+        });
       } else {
         const rawBody = await upstream.text();
         try { data = JSON.parse(rawBody); } catch {}
@@ -435,9 +484,14 @@ async function handler(req, res) {
   } catch (error) {
     console.error("KIE API connection failed", error && error.name ? error.name : "unknown error");
     if (error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      if (streamedText.trim() && res.headersSent && !res.destroyed) {
+        emit({ type: "result", reply: `${streamedText.trim()}\n\n(Balasan terpotong karena batas waktu server. Minta aku melanjutkan dari bagian terakhir.)`, sources: [], actions: [], truncated: true });
+        return res.end();
+      }
+      const seconds = Math.round(CHAT_DEADLINE_MS / 1000);
       const message = tools.length
-        ? "Claude Opus 5 di Kie AI belum menyelesaikan permintaan tool dalam 45 detik (timeout)."
-        : "Claude Opus 5 di Kie AI belum membalas dalam 45 detik (timeout). Coba kirim lagi.";
+        ? `Claude Opus 5 di Kie AI belum menyelesaikan permintaan tool dalam ${seconds} detik (timeout). Coba kirim lagi.`
+        : `Claude Opus 5 di Kie AI belum membalas dalam ${seconds} detik (timeout). Coba kirim lagi.`;
       return fail(504, "KIE_TIMEOUT", message);
     }
     return fail(502, "KIE_CONNECTION_FAILED", "Koneksi server PioBot ke Kie AI gagal. Coba kirim lagi sebentar.");
@@ -446,6 +500,8 @@ async function handler(req, res) {
 
 module.exports = handler;
 module.exports.toolsForMessage = toolsForMessage;
+module.exports.pioLearnStage = pioLearnStage;
+module.exports.pioLearnDraft = pioLearnDraft;
 module.exports.materialAccessResponse = materialAccessResponse;
 module.exports.roleGuidance = persona.roleGuidance;
 module.exports.readModelStream = readModelStream;
