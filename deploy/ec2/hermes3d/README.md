@@ -37,6 +37,26 @@ HP / laptop ──HTTPS──▶ Tailscale Funnel ──▶ 127.0.0.1:3000  Herm
 - `HERMES3D_LOOPBACK_ONLY=1`: server menolak listen selain di loopback.
 - Kunci minimal 24 karakter (yang dibuat script: 32 karakter acak).
 
+## Tim di kantor (`team.patch` + `tim-pio.json`)
+
+13 agent tetap, dibaca adapter dari `/etc/hermes3d/tim-pio.json` (salinan `tim-pio.json`, sumber struktur:
+`blueprint.tsx`):
+
+```
+PioBot ─┬─ PioSales  ── PGAsk, PGRiset, PGQuo
+        ├─ PioLearn  ── PLScan, PLBuild, PLNote
+        └─ PioStudio ── PSDraft, PSMedia, PSPost
+```
+
+- Semua agent memakai Hermes PioBot yang sama (skill, model, akses alat sama); bedanya peran dan instruksi.
+- API Hermes mengabaikan tools dari klien, jadi alat bawaan Hermes3D (`spawn_agent`, `delegate_task`) tidak
+  jalan. Penggantinya: atasan menulis baris `@tugas <id>: <instruksi>`, adapter meneruskan ke bawahan itu,
+  lalu laporan bawahan dikembalikan ke atasan untuk jawaban akhir. Atasan hanya bisa menugaskan bawahannya
+  sendiri; maksimal 5 tugas per giliran, 4 panggilan Hermes bersamaan (`HERMES3D_TEAM_MAX_PARALLEL`).
+- Chat langsung ke kepala divisi atau staf di kantor juga bisa; kepala divisi tetap bisa menugaskan stafnya.
+- Ini bukan alur tiket n8n (PSDraft/PSMedia/PSPost di n8n tetap jalan sendiri).
+- Ubah tim: edit `tim-pio.json`, salin ke `/etc/hermes3d/tim-pio.json`, `sudo systemctl restart hermes3d-adapter`.
+
 ## Perintah
 
 Pasang / pasang ulang (aman diulang, kunci lama tetap dipakai):

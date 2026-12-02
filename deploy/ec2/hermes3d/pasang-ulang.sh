@@ -5,7 +5,7 @@
 #
 # Aman diulang. Yang dilakukan:
 #   1. user sistem `hermes3d` + folder /opt/hermes3d (kode di /opt/hermes3d/app)
-#   2. Hermes3D di commit yang dikunci (HERMES3D_COMMIT) + login.patch
+#   2. Hermes3D di commit yang dikunci (HERMES3D_COMMIT) + login.patch + team.patch (tim-pio.json)
 #   3. npm ci --ignore-scripts, next -> HERMES3D_NEXT_VERSION, npm audit fix (tanpa --force), build;
 #      build gagal = rollback ke lockfile asli repo
 #   4. kunci di /etc/hermes3d/ (tidak pernah ditimpa kalau sudah ada)
@@ -48,6 +48,7 @@ as_app git fetch --quiet origin
 as_app git reset --quiet --hard "$HERMES3D_COMMIT"
 as_app git clean -fdq -e node_modules -e .next
 as_app git apply --whitespace=nowarn "$HERE/login.patch"
+as_app git apply --whitespace=nowarn "$HERE/team.patch"
 echo "commit: $(as_app git rev-parse HEAD)"
 
 log "3. paket + audit + build"
@@ -90,6 +91,8 @@ cat > "$BASE/home/.hermes/hermes3d/settings.json" <<'JSON'
 { "gateway": { "url": "ws://127.0.0.1:18789", "token": "", "adapterType": "hermes" } }
 JSON
 chown hermes3d:hermes3d "$BASE/home/.hermes/hermes3d/settings.json"
+# Struktur tim (PioBot -> kepala divisi -> staf). Milik root supaya tidak bisa diubah dari kantor.
+install -o root -g hermes3d -m 640 "$HERE/tim-pio.json" "$ETC/tim-pio.json"
 
 log "5. layanan systemd"
 install -m 644 "$HERE/hermes3d-adapter.service" /etc/systemd/system/hermes3d-adapter.service

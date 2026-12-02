@@ -14,6 +14,8 @@ Environment=HERMES_API_URL=http://172.30.10.12:8642
 Environment=HERMES_MODEL=hermes-agent
 Environment=HERMES_AGENT_NAME=PioBot
 Environment=HERMES_ADAPTER_PORT=18789
+# Tim tetap PioBot -> 3 kepala divisi -> 9 staf (team.patch + tim-pio.json).
+Environment=HERMES3D_TEAM_FILE=/etc/hermes3d/tim-pio.json
 # HERMES_API_KEY: kunci API Hermes, hanya di server (tidak pernah ke browser).
 EnvironmentFile=/etc/hermes3d/adapter.env
 ExecStart=/usr/bin/node server/hermes-gateway-adapter.js

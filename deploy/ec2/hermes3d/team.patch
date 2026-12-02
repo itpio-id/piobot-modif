@@ -1,0 +1,185 @@
+diff --git a/server/hermes-gateway-adapter.js b/server/hermes-gateway-adapter.js
+index e0e1eb9..a0e3f86 100644
+--- a/server/hermes-gateway-adapter.js
++++ b/server/hermes-gateway-adapter.js
+@@ -814,6 +814,158 @@ async function runAgenticLoop({ sessionKey, agentId, userMessage, model, tools,
+   return finalText;
+ }
+ 
++// ---------------------------------------------------------------------------
++// Tim PioBot (patch PioBot): struktur tetap PioBot -> kepala divisi -> staf, dibaca dari
++// HERMES3D_TEAM_FILE. Hermes API mengabaikan tools dari klien (Hermes memakai delegasi
++// internalnya sendiri), jadi penugasan memakai baris teks "@tugas <id>: <instruksi>"
++// yang diurai adapter. Kepala hanya bisa menugaskan stafnya sendiri; staf tidak punya bawahan.
++// ---------------------------------------------------------------------------
++
++const TEAM_FILE = (process.env.HERMES3D_TEAM_FILE || "").trim();
++const TEAM_MAX_DELEGATIONS = 5;
++const TEAM_MAX_DEPTH = 2;
++const TEAM_HISTORY_LIMIT = 20;
++const TEAM_MAX_PARALLEL = Math.max(1, parseInt(process.env.HERMES3D_TEAM_MAX_PARALLEL || "4", 10) || 4);
++const DELEGATION_RE = /^[ \t>*-]*@tugas\s+([A-Za-z0-9][A-Za-z0-9-]*)\s*:\s*(.+)$/gm;
++let teamMode = false;
++
++// Batasi panggilan Hermes yang berjalan bersamaan (3 kepala x 3 staf bisa jalan paralel).
++let teamSlotsInUse = 0;
++const teamSlotWaiters = [];
++async function withTeamSlot(fn) {
++  if (teamSlotsInUse >= TEAM_MAX_PARALLEL) await new Promise((resolve) => teamSlotWaiters.push(resolve));
++  teamSlotsInUse++;
++  try {
++    return await fn();
++  } finally {
++    teamSlotsInUse--;
++    const next = teamSlotWaiters.shift();
++    if (next) next();
++  }
++}
++
++function childrenOf(agentId) {
++  return [...agentRegistry.values()].filter((a) => a.parentId === agentId);
++}
++
++function buildTeamPrompt(agent) {
++  let prompt = agent.instructions || `Kamu adalah ${agent.name}.`;
++  if (agent.parentId) {
++    const parent = agentRegistry.get(agent.parentId);
++    prompt += `\n\nKamu melapor kepada ${parent ? parent.name : agent.parentId}. Kerjakan tugas yang diberikan, ` +
++      "lalu laporkan hasilnya dengan jelas dan ringkas dalam bahasa Indonesia.";
++  }
++  const kids = childrenOf(agent.id);
++  if (kids.length) {
++    prompt += "\n\nBawahanmu:\n" + kids.map((k) => `- ${k.id} (${k.name}): ${k.role}`).join("\n");
++    prompt += "\n\nCara menugaskan bawahan: tulis satu baris per tugas, persis dengan format\n" +
++      "@tugas <id>: <instruksi lengkap untuk bawahan>\n" +
++      "lalu berhenti tanpa menulis jawaban akhir. Kamu akan menerima laporan mereka, lalu menyusun jawaban akhir. " +
++      "Tugaskan hanya bawahanmu sendiri dan hanya bila perlu; pertanyaan yang bisa kamu jawab sendiri, jawab langsung tanpa @tugas.";
++  }
++  return prompt;
++}
++
++function loadTeam() {
++  if (!TEAM_FILE) return;
++  try {
++    const data = JSON.parse(fs.readFileSync(TEAM_FILE, "utf8"));
++    const members = Array.isArray(data?.agents) ? data.agents : [];
++    for (const m of members) {
++      if (!m || typeof m.id !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(m.id)) continue;
++      const agent = agentRegistry.get(m.id) || {
++        id: m.id, workspace: `${HOME}/.hermes/workspace-${m.id}`,
++        settings: { wipe: false, continuity: true, model: HERMES_MODEL },
++      };
++      agent.name = typeof m.name === "string" && m.name.trim() ? m.name.trim() : agent.name || m.id;
++      agent.role = typeof m.role === "string" ? m.role.trim() : agent.role || "";
++      agent.parentId = m.id === AGENT_ID ? null : (typeof m.parent === "string" && m.parent ? m.parent : AGENT_ID);
++      agent.instructions = typeof m.instructions === "string" ? m.instructions : "";
++      agentRegistry.set(m.id, agent);
++    }
++    for (const agent of agentRegistry.values()) {
++      if (agent.parentId !== undefined) agent.systemPrompt = buildTeamPrompt(agent);
++    }
++    teamMode = true;
++    console.log(`[hermes-adapter] Tim dimuat: ${agentRegistry.size} agent dari ${TEAM_FILE}`);
++  } catch (err) {
++    console.error("[hermes-adapter] Gagal memuat tim:", sanitizeErrorMessage(err));
++  }
++}
++
++async function runTeamTurn({ agentId, sessionKey, userMessage, emitDelta, abortCheck, depth = 0 }) {
++  const agent = agentRegistry.get(agentId);
++  const model = agent?.settings?.model || HERMES_MODEL;
++  const history = getHistory(sessionKey);
++  const systemMsg = agent?.systemPrompt ? [{ role: "system", content: agent.systemPrompt }] : [];
++  const contextHistory = agent?.settings?.wipe ? [] : history.slice(-TEAM_HISTORY_LIMIT);
++  const messages = [...systemMsg, ...contextHistory, { role: "user", content: userMessage }];
++
++  const first = await withTeamSlot(() => streamOneTurn(messages, model, [], emitDelta, abortCheck));
++  let finalText = first.textContent || "";
++
++  const kids = new Set(childrenOf(agentId).map((k) => k.id));
++  const tasks = [];
++  if (kids.size && depth < TEAM_MAX_DEPTH) {
++    for (const match of finalText.matchAll(DELEGATION_RE)) {
++      const targetId = match[1].toLowerCase();
++      if (kids.has(targetId) && tasks.length < TEAM_MAX_DELEGATIONS) tasks.push({ id: targetId, task: match[2].trim() });
++    }
++  }
++
++  if (tasks.length && !(abortCheck && abortCheck())) {
++    const names = tasks.map((t) => agentRegistry.get(t.id)?.name || t.id).join(", ");
++    emitDelta(`${finalText}\n\n_Menugaskan ${names}…_`);
++    const reports = await Promise.all(tasks.map((t) => runDelegatedTurn(t.id, t.task, abortCheck, depth + 1)));
++    const reportText = reports.map((r) => `[${r.name}]\n${r.text}`).join("\n\n");
++    messages.push({ role: "assistant", content: finalText });
++    messages.push({
++      role: "user",
++      content: `Laporan bawahan:\n\n${reportText}\n\nSusun jawaban akhir untuk permintaan awal berdasarkan laporan ini. Jangan menulis @tugas lagi.`,
++    });
++    const second = await withTeamSlot(() => streamOneTurn(messages, model, [], emitDelta, abortCheck));
++    finalText = second.textContent || reportText;
++  }
++
++  if (agent?.settings?.continuity !== false) {
++    history.push({ role: "user", content: userMessage });
++    history.push({ role: "assistant", content: finalText });
++    saveHistoryToDisk();
++  }
++  return finalText;
++}
++
++async function runDelegatedTurn(targetId, task, abortCheck, depth) {
++  const agent = agentRegistry.get(targetId);
++  const name = agent?.name || targetId;
++  const sessionKey = `agent:${targetId}:${MAIN_KEY}`;
++  const runId = randomId();
++  let seq = 0;
++  const emit = (state, extra) => broadcastEvent({
++    type: "event", event: "chat", seq: seq++, payload: { runId, sessionKey, state, ...extra },
++  });
++  emit("delta", { message: { role: "assistant", content: "…" } });
++  try {
++    const text = await runTeamTurn({
++      agentId: targetId, sessionKey, userMessage: task, depth, abortCheck,
++      emitDelta: (partial) => emit("delta", { message: { role: "assistant", content: partial } }),
++    });
++    emit("final", { stopReason: "end_turn", message: { role: "assistant", content: text } });
++    broadcastEvent({
++      type: "event", event: "presence",
++      payload: { sessions: { recent: [{ key: sessionKey, updatedAt: Date.now() }],
++        byAgent: [{ agentId: targetId, recent: [{ key: sessionKey, updatedAt: Date.now() }] }] } },
++    });
++    return { name, text };
++  } catch (err) {
++    const message = sanitizeErrorMessage(err) || "Hermes API error";
++    emit("error", { errorMessage: message });
++    return { name, text: `(gagal: ${message})` };
++  }
++}
++
++loadTeam();
++
+ // ---------------------------------------------------------------------------
+ // Frame builders
+ // ---------------------------------------------------------------------------
+@@ -993,11 +1145,16 @@ async function handleMethod(method, params, id, sendEvent) {
+           // Only the orchestrator gets team management tools
+           const tools = isOrchestrator ? TEAM_TOOLS : [];
+ 
+-          const finalText = await runAgenticLoop({
+-            sessionKey, agentId: sessionAgentId, userMessage,
+-            model, tools, emitDelta: onTextDelta,
+-            abortCheck: () => aborted, sendEvent,
+-          });
++          const finalText = teamMode
++            ? await runTeamTurn({
++              agentId: sessionAgentId, sessionKey, userMessage,
++              emitDelta: onTextDelta, abortCheck: () => aborted,
++            })
++            : await runAgenticLoop({
++              sessionKey, agentId: sessionAgentId, userMessage,
++              model, tools, emitDelta: onTextDelta,
++              abortCheck: () => aborted, sendEvent,
++            });
+ 
+           if (aborted) {
+             emitChat("aborted", {});
