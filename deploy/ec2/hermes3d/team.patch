@@ -1,8 +1,8 @@
 diff --git a/server/hermes-gateway-adapter.js b/server/hermes-gateway-adapter.js
-index e0e1eb9..a0e3f86 100644
+index e0e1eb9..018bff4 100644
 --- a/server/hermes-gateway-adapter.js
 +++ b/server/hermes-gateway-adapter.js
-@@ -814,6 +814,158 @@ async function runAgenticLoop({ sessionKey, agentId, userMessage, model, tools,
+@@ -814,6 +814,161 @@ async function runAgenticLoop({ sessionKey, agentId, userMessage, model, tools,
    return finalText;
  }
  
@@ -73,6 +73,9 @@ index e0e1eb9..a0e3f86 100644
 +      agent.role = typeof m.role === "string" ? m.role.trim() : agent.role || "";
 +      agent.parentId = m.id === AGENT_ID ? null : (typeof m.parent === "string" && m.parent ? m.parent : AGENT_ID);
 +      agent.instructions = typeof m.instructions === "string" ? m.instructions : "";
++      // Otak per agent: alias model_routes Hermes (mis. pio-opus / pio-deepseek / pio-gemini).
++      const model = typeof m.model === "string" && m.model.trim() ? m.model.trim() : agent.settings?.model || HERMES_MODEL;
++      agent.settings = { ...(agent.settings || {}), model };
 +      agentRegistry.set(m.id, agent);
 +    }
 +    for (const agent of agentRegistry.values()) {
@@ -161,7 +164,7 @@ index e0e1eb9..a0e3f86 100644
  // ---------------------------------------------------------------------------
  // Frame builders
  // ---------------------------------------------------------------------------
-@@ -993,11 +1145,16 @@ async function handleMethod(method, params, id, sendEvent) {
+@@ -993,11 +1148,16 @@ async function handleMethod(method, params, id, sendEvent) {
            // Only the orchestrator gets team management tools
            const tools = isOrchestrator ? TEAM_TOOLS : [];
  

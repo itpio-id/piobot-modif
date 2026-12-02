@@ -48,7 +48,8 @@ PioBot ─┬─ PioSales  ── PGAsk, PGRiset, PGQuo
         └─ PioStudio ── PSDraft, PSMedia, PSPost
 ```
 
-- Semua agent memakai Hermes PioBot yang sama (skill, model, akses alat sama); bedanya peran dan instruksi.
+- Semua agent memakai Hermes PioBot yang sama (skill dan akses alat sama); bedanya peran, instruksi, dan
+  otak (model), lihat bagian berikut.
 - API Hermes mengabaikan tools dari klien, jadi alat bawaan Hermes3D (`spawn_agent`, `delegate_task`) tidak
   jalan. Penggantinya: atasan menulis baris `@tugas <id>: <instruksi>`, adapter meneruskan ke bawahan itu,
   lalu laporan bawahan dikembalikan ke atasan untuk jawaban akhir. Atasan hanya bisa menugaskan bawahannya
@@ -56,6 +57,31 @@ PioBot ─┬─ PioSales  ── PGAsk, PGRiset, PGQuo
 - Chat langsung ke kepala divisi atau staf di kantor juga bisa; kepala divisi tetap bisa menugaskan stafnya.
 - Ini bukan alur tiket n8n (PSDraft/PSMedia/PSPost di n8n tetap jalan sendiri).
 - Ubah tim: edit `tim-pio.json`, salin ke `/etc/hermes3d/tim-pio.json`, `sudo systemctl restart hermes3d-adapter`.
+
+## Otak per agent (`atur-otak.sh`) dan produksi media (`pio-media/`)
+
+Field `model` di `tim-pio.json` = nama rute di config Hermes (`platforms.api_server.extra.model_routes`):
+
+| Agent | Rute | Model |
+|---|---|---|
+| PioBot | `pio-opus` | Claude Opus 5.5 lewat KIE (provider kustom `kie`, kunci `KIE_ANTHROPIC_AUTH`) |
+| PioSales, PioLearn, PioStudio | `pio-deepseek` | DeepSeek V4.1 Flash (gratis) lewat 9Router |
+| 9 staf | `pio-gemini` | Gemini 3.5 Flash-Lite lewat 9Router |
+
+Kalau rute gagal, Hermes memakai `fallback_providers` miliknya (Gemini 3.8 Flash). Rute tidak boleh memakai
+`api_key` langsung (Hermes menolak dengan `permission_denied`), karena itu Opus lewat provider `kie`.
+
+Skill `pio-media` (dipasang ke `/opt/data/skills/media/pio-media` di container Hermes) dipakai PSMedia hanya
+bila tugas meminta produksi: carousel `gpt-image-2-6/flare-text-to-image`, video `google/gemini-omni-flash-1-2`
+(9:16, 10 detik, 720p bawaan). Logo ITPIO asli (`pio-media/scripts/itpio-logo.png`, salinan `assets/logo.png`)
+ditempel otomatis; hasil di `/opt/data/media/pio-media/<tanggal>/`, draf untuk ACC PioCheck, tidak diposting.
+
+Pasang / ulang (mencadangkan config dan .env, restart container Hermes ±15 detik):
+
+```bash
+sudo bash /opt/hermes3d-kit/atur-otak.sh                      # kunci KIE yang sudah ada
+KIE_API_KEY=... sudo -E bash /opt/hermes3d-kit/atur-otak.sh   # ganti kunci KIE
+```
 
 ## Perintah
 
