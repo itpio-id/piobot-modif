@@ -7,3 +7,4 @@ deploy/ec2/* text eol=lf
 deploy/ec2/hermes3d/* text eol=lf
 deploy/ec2/hermes3d/pio-media/** text eol=lf
 deploy/ec2/hermes3d/pio-media/**/*.png binary
+deploy/ec2/hermes3d/*.png binary
