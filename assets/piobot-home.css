@@ -344,3 +344,48 @@
     font-size: 12px;
   }
 }
+
+/* Desktop: JS memindahkan #workspaceHelp (panduan + tema) dan #topbarAuthSlot (tombol akun) ke dalam
+   .tutorial-banner. Area grid "help"/"auth" di atas hanya ada di .topbar, jadi di banner keduanya jatuh ke
+   kolom implisit yang sama dan saling menimpa. Beri banner kolomnya sendiri. */
+@media (min-width: 1000px) {
+  .layout .tutorial-banner {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    grid-template-areas: "help identity date auth";
+    column-gap: 12px;
+    padding-block: 4px;
+  }
+
+  .layout .tutorial-banner > #workspaceHelp {
+    grid-area: help;
+    justify-self: start;
+    margin: 0;
+    padding: 0;
+  }
+
+  .layout .tutorial-banner > #workspaceHelp .auth-help-link {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .layout .tutorial-banner > #signedIdentity {
+    grid-area: identity;
+    white-space: nowrap;
+  }
+
+  .layout .tutorial-banner > #todayLabel {
+    grid-area: date;
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  .layout .tutorial-banner > #topbarAuthSlot {
+    grid-area: auth;
+    flex: none;
+    min-width: 0;
+  }
+
+  .layout .tutorial-banner > #topbarAuthSlot .auth-panel {
+    flex-wrap: nowrap;
+  }
+}
