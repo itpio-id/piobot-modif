@@ -2,7 +2,8 @@
 # Keepalive Hermes Office (cron tiap menit + saat boot, sebagai root).
 # Tiap menit, bukan tiap 5 menit: dengan jadwal 5 menit, layanan yang mati tepat sesudah
 # cron jalan baru pulih ±5 menit + waktu start (diuji: 307 detik), melewati target <= 5 menit.
-# Menghidupkan ulang yang mati: tailscaled, adapter, Hermes3D, dan Funnel 443 -> 127.0.0.1:3000.
+# Menghidupkan ulang yang mati: tailscaled, adapter, Hermes3D, Cloudflare Tunnel (kalau dipasang),
+# dan Funnel 443 -> 127.0.0.1:3000.
 # Kunci tidak diubah: tetap dibaca dari /etc/hermes3d/*.env.
 set -uo pipefail
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -30,6 +31,10 @@ ensure_service() {
 ensure_service tailscaled
 ensure_service hermes3d-adapter
 ensure_service hermes3d
+# Cloudflare Tunnel workspace.itpio.id (hanya kalau sudah dipasang, lihat README).
+if [ -f /etc/systemd/system/cloudflared-itpio.service ]; then
+  ensure_service cloudflared-itpio
+fi
 
 # Proses hidup tapi macet?
 if ! ss -ltnH 2>/dev/null | awk '{print $4}' | grep -qE '^127\.0\.0\.1:18789$'; then

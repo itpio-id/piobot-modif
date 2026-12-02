@@ -1,0 +1,19 @@
+[Unit]
+Description=Cloudflare Tunnel workspace.itpio.id -> ITPIOworkspace (127.0.0.1:3000)
+After=network-online.target hermes3d.service
+Wants=network-online.target
+
+[Service]
+User=cloudflared
+Group=cloudflared
+ExecStart=/usr/bin/cloudflared --no-autoupdate --config /etc/cloudflared/config.yml tunnel run
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/etc/cloudflared
+
+[Install]
+WantedBy=multi-user.target

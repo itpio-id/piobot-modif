@@ -141,6 +141,28 @@ sudo tail -20 /var/log/hermes3d-keepalive.log
 Matikan alamat publik (kantor tetap jalan di dalam server): `sudo tailscale funnel reset`, lalu hapus
 `/etc/cron.d/hermes3d-keepalive` supaya tidak dinyalakan lagi.
 
+## Alamat utama `https://workspace.itpio.id` (Cloudflare Tunnel + Access)
+
+Alamat `*.ts.net` di atas tetap hidup sebagai cadangan. Alamat utama lewat Cloudflare (DNS itpio.id
+dikelola di Cloudflare):
+
+```
+browser ─▶ Cloudflare Access (izin email, aplikasi `itpioworkspace`) ─▶ Tunnel `itpio-workspace`
+        ─▶ cloudflared di server (keluar ke Cloudflare, tanpa port terbuka) ─▶ 127.0.0.1:3000 (login kantor)
+```
+
+- Dua lapis: Cloudflare Access dulu (hanya email di policy `owner`), lalu kunci login kantor.
+  WebSocket juga melewati keduanya.
+- Di server: `/etc/cloudflared/` (`cert.pem`, `itpio-workspace.json`, `config.yml`, milik root, grup
+  `cloudflared`, 640), layanan `cloudflared-itpio` (user `cloudflared`, tanpa hak root), metrics hanya
+  127.0.0.1:20241. Keepalive ikut menghidupkannya.
+- Pasang ulang: `sudo bash /opt/hermes3d-kit/pasang-cloudflare.sh` (DNS tidak diarahkan kecuali
+  `ARAHKAN_DNS=1`, supaya aplikasi Access dibuat dulu oleh Owner di Zero Trust → Access controls →
+  Applications: Self-hosted, `workspace.itpio.id`, policy Allow untuk email Owner).
+- Metode login Access diatur di Zero Trust (Integrations → Identity providers). One-time PIN = kode ke email.
+- Matikan alamat ini: `sudo systemctl disable --now cloudflared-itpio` lalu hapus record DNS
+  `workspace` di Cloudflare.
+
 ## Catatan
 
 - Hermes hanya punya satu `API_SERVER_KEY`. Adapter memakai kunci yang sama dengan n8n (PioStudio).
