@@ -146,6 +146,10 @@ Tanpa perintah siapa pun, cron Hermes `piobot_autopilot.py` (08.00 WIB) memicu w
 | Senin, Rabu, Jumat | PioStudio | `psdraft` | `piostudio-psdraft` | otak default Hermes |
 | Selasa, Kamis | PioLearn | `plmateri` | `piolearn-materi` | `pio-deepseek` |
 
+- Riset wajib lewat Apify sebelum menulis: `docker/hermes-scripts/apify_riset.py` (actor `apify/rag-web-browser`,
+  cari Google lalu ambil isi halaman; halaman media sosial dilewati). Kunci `APIFY_TOKEN` disalin dari `.env` kit
+  ke `/opt/data/.env` Hermes. Batas 8 pencarian/hari (akun Apify gratis USD 5/bulan), log
+  `/opt/data/autopilot/riset-log.md`. URL dicantumkan di bagian "Sumber riset (Apify)".
 - Pilar/jalur bergilir tiap hari; agen mencatat topik di `/opt/data/autopilot/*-topik.md` agar tidak mengulang
   topik 30 hari terakhir.
 - Maksimal 2 tiket otomatis per jenis yang belum selesai; selebihnya dilewati sampai Owner/PioCheck memutuskan.
