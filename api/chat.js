@@ -20,9 +20,9 @@ function chatProviders(effort = "normal") {
   const key = String(process.env.PIOBOT_CHAT_KEY || "").trim();
   const high = effort === "high";
   const model = high ? String(process.env.PIOBOT_CHAT_MODEL_HIGH || CHAT_MODEL_HIGH).trim() : String(process.env.PIOBOT_CHAT_MODEL || CHAT_MODEL).trim();
-  if (url && key) list.push({ url, key, model, label: modelName(model), name: modelName(model), kie: false });
+  if (url && key) list.push({ url, key, model, label: modelName(model), mode: high ? "High" : "Medium", kie: false });
   const kieKey = String(process.env.KIE_API_KEY || "").trim();
-  if (kieKey) list.push({ url: API_URL, key: kieKey, model: MODEL, label: "Claude Opus 5 di Kie AI", name: "Claude Opus 5 (cadangan Kie)", kie: true });
+  if (kieKey) list.push({ url: API_URL, key: kieKey, model: MODEL, label: "Claude Opus 5 di Kie AI", mode: (high ? "High" : "Medium") + " · cadangan", kie: true });
   return list;
 }
 const runResearch = require("./_lib/research");
@@ -295,8 +295,7 @@ async function handler(req, res) {
   }
 
   if (req.method === "GET") {
-    const normal = chatProviders("normal")[0], high = chatProviders("high")[0];
-    return res.status(200).json({ configured: Boolean(normal), models: normal ? { normal: normal.name, high: high.name } : null });
+    return res.status(200).json({ configured: chatProviders().length > 0 });
   }
   if (req.method !== "POST") {
     res.setHeader("Allow", "GET, POST");
@@ -516,7 +515,7 @@ async function handler(req, res) {
     if (!finalReply) return fail(502, "KIE_EMPTY_RESPONSE", `${provider ? provider.label : "Model"} mengembalikan respons tanpa teks. Coba kirim lagi.`);
     const researchSources = researchResults.flatMap(result => result.sources || []);
     const sources = [...researchSources, ...notes].filter((source, index, all) => source && source.url && all.findIndex(item => item.url === source.url) === index).slice(0, 12);
-    const result = { reply: pendingActions.length ? pendingActions.map(a=>a.payload?.title||a.payload?.itemName||a.type).join("\n")+"\nSilakan berikan jawaban “ya” atau “tidak, karena …”." : finalReply.trim(), sources, actions: pendingActions, model: provider.name };
+    const result = { reply: pendingActions.length ? pendingActions.map(a=>a.payload?.title||a.payload?.itemName||a.type).join("\n")+"\nSilakan berikan jawaban “ya” atau “tidak, karena …”." : finalReply.trim(), sources, actions: pendingActions, mode: provider.mode };
     if (res.headersSent) {
       emit({ type: "result", ...result });
       return res.end();
@@ -526,7 +525,7 @@ async function handler(req, res) {
     console.error("Chat provider connection failed", error && error.name ? error.name : "unknown error");
     if (error && (error.name === "TimeoutError" || error.name === "AbortError")) {
       if (streamedText.trim() && res.headersSent && !res.destroyed) {
-        emit({ type: "result", reply: `${streamedText.trim()}\n\n(Balasan terpotong karena batas waktu server. Minta aku melanjutkan dari bagian terakhir.)`, sources: [], actions: [], truncated: true, model: provider ? provider.name : undefined });
+        emit({ type: "result", reply: `${streamedText.trim()}\n\n(Balasan terpotong karena batas waktu server. Minta aku melanjutkan dari bagian terakhir.)`, sources: [], actions: [], truncated: true, mode: provider ? provider.mode : undefined });
         return res.end();
       }
       const seconds = Math.round(CHAT_DEADLINE_MS / 1000);
