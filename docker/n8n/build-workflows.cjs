@@ -86,7 +86,10 @@ const link = (...targets) => ({ main: targets.map(t => (t ? [].concat(t).map(nod
 
 // ---------------------------------------------------------------- Router tiket
 const PROMPT_JS = String.raw`
-const SKILL = { psdraft: 'piostudio-psdraft', psmedia: 'piostudio-psmedia', pspost: 'piostudio-pspost' };
+const SKILL = { psdraft: 'piostudio-psdraft', psmedia: 'piostudio-psmedia', pspost: 'piostudio-pspost', plmateri: 'piolearn-materi' };
+// Otak per divisi (keputusan Owner): PioLearn = DeepSeek, PioStudio = otak default Hermes. Cadangan otomatis di config Hermes.
+const MODEL = { plmateri: 'pio-deepseek' };
+const DIVISI = { plmateri: 'PioLearn, divisi materi kelas ITPIO' };
 const HELP_SYSTEM = 'Kamu PioBot, CS ITPIO. Jawab pertanyaan tiket secara singkat, ramah, dan akurat dalam bahasa Indonesia. Sebut dirimu "aku" (bukan "saya"), sapa penanya "kamu" (bukan "Anda"), jangan pakai tanda pisah panjang (— atau –), dan jangan pernah menyebut Surabaya atau Sidoarjo. Jangan menjanjikan harga, stok, atau jadwal pasti; tandai hal yang perlu dikonfirmasi Owner. Jangan sebut nama model AI. Tulis sebagai teks biasa tanpa Markdown (tanpa **, #, tabel) dan tanpa basa-basi pembuka seperti "Tentu saja".';
 return $input.all().map(item => {
   const t = item.json;
@@ -98,7 +101,9 @@ return $input.all().map(item => {
     req.channel ? 'Kanal: ' + req.channel : '',
     req.audience ? 'Audiens: ' + req.audience : '',
     req.deadline ? 'Tenggat: ' + req.deadline : '',
-    req.month ? 'Bulan target: ' + req.month : ''
+    req.month ? 'Bulan target: ' + req.month : '',
+    req.pillar ? 'Pilar / jalur: ' + req.pillar : '',
+    req.auto ? 'Mode: AUTOPILOT (tidak ada yang memberi perintah; pilih topik sendiri sesuai skill, lalu tulis bagian "Pertanyaan untuk Owner" bila ada yang ragu).' : ''
   ].filter(Boolean);
   const prev = t.result && t.result.content;
   if (t.revision_note) {
@@ -107,10 +112,10 @@ return $input.all().map(item => {
   }
   const useHermes = Boolean(SKILL[t.kind]);
   const system = useHermes
-    ? 'Kamu dipanggil oleh n8n PioAssist (ACC Gate itpio.id). Muat dan ikuti skill ' + SKILL[t.kind] + ' lalu kerjakan tiket di bawah. Jawab hanya dengan hasil draf dalam Markdown.'
+    ? 'Kamu dipanggil oleh n8n PioAssist (ACC Gate itpio.id)' + (DIVISI[t.kind] ? ' sebagai ' + DIVISI[t.kind] : '') + '. Muat dan ikuti skill ' + SKILL[t.kind] + ' lalu kerjakan tiket di bawah. Jawab hanya dengan hasil draf dalam Markdown.'
     : HELP_SYSTEM;
   const body = useHermes
-    ? { model: 'hermes-agent', stream: false, messages: [{ role: 'system', content: system }, { role: 'user', content: lines.join('\n') }] }
+    ? { model: MODEL[t.kind] || 'hermes-agent', stream: false, messages: [{ role: 'system', content: system }, { role: 'user', content: lines.join('\n') }] }
     : { model: 'gemini/gemini-3.5-flash-lite', stream: false, max_tokens: 900, messages: [{ role: 'system', content: system }, { role: 'user', content: lines.join('\n') }] };
   return { json: { ticket_id: t.id, kind: t.kind, engine: useHermes ? 'hermes' : '9router', body } };
 });`;
@@ -121,11 +126,25 @@ const r = $json || {};
 const choice = r.choices && r.choices[0];
 const content = choice && choice.message && choice.message.content;
 if (typeof content === 'string' && content.trim()) {
+  // Bagian "Pertanyaan untuk Owner" = hal yang membuat agen ragu. PioBot meneruskannya sebagai notifikasi.
+  const questions = [];
+  let inQ = false;
+  for (const line of content.split('\n')) {
+    if (/^\s{0,3}#{1,6}\s/.test(line) || /^\s*\*\*[^*]+\*\*\s*:?\s*$/.test(line)) {
+      inQ = /pertanyaan untuk owner/i.test(line);
+      continue;
+    }
+    const m = inQ && line.match(/^\s*(?:[-*\u2022]|\d+[.)])\s+(.+)$/);
+    if (m && !/^tidak ada\b/i.test(m[1].replace(/[*_\x60]/g, '').trim())) questions.push(m[1].replace(/\*\*/g, '').trim().slice(0, 300));
+  }
   return { json: {
     p_ticket_id: t.ticket_id,
     p_status: 'awaiting_acc',
-    p_result: { content: content.trim(), engine: t.engine, model: r.model || null, generated_at: new Date().toISOString() },
-    p_note: 'Draf dibuat oleh ' + t.engine + '; menunggu ACC.'
+    p_result: { content: content.trim(), engine: t.engine, model: r.model || null, generated_at: new Date().toISOString(),
+      questions: questions.slice(0, 5), needs_answer: questions.length > 0 },
+    p_note: questions.length
+      ? 'Draf dibuat oleh ' + t.engine + '; agen punya ' + questions.length + ' pertanyaan untuk Owner/PioCheck.'
+      : 'Draf dibuat oleh ' + t.engine + '; menunggu ACC.'
   } };
 }
 const err = (r.error && (r.error.message || r.error)) || r.message || 'tidak ada jawaban';
@@ -141,6 +160,7 @@ const NEXT = {
   psdraft: 'Draf disetujui. Lanjutkan produksi: buat tiket PSMedia bila butuh aset, atau masukkan ke ClickUp dari Workspace.',
   psmedia: 'Spesifikasi aset disetujui. Siap dikirim ke API media (carousel / video 10 dtk / audio).',
   pspost: 'Rencana posting disetujui. Jadwalkan konten sesuai tabel; tiap konten tetap lewat ACC sebelum tayang.',
+  plmateri: 'Materi kelas disetujui. PLNote melengkapi paket kelas (jadwal, biaya, peserta); bagikan hanya ke peserta yang berhak.',
   help: 'Jawaban disetujui dan siap dikirim ke penanya.'
 };
 return $input.all().map(item => ({ json: {
@@ -232,10 +252,58 @@ const pspost = {
   pinData: {}
 };
 
+// ---------------------------------------------------------------- Autopilot PioStudio + PioLearn
+// Dipicu cron Hermes tiap hari 08.00 WIB. Senin/Rabu/Jumat: PioStudio (PSDraft), Selasa/Kamis: PioLearn (materi kelas).
+// RPC piobot_agent_autopilot menolak diam-diam (0 baris) bila sudah ada 2 tiket otomatis jenis itu yang belum selesai.
+const AUTOPILOT_JS = String.raw`
+const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+const day = now.getDay(); // 0 Minggu
+const tanggal = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const week = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2026, 0, 5)) / (7 * 86400000));
+const STUDIO = ['Pilih perangkat dengan tepat', 'Perangkat tetap berfungsi', 'AI yang bisa langsung dipakai', 'Digitalisasi usaha'];
+const LEARN = ['Kelas AI untuk pemula', 'AI untuk UMKM dan jualan online', 'AI untuk kerja kantoran', 'Komputer dasar dan produktivitas'];
+const forced = String(($json.body && $json.body.kind) || '');
+const out = [];
+if (forced === 'psdraft' || (!forced && [1, 3, 5].includes(day))) {
+  const pillar = STUDIO[(week * 3 + [1, 3, 5].indexOf(day) + 4) % STUDIO.length];
+  out.push({ json: { p_kind: 'psdraft', p_title: 'Autopilot PioStudio · ' + tanggal, p_request: {
+    pillar, channel: 'TikTok + YouTube Shorts', audience: 'UMKM, profesional, pelajar, dan pemula AI',
+    brief: 'Tugas rutin tanpa perintah. Pilih 1 topik konten dari pilar "' + pillar + '" yang belum dipakai 30 hari terakhir, lalu susun draf sesuai skill.'
+  } } });
+}
+if (forced === 'plmateri' || (!forced && [2, 4].includes(day))) {
+  const pillar = LEARN[(week * 2 + [2, 4].indexOf(day) + 4) % LEARN.length];
+  out.push({ json: { p_kind: 'plmateri', p_title: 'Autopilot PioLearn · ' + tanggal, p_request: {
+    pillar, audience: 'Peserta kelas ITPIO tingkat pemula sampai menengah',
+    brief: 'Tugas rutin tanpa perintah. Susun 1 modul materi kelas dari jalur "' + pillar + '" yang belum dibuat 30 hari terakhir, lengkap dengan latihan, sesuai skill.'
+  } } });
+}
+return out;`;
+
+const autopilot = {
+  id: "pbAutopilot00001",
+  name: "PioBot · Autopilot PioStudio + PioLearn",
+  active: true,
+  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all" },
+  nodes: [
+    webhook("Cron Hermes · tiap hari 08.00", [0, 300], "pio-autopilot", "c41e7b90-2d5a-4f63-8e1c-9b7a0d3f5e03"),
+    code("Pilih tugas hari ini", [240, 300], AUTOPILOT_JS),
+    http(`Buat tiket otomatis (${DB})`, [480, 300], {
+      url: SUPABASE + "piobot_agent_autopilot", cred: "agent", headers: supaHeaders,
+      jsonBody: "={{ JSON.stringify($json) }}"
+    })
+  ],
+  connections: {
+    "Cron Hermes · tiap hari 08.00": link("Pilih tugas hari ini"),
+    "Pilih tugas hari ini": link(`Buat tiket otomatis (${DB})`)
+  },
+  pinData: {}
+};
+
 const outArg = process.argv.indexOf("--out");
 const out = outArg > 1 && process.argv[outArg + 1] ? path.resolve(process.argv[outArg + 1]) : path.join(__dirname, "workflows");
 fs.mkdirSync(out, { recursive: true });
-for (const wf of [router, pspost]) {
+for (const wf of [router, pspost, autopilot]) {
   const file = path.join(out, wf.id + ".json");
   fs.writeFileSync(file, JSON.stringify(wf, null, 2) + "\n");
   console.log("wrote", path.relative(process.cwd(), file));

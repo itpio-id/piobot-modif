@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0c1115">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/piobot-32.png">
 <title>ACC Gate PioAssist</title>
-<meta name="description" content="Tiket PioAssist Fase 1: draf PioStudio dari Hermes menunggu ACC Owner atau PioCheck.">
+<meta name="description" content="Tiket PioAssist: draf PioStudio dan PioLearn dari Hermes menunggu ACC Owner atau PioCheck.">
 <style>
 :root{--bg:#0b1014;--surface:#11191f;--surface2:#172229;--line:#25343c;--ink:#eef4f4;--muted:#96a9ae;--mint:#75efc0;--blue:#82b9ff;--gold:#e2b47a;--danger:#ff8b83;--input-bg:#0b1216;--soft-border:#304149;--radius:16px}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f2f6f7;--surface:#fff;--surface2:#f3f7f8;--line:#d5e0e3;--ink:#182b32;--muted:#4d626a;--mint:#087f66;--blue:#347ac4;--gold:#835710;--danger:#b73530;--input-bg:#fbfcfd;--soft-border:#c7d5d9}}
@@ -50,6 +50,10 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
 .log{font:12px ui-monospace,monospace;color:var(--muted);margin:6px 0 0;padding-left:16px}
 .status{min-height:20px;font-size:13px;color:var(--muted);margin-top:8px}
 .empty{color:var(--muted);font-size:14px;padding:12px 0}
+.ask{margin:10px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--gold);background:var(--surface)}
+.ask strong{color:var(--gold);font-size:13px}
+.ask ol{margin:6px 0 0;padding-left:20px;font-size:14px}
+.pill.auto{border-color:var(--mint);color:var(--mint)}
 @media(max-width:640px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -57,11 +61,12 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
 <div class="wrap">
   <header>
     <div>
-      <div class="eyebrow">PioAssist · Fase 1 · PioBot + PioStudio</div>
+      <div class="eyebrow">PioAssist · PioBot + PioStudio + PioLearn</div>
       <h1>ACC Gate</h1>
     </div>
     <span class="sp"></span>
     <a href="/" class="btn">← Workspace</a>
+    <button class="btn" id="notify" type="button" hidden>Aktifkan notifikasi HP</button>
     <button class="btn" id="refresh" type="button">Muat ulang</button>
   </header>
 
@@ -78,6 +83,7 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
           <option value="psdraft">PSDraft · brief & ide konten</option>
           <option value="psmedia">PSMedia · aset visual / video 10 dtk / audio</option>
           <option value="pspost">PSPost · rencana posting bulanan</option>
+          <option value="plmateri">PioLearn · materi kelas / pelatihan</option>
           <option value="help">PioBot · pertanyaan / bantuan</option>
         </select>
       </label>
@@ -103,6 +109,7 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
 
   <section class="card" id="list-card" hidden>
     <h2>Tiket</h2>
+    <p class="meta">Autopilot: PioStudio menyiapkan draf konten tiap Senin, Rabu, Jumat dan PioLearn menyiapkan materi kelas tiap Selasa, Kamis (08.00 WIB). Kalau agen ragu, pertanyaannya muncul di kotak kuning; jawab di kolom catatan lalu tekan Revisi.</p>
     <div class="tabs" id="tabs">
       <button type="button" data-f="awaiting_acc" class="on">Menunggu ACC</button>
       <button type="button" data-f="active">Diproses</button>
@@ -144,20 +151,26 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     return JSON.stringify(r, null, 2);
   }
 
+  function questionsOf(t) {
+    const q = t.status === "awaiting_acc" && t.result && Array.isArray(t.result.questions) ? t.result.questions : [];
+    return q.filter(x => typeof x === "string" && x.trim());
+  }
+
   function render() {
     for (const b of document.querySelectorAll("#tabs button")) b.classList.toggle("on", b.dataset.f === filter);
     const shown = items.filter(t => filter === "all" || (filter === "active" ? ACTIVE.includes(t.status) : filter === "closed" ? CLOSED.includes(t.status) : t.status === filter));
     if (!shown.length) { $("#list").innerHTML = '<div class="empty">Tidak ada tiket di sini.</div>'; return; }
     $("#list").innerHTML = shown.map(t => `
       <article class="ticket" data-id="${esc(t.id)}">
-        <div class="top"><strong>${esc(t.title)}</strong><span class="pill ${esc(t.status)}">${esc(LABEL[t.status] || t.status)}</span></div>
+        <div class="top"><strong>${esc(t.title)}</strong><span class="pill ${esc(t.status)}">${esc(LABEL[t.status] || t.status)}</span>${t.request && t.request.auto ? '<span class="pill auto">otomatis</span>' : ""}</div>
         <div class="meta">${esc(t.kindLabel)} · oleh ${esc(t.createdBy)} · diperbarui ${esc(when(t.updatedAt))}</div>
         ${t.request && t.request.brief ? `<div class="meta">Brief: ${esc(t.request.brief)}</div>` : ""}
         ${t.revisionNote ? `<div class="meta">Catatan revisi: ${esc(t.revisionNote)}</div>` : ""}
+        ${questionsOf(t).length ? `<div class="ask"><strong>Pertanyaan agen untukmu</strong><ol>${questionsOf(t).map(q => `<li>${esc(q)}</li>`).join("")}</ol></div>` : ""}
         ${t.result ? `<div class="result">${renderBotText(resultText(t.result))}</div>` : ""}
         ${t.status === "awaiting_acc" ? `
           <div class="actions">
-            <textarea placeholder="Catatan (wajib untuk revisi)" maxlength="2000"></textarea>
+            <textarea placeholder="${questionsOf(t).length ? "Jawab pertanyaan agen di sini, lalu tekan Revisi" : "Catatan (wajib untuk revisi)"}" maxlength="2000"></textarea>
             <button class="btn primary" data-a="approve" type="button">ACC</button>
             <button class="btn warn" data-a="revise" type="button">Revisi</button>
             <button class="btn danger" data-a="reject" type="button">Tolak</button>
@@ -175,6 +188,7 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
       $("#create-card").hidden = false;
       $("#list-card").hidden = false;
       render();
+      syncNotify();
     } catch (e) {
       if (e.status === 401 || e.status === 403) { $("#login-card").hidden = false; return; }
       $("#list-card").hidden = false;
@@ -218,6 +232,55 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
       e.target.reset();
       filter = "active"; load();
     } catch (err) { st.textContent = err.message; }
+  });
+
+  // Notifikasi HP dari PioBot: Owner dan PioCheck sama-sama bisa berlangganan dari halaman ini.
+  const pushReady = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const b64 = s => { const p = "=".repeat((4 - s.length % 4) % 4); const raw = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+  async function pushApi(method, body, query) {
+    const res = await fetch("/api/push/subscriptions" + (query || ""), { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Notifikasi belum bisa disimpan.");
+    return data;
+  }
+  async function currentSub() {
+    const reg = await navigator.serviceWorker.getRegistration("/");
+    return reg && await reg.pushManager.getSubscription();
+  }
+  async function syncNotify() {
+    const b = $("#notify");
+    if (!pushReady) return;
+    b.hidden = false;
+    try {
+      const sub = await currentSub();
+      const stored = sub ? (await pushApi("GET", null, "?endpoint=" + encodeURIComponent(sub.endpoint))).stored : false;
+      b.textContent = stored ? "Notifikasi HP aktif ✓" : "Aktifkan notifikasi HP";
+      b.dataset.on = stored ? "1" : "";
+      b.disabled = Notification.permission === "denied";
+    } catch { b.textContent = "Aktifkan notifikasi HP"; b.dataset.on = ""; }
+  }
+  $("#notify").addEventListener("click", async () => {
+    const b = $("#notify");
+    b.disabled = true;
+    try {
+      let sub = await currentSub();
+      if (b.dataset.on && sub) {
+        if (!confirm("Matikan notifikasi PioBot di perangkat ini?")) return;
+        await pushApi("DELETE", { endpoint: sub.endpoint });
+        await sub.unsubscribe();
+      } else {
+        if (await Notification.requestPermission() !== "granted") throw new Error("Izin notifikasi belum diberikan di browser.");
+        const reg = await navigator.serviceWorker.register("/service-worker.js");
+        sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          const key = await fetch("/api/push/vapid", { credentials: "same-origin" }).then(r => r.json());
+          if (!key.publicKey) throw new Error(key.error || "Notifikasi belum disetel di server.");
+          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key.publicKey) });
+        }
+        await pushApi("POST", { subscription: sub.toJSON() });
+      }
+    } catch (err) { alert(err.message); }
+    finally { b.disabled = false; syncNotify(); }
   });
 
   $("#refresh").addEventListener("click", load);

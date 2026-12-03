@@ -39,6 +39,10 @@ ROUTES_BLOCK = """\
           model: gemini/gemini-3.5-flash-lite
           provider: 9router
           base_url: http://9router:20128/v1
+        pio-gpt:
+          # GPT-6.2 Sol lewat login ChatGPT Owner (OAuth openai-codex, tanpa API key)
+          model: gpt-6.2-sol
+          provider: openai-codex
       # <<< hermes-office model_routes
 """
 
@@ -103,4 +107,4 @@ def fix_config():
 if __name__ == "__main__":
     fix_env(sys.stdin.read().strip())
     fix_config()
-    print("config Hermes: provider kie + model_routes pio-opus / pio-deepseek / pio-gemini terpasang")
+    print("config Hermes: provider kie + model_routes pio-opus / pio-deepseek / pio-gemini / pio-gpt terpasang")

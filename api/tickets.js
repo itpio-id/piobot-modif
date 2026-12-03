@@ -8,6 +8,7 @@ const KINDS = {
   psdraft: "PSDraft · brief & ide konten",
   psmedia: "PSMedia · aset visual / video 10 dtk / audio",
   pspost: "PSPost · rencana posting bulanan",
+  plmateri: "PioLearn · materi kelas / pelatihan",
   help: "PioBot · pertanyaan / bantuan"
 };
 const ACTIONS = { approve: "approved", revise: "revision", reject: "rejected" };
@@ -87,7 +88,7 @@ module.exports = async function handler(req, res) {
       const rows = await supabaseRequest("piobot_tickets", {
         method: "POST",
         headers: { Prefer: "return=representation" },
-        body: JSON.stringify({ agent: kind === "help" ? "piobot" : "piostudio", kind, title, request, created_by: actor })
+        body: JSON.stringify({ agent: kind === "help" ? "piobot" : kind.startsWith("pl") ? "piolearn" : "piostudio", kind, title, request, created_by: actor })
       });
       const row = rows && rows[0];
       if (row) await logEvent(row.id, actor, "create");

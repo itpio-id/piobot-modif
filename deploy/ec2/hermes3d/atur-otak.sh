@@ -6,7 +6,7 @@
 #
 # Yang dilakukan (container Hermes, volume /opt/data):
 #   1. cadangkan config.yaml dan .env (*.bak-atur-otak-<waktu>)
-#   2. atur-otak.py: provider `kie` + model_routes pio-opus / pio-deepseek / pio-gemini
+#   2. atur-otak.py: provider `kie` + model_routes pio-opus / pio-deepseek / pio-gemini / pio-gpt
 #   3. pasang skill pio-media (carousel GPT Image 2.6, video Omni Flash 1.2, logo ITPIO asli)
 #   4. restart container Hermes (±15 detik; chat PioAssist / n8n jeda sebentar) lalu cek /v1/models
 set -euo pipefail
@@ -40,10 +40,10 @@ sleep 5
 for _ in $(seq 1 30); do
   # Kunci API dibaca di dalam container, tidak lewat baris perintah.
   if MODELS="$(docker exec "$C" sh -c 'K=$(grep -E "^API_SERVER_KEY=" /opt/data/.env | cut -d= -f2- | tr -d "\"'"'"'"); curl -fsS -m 5 -H "Authorization: Bearer $K" http://127.0.0.1:8642/v1/models' 2>/dev/null)"; then
-    for m in pio-opus pio-deepseek pio-gemini; do
+    for m in pio-opus pio-deepseek pio-gemini pio-gpt; do
       grep -q "\"$m\"" <<<"$MODELS" || { echo "GAGAL: $m tidak ada di /v1/models" >&2; exit 1; }
     done
-    echo "OK: pio-opus, pio-deepseek, pio-gemini aktif"
+    echo "OK: pio-opus, pio-deepseek, pio-gemini, pio-gpt aktif"
     exit 0
   fi
   sleep 2

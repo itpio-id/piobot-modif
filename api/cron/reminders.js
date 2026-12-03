@@ -68,6 +68,41 @@ async function sendToOwner(subscriptionRows, key, kind, eventId, payload) {
   return sent;
 }
 
+const DIVISI = { piostudio: "PioStudio", piolearn: "PioLearn", piosales: "PioSales", piobot: "PioBot" };
+
+// Kabar dari PioBot untuk Owner + PioCheck: draf agen siap ACC, agen ragu dan bertanya, atau tugas agen gagal.
+// Hanya tiket yang berubah 6 jam terakhir; kunci dedupe memuat updated_at, jadi tiap perubahan dikabarkan sekali.
+function ticketNotice(ticket) {
+  const divisi = DIVISI[ticket.agent] || "Agen";
+  const result = ticket.result && typeof ticket.result === "object" ? ticket.result : {};
+  const auto = Boolean(ticket.request && ticket.request.auto);
+  if (ticket.status === "failed") {
+    return { title: `PioBot · tugas ${divisi} gagal`, body: `${ticket.title}
+Cek tiketnya di ACC Gate; bisa dibuat ulang bila perlu.` };
+  }
+  const questions = Array.isArray(result.questions) ? result.questions.filter(q => typeof q === "string" && q.trim()) : [];
+  if (questions.length) {
+    const more = questions.length > 1 ? `
+(+${questions.length - 1} pertanyaan lain)` : "";
+    return { title: `PioBot · ${divisi} butuh jawabanmu`, body: `${ticket.title}
+❓ ${questions[0].slice(0, 200)}${more}
+Jawab lewat tombol Revisi di ACC Gate.` };
+  }
+  return { title: `PioBot · draf ${divisi} siap ACC`, body: `${auto ? "Dibuat otomatis: " : ""}${ticket.title}` };
+}
+
+async function notifyTickets(subscriptionRows, now) {
+  const since = new Date(now.getTime() - 6 * 60 * 60_000).toISOString();
+  const tickets = await supabaseRequest("piobot_tickets?select=id,agent,kind,title,request,status,result,updated_at&status=in.(awaiting_acc,failed)&updated_at=gte." + encodeURIComponent(since) + "&order=updated_at.asc&limit=20") || [];
+  let sent = 0;
+  for (const ticket of tickets) {
+    const notice = ticketNotice(ticket);
+    const key = `ticket:${ticket.id}:${ticket.status}:${ticket.updated_at}`;
+    if (await sendToOwner(subscriptionRows, key, "ticket-" + ticket.status, ticket.id, { ...notice, url: "/acc", tag: "piobot-ticket-" + ticket.id })) sent += 1;
+  }
+  return sent;
+}
+
 // Lapor ke healthchecks.io (opsional) supaya Owner diberi tahu bila jadwal berhenti atau gagal.
 async function pingHealth(failed) {
   const url = String(process.env.HEALTHCHECK_REMINDERS_URL || "").trim().replace(/\/+$/, "");
@@ -85,15 +120,28 @@ module.exports = async function handler(req, res) {
   if (!database.url || !database.key || !vapidPublic || !vapidPrivate) return res.status(503).json({ ok: false, configured: false, error: "Pengingat belum disetel. Periksa Supabase URL/service role key dan kunci VAPID di Vercel." });
   try {
     webpush.setVapidDetails(String(process.env.VAPID_SUBJECT || "mailto:itpio@itpio.id"), vapidPublic, vapidPrivate);
-    const rows = await supabaseRequest("piobot_push_subscriptions?select=endpoint,subscription");
-    if (!rows || !rows.length) {
+    const allRows = await supabaseRequest("piobot_push_subscriptions?select=endpoint,subscription,role") || [];
+    if (!allRows.length) {
       await pingHealth(false);
       return res.status(200).json({ ok: true, sent: 0, reason: "Belum ada perangkat pemilik yang berlangganan." });
     }
     const now = new Date();
+    // Kabar tiket dulu, supaya tetap terkirim walau Google Kalender sedang bermasalah.
+    let ticketsSent = 0;
+    try {
+      ticketsSent = await notifyTickets(allRows, now);
+    } catch (error) {
+      console.error("Ticket notices failed", error && error.status || error && error.name || "unknown");
+    }
+    // Kalender Owner hanya ke perangkat Owner, tidak ke PioCheck.
+    const rows = allRows.filter(row => (row.role || "owner") === "owner");
+    if (!rows.length) {
+      await pingHealth(false);
+      return res.status(200).json({ ok: true, sent: ticketsSent, tickets: ticketsSent });
+    }
     const access = await googleAccessToken({ headers: {} }, null);
     const horizon = await getCalendar(access, new Date(now.getTime() - 2 * 60_000), new Date(now.getTime() + 2 * 60 * 60_000));
-    let sent = 0;
+    let sent = ticketsSent;
 
     for (const event of horizon) {
       const startText = event.start && event.start.dateTime;
@@ -131,7 +179,7 @@ module.exports = async function handler(req, res) {
       })) sent += 1;
     }
     await pingHealth(false);
-    return res.status(200).json({ ok: true, sent });
+    return res.status(200).json({ ok: true, sent, tickets: ticketsSent });
   } catch (error) {
     console.error("Reminder cron failed", error && error.status || error && error.name || "unknown");
     await pingHealth(true);
