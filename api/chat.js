@@ -1,5 +1,17 @@
 const API_URL = "https://api.kie.ai/claude/v1/messages";
 const MODEL = "claude-opus-5";
+
+// Otak chat web. Server EC2: 9Router (format Anthropic /v1/messages) dengan login ChatGPT, model cx/...;
+// chat ini TIDAK lewat Hermes karena agen Hermes punya akses terminal server. Kie = cadangan / Vercel.
+function chatProviders() {
+  const list = [];
+  const url = String(process.env.PIOBOT_CHAT_URL || "").trim();
+  const key = String(process.env.PIOBOT_CHAT_KEY || "").trim();
+  if (url && key) list.push({ url, key, model: String(process.env.PIOBOT_CHAT_MODEL || "cx/gpt-6.2-sol").trim(), label: String(process.env.PIOBOT_CHAT_LABEL || "GPT").trim(), kie: false });
+  const kieKey = String(process.env.KIE_API_KEY || "").trim();
+  if (kieKey) list.push({ url: API_URL, key: kieKey, model: MODEL, label: "Claude Opus 5 di Kie AI", kie: true });
+  return list;
+}
 const runResearch = require("./_lib/research");
 const { verifyAuth } = require("./_lib/auth");
 const chatTools = require("./_lib/chat-tools");
@@ -98,22 +110,22 @@ async function readModelStream(response, onText) {
   return { content };
 }
 
-function kieFailure(status, hasAttachment) {
+function kieFailure(status, hasAttachment, label = "Kie AI") {
   switch (status) {
     case 401:
     case 403:
-      return [502, "KIE_ACCESS_DENIED", `Kie AI menolak API key atau izin Claude Opus 5 (kode ${status}). Periksa izin model untuk key Production.`];
+      return [502, "KIE_ACCESS_DENIED", `${label} menolak kunci akses atau izin model (kode ${status}). Periksa kunci di server.`];
     case 402:
-      return [503, "KIE_INSUFFICIENT_CREDITS", "Kredit akun Kie AI tidak cukup (kode 402). Periksa saldo akun Kie."];
+      return [503, "KIE_INSUFFICIENT_CREDITS", `Kredit ${label} tidak cukup (kode 402). Periksa saldo akun.`];
     case 429:
-      return [503, "KIE_RATE_LIMIT", "Batas frekuensi permintaan Kie AI tercapai (kode 429). Tunggu sebentar lalu coba lagi."];
+      return [503, "KIE_RATE_LIMIT", `Batas frekuensi permintaan ${label} tercapai (kode 429). Tunggu sebentar lalu coba lagi.`];
     case 400:
     case 422:
       return [502, "KIE_INVALID_REQUEST", hasAttachment
-        ? `Kie AI menolak format permintaan dengan lampiran (kode ${status}). Coba kirim teks atau lampiran yang lebih kecil.`
-        : `Kie AI menolak format permintaan PioBot (kode ${status}).`];
+        ? `${label} menolak format permintaan dengan lampiran (kode ${status}). Coba kirim teks atau lampiran yang lebih kecil.`
+        : `${label} menolak format permintaan PioBot (kode ${status}).`];
     default:
-      return [502, "KIE_UPSTREAM_ERROR", `Kie AI gagal memproses permintaan (kode ${status}). Coba lagi sebentar.`];
+      return [502, "KIE_UPSTREAM_ERROR", `${label} gagal memproses permintaan (kode ${status}). Coba lagi sebentar.`];
   }
 }
 
@@ -270,7 +282,7 @@ async function handler(req, res) {
   }
 
   if (req.method === "GET") {
-    return res.status(200).json({ configured: Boolean(process.env.KIE_API_KEY) });
+    return res.status(200).json({ configured: chatProviders().length > 0 });
   }
   if (req.method !== "POST") {
     res.setHeader("Allow", "GET, POST");
@@ -342,7 +354,8 @@ async function handler(req, res) {
     return res.status(status).json({ error, code, actions });
   }
 
-  const apiKey = process.env.KIE_API_KEY;
+  const providers = chatProviders();
+  let provider = providers[0];
 
   if (attachment) {
     const name = String(attachment.name || "Lampiran").slice(0, 180);
@@ -394,22 +407,33 @@ async function handler(req, res) {
       // kontrak JSON di prompt. Putaran terakhir atau waktu mepet: tanpa tools, model wajib menjawab.
       const stream = true;
       const offerTools = tools.length > 0 && turn < 3 && deadline - Date.now() > 20000;
+      if (!provider) return fail(503,"PROVIDER_UNAVAILABLE","Layanan chat sementara tidak tersedia.");
       const payload = {
-        model: MODEL,
+        model: provider.model,
         system: persona.systemPrompt(auth, learnStage) + (offerTools ? "\n\n" + toolContract(tools) : ""),
         messages: conversation,
-        thinkingFlag: false,
+        ...(provider.kie ? { thinkingFlag: false } : {}),
         max_tokens: 4096,
         stream
       };
-      if (!apiKey) return fail(503,"PROVIDER_UNAVAILABLE","Layanan chat sementara tidak tersedia.");
       const kieDeadline=AbortSignal.any([disconnect.signal,AbortSignal.timeout(Math.max(1,deadline-Date.now()))]);
-      const upstream = await fetch(API_URL, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: kieDeadline
-      });
+      let upstream;
+      try {
+        upstream = await fetch(provider.url, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${provider.key}`, "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: kieDeadline
+        });
+      } catch (connectError) {
+        // Otak utama tidak terjangkau sebelum ada balasan: pindah ke cadangan (Kie) untuk putaran yang sama.
+        const backup = providers[providers.indexOf(provider) + 1];
+        if (backup && !streamedText && connectError && connectError.name !== "AbortError" && connectError.name !== "TimeoutError") {
+          console.error("Chat provider unreachable, switching to backup", provider.label);
+          provider = backup; turn -= 1; continue;
+        }
+        throw connectError;
+      }
       let data = {};
       if (stream && upstream.ok && upstream.headers.get("content-type")?.includes("text/event-stream")) {
         // Saat tools ditawarkan, balasan bisa berupa JSON pemanggilan tool, jadi jangan ditampilkan dulu.
@@ -427,8 +451,10 @@ async function handler(req, res) {
       const providerError = Number.isInteger(providerCode) && providerCode >= 400 && providerCode <= 599;
       if (!upstream.ok || providerError) {
         const failureCode = providerError ? providerCode : upstream.status;
-        console.error("KIE API request failed", { httpStatus: upstream.status, providerCode: failureCode });
-        return fail(...kieFailure(failureCode, Boolean(attachment)));
+        console.error("Chat provider request failed", { provider: provider.label, httpStatus: upstream.status, providerCode: failureCode });
+        const backup = providers[providers.indexOf(provider) + 1];
+        if (backup && !streamedText && failureCode >= 429) { provider = backup; turn -= 1; continue; }
+        return fail(...kieFailure(failureCode, Boolean(attachment), provider.label));
       }
       const normalized = getProviderMessage(data);
       finalData = normalized.payload;
@@ -472,7 +498,7 @@ async function handler(req, res) {
     }
 
     if (!finalReply) finalReply = getAssistantReply(finalData || {});
-    if (!finalReply) return fail(502, "KIE_EMPTY_RESPONSE", "Kie AI mengembalikan respons tanpa teks. Coba kirim lagi.");
+    if (!finalReply) return fail(502, "KIE_EMPTY_RESPONSE", `${provider ? provider.label : "Model"} mengembalikan respons tanpa teks. Coba kirim lagi.`);
     const researchSources = researchResults.flatMap(result => result.sources || []);
     const sources = [...researchSources, ...notes].filter((source, index, all) => source && source.url && all.findIndex(item => item.url === source.url) === index).slice(0, 12);
     const result = { reply: pendingActions.length ? pendingActions.map(a=>a.payload?.title||a.payload?.itemName||a.type).join("\n")+"\nSilakan berikan jawaban “ya” atau “tidak, karena …”." : finalReply.trim(), sources, actions: pendingActions };
@@ -482,19 +508,20 @@ async function handler(req, res) {
     }
     return res.status(200).json(result);
   } catch (error) {
-    console.error("KIE API connection failed", error && error.name ? error.name : "unknown error");
+    console.error("Chat provider connection failed", error && error.name ? error.name : "unknown error");
     if (error && (error.name === "TimeoutError" || error.name === "AbortError")) {
       if (streamedText.trim() && res.headersSent && !res.destroyed) {
         emit({ type: "result", reply: `${streamedText.trim()}\n\n(Balasan terpotong karena batas waktu server. Minta aku melanjutkan dari bagian terakhir.)`, sources: [], actions: [], truncated: true });
         return res.end();
       }
       const seconds = Math.round(CHAT_DEADLINE_MS / 1000);
+      const label = provider ? provider.label : "Model";
       const message = tools.length
-        ? `Claude Opus 5 di Kie AI belum menyelesaikan permintaan tool dalam ${seconds} detik (timeout). Coba kirim lagi.`
-        : `Claude Opus 5 di Kie AI belum membalas dalam ${seconds} detik (timeout). Coba kirim lagi.`;
+        ? `${label} belum menyelesaikan permintaan tool dalam ${seconds} detik (timeout). Coba kirim lagi.`
+        : `${label} belum membalas dalam ${seconds} detik (timeout). Coba kirim lagi.`;
       return fail(504, "KIE_TIMEOUT", message);
     }
-    return fail(502, "KIE_CONNECTION_FAILED", "Koneksi server PioBot ke Kie AI gagal. Coba kirim lagi sebentar.");
+    return fail(502, "KIE_CONNECTION_FAILED", `Koneksi server PioBot ke ${provider ? provider.label : "model"} gagal. Coba kirim lagi sebentar.`);
   }
 }
 
