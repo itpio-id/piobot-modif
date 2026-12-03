@@ -115,4 +115,37 @@ test("the High toggle is in the chat box and sent with each message", () => {
   const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "index.html"), "utf8");
   assert.match(html, /id="chatHighToggle"[^>]*aria-pressed="false"/);
   assert.match(html, /effort:chatHighMode\?"high":"normal"/);
+  assert.match(html, /tag\.className="bubble-model";tag\.textContent=result\.model/, "nama model tampil di bawah jawaban");
 });
+
+test("model ids become readable names", () => {
+  assert.equal(handler.modelName("cx/gpt-5.6-luna"), "GPT-5.6 Luna");
+  assert.equal(handler.modelName("cx/gpt-6.1-sol"), "GPT-6.1 Sol");
+  assert.equal(handler.modelName("claude-opus-5"), "Claude Opus 5");
+  assert.equal(handler.modelName(""), "Model");
+});
+
+test("each answer says which model wrote it, including the Kie backup", () => withEnv({
+  PIOBOT_CHAT_URL: "http://9router:20128/v1/messages", PIOBOT_CHAT_KEY: "kunci-9router", KIE_API_KEY: "kunci-kie"
+}, async () => {
+  global.fetch = async () => sseResponse("Halo.");
+  let { req, res } = fakeReqRes(ask);
+  await handler(req, res);
+  assert.equal(res.payload.model, "GPT-5.6 Luna");
+  ({ req, res } = fakeReqRes({ ...ask, effort: "high" }));
+  await handler(req, res);
+  assert.equal(res.payload.model, "GPT-6.1 Sol");
+  global.fetch = async url => (url.includes("9router") ? new Response("{}", { status: 503 }) : sseResponse("Halo."));
+  ({ req, res } = fakeReqRes(ask));
+  await handler(req, res);
+  assert.equal(res.payload.model, "Claude Opus 5 (cadangan Kie)");
+}));
+
+test("the status check lists the normal and High model names", () => withEnv({
+  PIOBOT_CHAT_URL: "http://9router:20128/v1/messages", PIOBOT_CHAT_KEY: "kunci-9router", KIE_API_KEY: "kunci-kie"
+}, async () => {
+  const { req, res } = fakeReqRes();
+  req.method = "GET";
+  await handler(req, res);
+  assert.deepEqual(res.payload, { configured: true, models: { normal: "GPT-5.6 Luna", high: "GPT-6.1 Sol" } });
+}));

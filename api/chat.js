@@ -6,15 +6,23 @@ const MODEL = "claude-opus-5";
 // Mode biasa: GPT-5.6 Luna (cepat). Mode High (tombol "High" di chat): GPT-6.1 Sol (lebih teliti, lebih lambat).
 const CHAT_MODEL = "cx/gpt-5.6-luna";
 const CHAT_MODEL_HIGH = "cx/gpt-6.1-sol";
+// Nama model yang ditampilkan di chat: "cx/gpt-5.6-luna" -> "GPT-5.6 Luna".
+function modelName(id) {
+  const parts = String(id || "").replace(/^[^/]*\//, "").split("-").filter(Boolean);
+  if (!parts.length) return "Model";
+  const word = part => part.charAt(0).toUpperCase() + part.slice(1);
+  if (parts[0].toLowerCase() === "gpt" && parts.length > 1) return ["GPT-" + parts[1], ...parts.slice(2).map(word)].join(" ");
+  return parts.map(word).join(" ");
+}
 function chatProviders(effort = "normal") {
   const list = [];
   const url = String(process.env.PIOBOT_CHAT_URL || "").trim();
   const key = String(process.env.PIOBOT_CHAT_KEY || "").trim();
   const high = effort === "high";
   const model = high ? String(process.env.PIOBOT_CHAT_MODEL_HIGH || CHAT_MODEL_HIGH).trim() : String(process.env.PIOBOT_CHAT_MODEL || CHAT_MODEL).trim();
-  if (url && key) list.push({ url, key, model, label: high ? "GPT-6.1 Sol" : "GPT-5.6 Luna", kie: false });
+  if (url && key) list.push({ url, key, model, label: modelName(model), name: modelName(model), kie: false });
   const kieKey = String(process.env.KIE_API_KEY || "").trim();
-  if (kieKey) list.push({ url: API_URL, key: kieKey, model: MODEL, label: "Claude Opus 5 di Kie AI", kie: true });
+  if (kieKey) list.push({ url: API_URL, key: kieKey, model: MODEL, label: "Claude Opus 5 di Kie AI", name: "Claude Opus 5 (cadangan Kie)", kie: true });
   return list;
 }
 const runResearch = require("./_lib/research");
@@ -287,7 +295,8 @@ async function handler(req, res) {
   }
 
   if (req.method === "GET") {
-    return res.status(200).json({ configured: chatProviders().length > 0 });
+    const normal = chatProviders("normal")[0], high = chatProviders("high")[0];
+    return res.status(200).json({ configured: Boolean(normal), models: normal ? { normal: normal.name, high: high.name } : null });
   }
   if (req.method !== "POST") {
     res.setHeader("Allow", "GET, POST");
@@ -507,7 +516,7 @@ async function handler(req, res) {
     if (!finalReply) return fail(502, "KIE_EMPTY_RESPONSE", `${provider ? provider.label : "Model"} mengembalikan respons tanpa teks. Coba kirim lagi.`);
     const researchSources = researchResults.flatMap(result => result.sources || []);
     const sources = [...researchSources, ...notes].filter((source, index, all) => source && source.url && all.findIndex(item => item.url === source.url) === index).slice(0, 12);
-    const result = { reply: pendingActions.length ? pendingActions.map(a=>a.payload?.title||a.payload?.itemName||a.type).join("\n")+"\nSilakan berikan jawaban “ya” atau “tidak, karena …”." : finalReply.trim(), sources, actions: pendingActions };
+    const result = { reply: pendingActions.length ? pendingActions.map(a=>a.payload?.title||a.payload?.itemName||a.type).join("\n")+"\nSilakan berikan jawaban “ya” atau “tidak, karena …”." : finalReply.trim(), sources, actions: pendingActions, model: provider.name };
     if (res.headersSent) {
       emit({ type: "result", ...result });
       return res.end();
@@ -517,7 +526,7 @@ async function handler(req, res) {
     console.error("Chat provider connection failed", error && error.name ? error.name : "unknown error");
     if (error && (error.name === "TimeoutError" || error.name === "AbortError")) {
       if (streamedText.trim() && res.headersSent && !res.destroyed) {
-        emit({ type: "result", reply: `${streamedText.trim()}\n\n(Balasan terpotong karena batas waktu server. Minta aku melanjutkan dari bagian terakhir.)`, sources: [], actions: [], truncated: true });
+        emit({ type: "result", reply: `${streamedText.trim()}\n\n(Balasan terpotong karena batas waktu server. Minta aku melanjutkan dari bagian terakhir.)`, sources: [], actions: [], truncated: true, model: provider ? provider.name : undefined });
         return res.end();
       }
       const seconds = Math.round(CHAT_DEADLINE_MS / 1000);
@@ -541,4 +550,5 @@ module.exports.readModelStream = readModelStream;
 module.exports.parseToolReply = parseToolReply;
 module.exports._toolContract = toolContract;
 module.exports.chatProviders = chatProviders;
+module.exports.modelName = modelName;
 module.exports.getProviderMessage = getProviderMessage;
