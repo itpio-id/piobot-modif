@@ -52,16 +52,27 @@ garis neon per ruangan, partisi kaca, papan nama tiap ruangan, dan papan besar "
 | PioOwner (kanan atas) | meja adjustable futuristik 2 monitor, kursi eksekutif, AC, kulkas kaca, TV, sofa, logo |
 | PioSales / PioLearn / PioStudio | 4 meja: kepala divisi + 3 staf, tiap meja bernama pemiliknya (`agent:<id>`) |
 | PioCheck | minimalis: karpet terang, meja adjustable, kursi, beanbag, lampu, rak buku |
+| Toilet (antara lorong dan PioSales/PioLearn) | 3 bilik toilet berpanel kaca buram + 2 wastafel bercermin |
 
-- Agent yang sedang bekerja duduk di mejanya sendiri. Yang menganggur berkumpul di ruang istirahat;
-  PioBot menganggur tetap di ruangannya.
+- Agent yang sedang bekerja duduk di mejanya sendiri. PioBot menganggur tetap di ruangannya.
+- Staf yang menganggur ikut jadwal harian (WIB, tiap hari). Tiap 15 menit tiap staf memilih ulang tempatnya
+  bila jamnya memberi pilihan:
+
+  | Jam WIB | Tempat |
+  |---|---|
+  | 06.00–07.00 | gym (semua, olahraga di tempat) |
+  | 07.00–08.00 | ruang istirahat / toilet |
+  | 08.00–10.00, 10.30–12.00, 13.00–15.00, 15.30–18.00, 19.00–22.00 | duduk di meja masing-masing |
+  | 10.00–10.30, 18.00–19.00 | ruang istirahat |
+  | 12.00–13.00, 15.00–15.30 | ruang istirahat / gym / toilet |
+  | 22.00–06.00 | tidur di kursi meja masing-masing (±70%), sisanya ke toilet / gym / ruang istirahat |
+- Tata letak tersimpan di browser dengan kunci `itpio-workspace-furniture-v2` (v2 menambah toilet), jadi
+  tata letak lama otomatis diganti.
 - PioBot memakai tampilan maskot ITPIO: rambut bob cokelat, kemeja putih lengan digulung, dasi teal,
   logo ITPIO di dada kiri, celana navy.
 - Bendera, meja pingpong, QA lab, ruang seni, ATM, dan booth telepon/SMS dihapus.
-- Tata letak tersimpan di browser dengan kunci baru (`itpio-workspace-furniture-v1`), jadi tata letak lama
-  tidak muncul lagi.
 - Tes: `tests/unit/itpioWorkspace.test.ts` (setiap anggota tim punya 1 meja, rute ruang istirahat ↔ meja
-  bisa dilalui) dan `tests/unit/accessGate.test.ts` (aturan login sekarang).
+  bisa dilalui, meja ↔ toilet/gym bisa dilalui, jadwal per jam WIB) dan `tests/unit/accessGate.test.ts` (aturan login sekarang).
 
 ## Tim di kantor (`team.patch` + `tim-pio.json`)
 
