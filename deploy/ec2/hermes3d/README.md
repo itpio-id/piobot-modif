@@ -171,7 +171,8 @@ KIE_API_KEY=... sudo -E bash /opt/hermes3d-kit/atur-otak.sh   # ganti kunci KIE
 ## Chat web dan chat keluhan (bukan lewat Hermes)
 
 - Chat web PioBot (`/api/chat`) dan chat keluhan pelanggan (`/bantuan`, `/api/help/chat`) memakai GPT lewat 9Router
-  (`PIOBOT_CHAT_URL=http://9router:20128/v1/messages`, model `cx/gpt-6.2-sol`, login ChatGPT di dashboard 9Router),
+  (`PIOBOT_CHAT_URL=http://9router:20128/v1/messages`, login ChatGPT di dashboard 9Router): mode biasa `cx/gpt-5.6-luna`,
+  tombol **High** di chat `cx/gpt-6.1-sol`; chat keluhan selalu Luna,
   dengan Kie sebagai cadangan. Sengaja **tidak** lewat Hermes: agen Hermes punya akses terminal server.
 - `PIOBOT_CHAT_KEY` di `.env` kit = `NINEROUTER_API_KEY` di `/opt/data/.env` Hermes (disalin lewat pipa, tidak dicetak).
 - Chat keluhan hanya menjawab dari tabel `piobot_policies` (diisi Owner di ACC Gate → Data kebijakan). Di luar itu

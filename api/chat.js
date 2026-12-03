@@ -3,11 +3,16 @@ const MODEL = "claude-opus-5";
 
 // Otak chat web. Server EC2: 9Router (format Anthropic /v1/messages) dengan login ChatGPT, model cx/...;
 // chat ini TIDAK lewat Hermes karena agen Hermes punya akses terminal server. Kie = cadangan / Vercel.
-function chatProviders() {
+// Mode biasa: GPT-5.6 Luna (cepat). Mode High (tombol "High" di chat): GPT-6.1 Sol (lebih teliti, lebih lambat).
+const CHAT_MODEL = "cx/gpt-5.6-luna";
+const CHAT_MODEL_HIGH = "cx/gpt-6.1-sol";
+function chatProviders(effort = "normal") {
   const list = [];
   const url = String(process.env.PIOBOT_CHAT_URL || "").trim();
   const key = String(process.env.PIOBOT_CHAT_KEY || "").trim();
-  if (url && key) list.push({ url, key, model: String(process.env.PIOBOT_CHAT_MODEL || "cx/gpt-6.2-sol").trim(), label: String(process.env.PIOBOT_CHAT_LABEL || "GPT").trim(), kie: false });
+  const high = effort === "high";
+  const model = high ? String(process.env.PIOBOT_CHAT_MODEL_HIGH || CHAT_MODEL_HIGH).trim() : String(process.env.PIOBOT_CHAT_MODEL || CHAT_MODEL).trim();
+  if (url && key) list.push({ url, key, model, label: high ? "GPT-6.1 Sol" : "GPT-5.6 Luna", kie: false });
   const kieKey = String(process.env.KIE_API_KEY || "").trim();
   if (kieKey) list.push({ url: API_URL, key: kieKey, model: MODEL, label: "Claude Opus 5 di Kie AI", kie: true });
   return list;
@@ -354,7 +359,7 @@ async function handler(req, res) {
     return res.status(status).json({ error, code, actions });
   }
 
-  const providers = chatProviders();
+  const providers = chatProviders(req.body && req.body.effort === "high" ? "high" : "normal");
   let provider = providers[0];
 
   if (attachment) {

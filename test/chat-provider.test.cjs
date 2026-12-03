@@ -35,7 +35,7 @@ function fakeReqRes(body) {
 }
 
 async function withEnv(env, fn) {
-  const keys = ["PIOBOT_CHAT_URL", "PIOBOT_CHAT_KEY", "PIOBOT_CHAT_MODEL", "PIOBOT_CHAT_LABEL", "KIE_API_KEY"];
+  const keys = ["PIOBOT_CHAT_URL", "PIOBOT_CHAT_KEY", "PIOBOT_CHAT_MODEL", "PIOBOT_CHAT_MODEL_HIGH", "KIE_API_KEY"];
   const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]));
   keys.forEach(k => delete process.env[k]);
   Object.assign(process.env, env);
@@ -48,8 +48,8 @@ async function withEnv(env, fn) {
 
 const ask = { messages: [{ role: "user", content: "Halo, apa kabar hari ini?" }] };
 
-test("uses GPT through 9Router when configured, without Kie-only fields", () => withEnv({
-  PIOBOT_CHAT_URL: "http://9router:20128/v1/messages", PIOBOT_CHAT_KEY: "kunci-9router", PIOBOT_CHAT_MODEL: "cx/gpt-6.2-sol", KIE_API_KEY: "kunci-kie"
+test("uses GPT-5.6 Luna through 9Router by default, without Kie-only fields", () => withEnv({
+  PIOBOT_CHAT_URL: "http://9router:20128/v1/messages", PIOBOT_CHAT_KEY: "kunci-9router", KIE_API_KEY: "kunci-kie"
 }, async () => {
   const calls = [];
   global.fetch = async (url, options) => { calls.push({ url, body: JSON.parse(options.body), auth: options.headers.Authorization }); return sseResponse("Baik, siap bantu."); };
@@ -59,7 +59,7 @@ test("uses GPT through 9Router when configured, without Kie-only fields", () => 
   assert.equal(res.payload.reply, "Baik, siap bantu.");
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "http://9router:20128/v1/messages");
-  assert.equal(calls[0].body.model, "cx/gpt-6.2-sol");
+  assert.equal(calls[0].body.model, "cx/gpt-5.6-luna");
   assert.equal(calls[0].auth, "Bearer kunci-9router");
   assert.equal("thinkingFlag" in calls[0].body, false);
   assert.doesNotMatch(calls[0].url, /hermes|8642/);
@@ -97,3 +97,22 @@ test("a rejected 9Router key also falls back to Kie instead of showing an error"
   await handler(req, res);
   assert.equal(res.payload.reply, "Tetap terjawab.");
 }));
+
+test("High mode switches to GPT-6.1 Sol", () => withEnv({
+  PIOBOT_CHAT_URL: "http://9router:20128/v1/messages", PIOBOT_CHAT_KEY: "kunci-9router", KIE_API_KEY: "kunci-kie"
+}, async () => {
+  const models = [];
+  global.fetch = async (url, options) => { models.push(JSON.parse(options.body).model); return sseResponse("Jawaban teliti."); };
+  let { req, res } = fakeReqRes({ ...ask, effort: "high" });
+  await handler(req, res);
+  assert.equal(res.payload.reply, "Jawaban teliti.");
+  ({ req, res } = fakeReqRes({ ...ask, effort: "ultra" }));
+  await handler(req, res);
+  assert.deepEqual(models, ["cx/gpt-6.1-sol", "cx/gpt-5.6-luna"], "nilai effort lain = mode biasa");
+}));
+
+test("the High toggle is in the chat box and sent with each message", () => {
+  const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "index.html"), "utf8");
+  assert.match(html, /id="chatHighToggle"[^>]*aria-pressed="false"/);
+  assert.match(html, /effort:chatHighMode\?"high":"normal"/);
+});
