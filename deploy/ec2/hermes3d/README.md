@@ -101,12 +101,17 @@ Field `model` di `tim-pio.json` = nama rute di config Hermes (`platforms.api_ser
 
 | Agent | Rute | Model |
 |---|---|---|
-| PioBot | `pio-opus` | Claude Opus 5.5 lewat KIE (provider kustom `kie`, kunci `KIE_ANTHROPIC_AUTH`) |
+| PioBot | `pio-opus` | Claude Opus 5.5 lewat KIE, dilewatkan 9Router (`kieclaude/claude-opus-5-5`) |
 | PioSales, PioLearn, PioStudio | `pio-deepseek` | DeepSeek V4.1 Flash (gratis) lewat 9Router |
 | 9 staf | `pio-gemini` | Gemini 3.5 Flash-Lite lewat 9Router |
 
 Kalau rute gagal, Hermes memakai `fallback_providers` miliknya (Gemini 3.8 Flash). Rute tidak boleh memakai
-`api_key` langsung (Hermes menolak dengan `permission_denied`), karena itu Opus lewat provider `kie`.
+`api_key` langsung (Hermes menolak dengan `permission_denied`).
+
+KIE di 9Router: node **KIE Claude** jenis `anthropic-compatible`, base URL `https://api.kie.ai/anthropic/v1`,
+prefix `kieclaude`, kunci = isi `KIE_ANTHROPIC_AUTH` (`Bearer <kunci KIE>`). Dibuat di tabel `providerNodes` +
+`providerConnections` database 9Router (cadangan sebelum diubah: `/root/9router-data.sqlite.bak-*`). Provider `kie`
+langsung di config Hermes tetap ada sebagai jalur cadangan manual dan untuk skill `pio-media`.
 
 Skill `pio-media` (dipasang ke `/opt/data/skills/media/pio-media` di container Hermes) dipakai PSMedia hanya
 bila tugas meminta produksi: carousel `gpt-image-2-6/flare-text-to-image`, video `google/gemini-omni-flash-1-2`

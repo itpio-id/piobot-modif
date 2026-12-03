@@ -27,9 +27,10 @@ ROUTES_BLOCK = """\
       # >>> hermes-office model_routes (deploy/ec2/hermes3d/atur-otak.sh)
       model_routes:
         pio-opus:
-          model: claude-opus-5-5
-          provider: kie
-          base_url: https://api.kie.ai/anthropic
+          # Claude Opus 5.5 via KIE, lewat 9Router (node "KIE Claude", prefix kieclaude)
+          model: kieclaude/claude-opus-5-5
+          provider: 9router
+          base_url: http://9router:20128/v1
         pio-deepseek:
           model: oc/deepseek-v4.1-flash-free
           provider: 9router

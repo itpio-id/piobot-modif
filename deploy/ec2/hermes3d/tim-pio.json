@@ -1,6 +1,6 @@
 {
   "_catatan": "Struktur tim di kantor Hermes Office (sumber: blueprint.tsx). id huruf kecil, tetap; riwayat chat tiap agent disimpan per id. parent kosong = melapor ke PioBot (id hermes).",
-  "_otak": "Otak per agent = alias model_routes di config Hermes (atur-otak.sh): pio-opus = Claude Opus 5.5 via KIE, pio-deepseek = DeepSeek V4.1 Flash via 9Router, pio-gemini = Gemini 3.5 Flash-Lite via 9Router.",
+  "_otak": "Otak per agent = alias model_routes di config Hermes (atur-otak.sh): pio-opus = Claude Opus 5.5 via KIE lewat 9Router, pio-deepseek = DeepSeek V4.1 Flash via 9Router, pio-gemini = Gemini 3.5 Flash-Lite via 9Router.",
   "agents": [
     {
       "id": "hermes",
