@@ -345,47 +345,108 @@
   }
 }
 
-/* Desktop: JS memindahkan #workspaceHelp (panduan + tema) dan #topbarAuthSlot (tombol akun) ke dalam
-   .tutorial-banner. Area grid "help"/"auth" di atas hanya ada di .topbar, jadi di banner keduanya jatuh ke
-   kolom implisit yang sama dan saling menimpa. Beri banner kolomnya sendiri. */
-@media (min-width: 1000px) {
-  .layout .tutorial-banner {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
-    grid-template-areas: "help identity date auth";
-    column-gap: 12px;
-    padding-block: 4px;
-  }
+/* Tombol "Cara penggunaan" adalah tombol biasa (.btn), bukan link bergaris bawah: di mode terang semua
+   tombol diberi latar hijau tua, jadi gaya link membuatnya tampil sebagai kotak gelap bergaris bawah. */
+.auth-help-link.btn {
+  justify-content: center;
+  margin: 0;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
 
-  .layout .tutorial-banner > #workspaceHelp {
-    grid-area: help;
-    justify-self: start;
-    margin: 0;
-    padding: 0;
-  }
-
-  .layout .tutorial-banner > #workspaceHelp .auth-help-link {
+/* HP/tablet: panduan + tema di dasar menu samping, tombol akun selebar menu; target sentuh minimal 44px. */
+@media (max-width: 999px) {
+  #workspaceHelp .auth-help-link.btn {
+    flex: 1;
     width: auto;
+    min-height: 44px;
+  }
+
+  .layout .sidebar .auth-panel > .btn {
+    min-height: 44px;
+  }
+}
+
+/* Desktop: satu baris header. Kiri merek, tengah navigasi, kanan panduan + tombol akun + tema.
+   JS memindahkan #workspaceHelp (panduan + tema) dan #authPanel ke #topbarAuthSlot; #workspaceHelp dibuat
+   display:contents supaya panduan bisa di depan tombol akun dan tema di paling kanan. Garis di bawahnya
+   (.tutorial-banner) hanya berisi identitas di tengah dan tanggal di kanan. */
+@media (min-width: 1000px) {
+  .layout .topbar {
+    grid-template-areas: "brand nav auth";
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  .layout .topbar > .topbar-brand {
+    justify-self: start;
+  }
+
+  /* Tombol navigasi setinggi tombol akun (36px) supaya satu baris terlihat rata. */
+  .layout .topbar-nav-slot .nav button {
+    height: 36px;
+    min-height: 36px;
+    padding-block: 0;
+  }
+
+  .layout .topbar > #topbarAuthSlot {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .layout .topbar #workspaceHelp {
+    display: contents;
+  }
+
+  .layout .topbar #usageGuideToggle {
+    order: -1;
+    width: auto;
+  }
+
+  .layout .topbar #themeToggle {
+    order: 1;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    border-radius: 10px;
+  }
+
+  .layout .topbar-auth-slot .auth-panel {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .layout .topbar .auth-panel > .btn,
+  .layout .topbar #usageGuideToggle {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  /* Status langganan push tampil kecil di bawah deretan tombol, bukan ikut berderet dan mendorong tombol. */
+  .layout .topbar #pushStatus:empty {
+    display: none;
+  }
+
+  .layout .topbar #pushStatus:not(:empty) {
+    position: absolute;
+    top: calc(100% + 2px);
+    right: 0;
+    margin: 0;
+    font-size: 11px;
     white-space: nowrap;
   }
 
   .layout .tutorial-banner > #signedIdentity {
-    grid-area: identity;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .layout .tutorial-banner > #todayLabel {
-    grid-area: date;
-    justify-self: end;
-    white-space: nowrap;
-  }
-
-  .layout .tutorial-banner > #topbarAuthSlot {
-    grid-area: auth;
-    flex: none;
-    min-width: 0;
-  }
-
-  .layout .tutorial-banner > #topbarAuthSlot .auth-panel {
-    flex-wrap: nowrap;
   }
 }
