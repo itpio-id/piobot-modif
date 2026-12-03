@@ -46,13 +46,13 @@ garis neon per ruangan, partisi kaca, papan nama tiap ruangan, dan papan besar "
 
 | Ruang | Isi |
 |---|---|
-| PioBot (besar, kiri atas) | meja PioBot, meja rapat bundar, TV, papan kanban, jukebox, sofa, kursi pijat, kulkas, kopi, arcade, rak buku |
-| Ruang istirahat | kopi + microwave, kulkas, vending, snack bar, meja makan, TV + sofa, beanbag, 2 arcade, 2 kursi pijat |
+| PioBot (besar, kiri atas) | meja PioBot, meja hologram bundar + kursi pod, TV, papan kanban, jukebox, sofa LED + meja kopi kaca, kursi pijat, kulkas kaca, lemari kopi, arcade, rak buku penuh |
+| Ruang istirahat | lemari kopi + microwave, kulkas kaca, vending, snack bar, meja makan kaca + kursi pod, TV + sofa LED, 2 egg pod, rak buku, 2 arcade, 2 kursi pijat |
 | Gym | treadmill, bench, dumbbell, rowing, kettlebell, sepeda, samsak, matras (meja pingpong dihapus) |
 | Ruang meeting (kanan atas, bekas PioOwner) | meja rapat kaca panjang, 13 kursi eksekutif (PioBot di ujung barat, 6 kursi tiap sisi), TV, AC, kulkas kaca, logo |
-| PioSales / PioLearn / PioStudio | meja kepala divisi (walnut, lis emas, 3 monitor, lampu) di sudut timur laut dekat pintu, menghadap selatan ke 3 meja staf di sisi selatan; staf menghadap utara ke kepala. Tiap meja bernama pemiliknya (`agent:<id>`), area depan pintu dibiarkan kosong |
-| PioCheck | minimalis: karpet terang, meja adjustable, kursi di sisi keyboard menghadap meja, beanbag, lampu, rak buku |
-| Toilet (antara lorong dan PioSales/PioLearn) | 3 bilik toilet berpanel kaca buram + 2 wastafel bercermin |
+| PioSales / PioLearn / PioStudio | meja kepala divisi (walnut, lis emas, 3 monitor, lampu) di sudut timur laut dekat pintu, menghadap selatan ke 3 meja staf di sisi selatan; staf menghadap utara ke kepala. Rak buku penuh berlampu di sudut barat laut. Tiap meja bernama pemiliknya (`agent:<id>`), area depan pintu dibiarkan kosong |
+| PioCheck | minimalis: karpet terang, meja adjustable, kursi di sisi keyboard menghadap meja, egg pod, lampu tiang, rak buku |
+| Toilet (bekas lobi, kiri, tepat di atas ruang server) | 3 bilik toilet berpanel kaca buram di dinding utara + 3 wastafel bercermin di dinding selatan, pintu di sisi timur; logo ITPIO pindah ke dinding selatan ruang PioBot (lorong) |
 
 - Agent yang sedang bekerja duduk di mejanya sendiri. PioBot menganggur tetap di ruangannya.
 - Staf yang menganggur ikut jadwal harian (WIB, tiap hari). Tiap 15 menit tiap staf memilih ulang tempatnya
@@ -67,16 +67,23 @@ garis neon per ruangan, partisi kaca, papan nama tiap ruangan, dan papan besar "
   | 10.00–10.30, 18.00–19.00 | ruang istirahat |
   | 12.00–13.00, 15.00–15.30 | ruang istirahat / gym / toilet |
   | 22.00–06.00 | tidur di kursi meja masing-masing (±70%), sisanya ke toilet / gym / ruang istirahat |
+- Semua perabot bergaya sci-fi (digambar prosedural di `objects/itpio.tsx`, tipe aslinya tetap): kursi pod,
+  sofa LED, egg pod, rak buku penuh (buku, bola cahaya, tablet), lemari kaca berlampu, meja kaca, meja
+  hologram, lampu tiang, pot tanaman bercahaya, pintu kaca geser. Layar monitor dan TV menyala.
+- Tidak ada yang keluar gedung: area di luar dinding selatan ditutup di peta jalan, dan posisi/tujuan/rute
+  setiap agent selalu dijepit ke dalam gedung (`keepInsideItpioBuilding`). Selesai aktivitas, agent langsung
+  jalan kembali ke tempat jadwalnya. (Dulu kursi staf divisi hanya bisa dicapai lewat luar gedung karena
+  tertutup pot tanaman; pot itu dihapus.)
 - Meja tim digambar sebagai meja futuristik prosedural; titik duduk = kursi di sisi keyboard, dan agent yang
   duduk (bekerja, jam kerja, rapat) selalu menghadap meja. Sofa menghadap meja/TV, toilet & wastafel menempel
   dinding.
-- Tata letak tersimpan di browser dengan kunci `itpio-workspace-furniture-v3` (v3: ruang meeting, meja
-  menghadap kursi), jadi tata letak lama otomatis diganti.
+- Tata letak tersimpan di browser dengan kunci `itpio-workspace-furniture-v4` (v4: toilet di sebelah server,
+  perabot sci-fi), jadi tata letak lama otomatis diganti.
 - PioBot memakai tampilan maskot ITPIO: rambut bob cokelat, kemeja putih lengan digulung, dasi teal,
   logo ITPIO di dada kiri, celana navy.
 - Bendera, meja pingpong, QA lab, ruang seni, ATM, dan booth telepon/SMS dihapus.
 - Tes: `tests/unit/itpioWorkspace.test.ts` (setiap anggota tim punya 1 meja, rute ruang istirahat ↔ meja
-  bisa dilalui, meja ↔ toilet/gym bisa dilalui, jadwal per jam WIB) dan `tests/unit/accessGate.test.ts` (aturan login sekarang).
+  bisa dilalui, meja ↔ toilet/gym bisa dilalui, tidak ada rute keluar gedung, toilet di sebelah server, jadwal per jam WIB) dan `tests/unit/accessGate.test.ts` (aturan login sekarang).
 
 ## Tim di kantor (`team.patch` + `tim-pio.json`)
 
