@@ -112,12 +112,19 @@ Field `model` di `tim-pio.json` = nama rute di config Hermes (`platforms.api_ser
 
 | Agent | Rute | Model |
 |---|---|---|
-| PioBot | `pio-opus` | Claude Opus 5.5 lewat KIE, dilewatkan 9Router (`kieclaude/claude-opus-5-5`) |
+| PioBot | `pio-gpt` | GPT-6.2 Sol lewat login ChatGPT Owner (provider `openai-codex`, OAuth, tanpa API key) |
 | PioSales, PioLearn, PioStudio | `pio-deepseek` | DeepSeek V4.1 Flash (gratis) lewat 9Router |
 | 9 staf | `pio-gemini` | Gemini 3.5 Flash-Lite lewat 9Router |
 
-Kalau rute gagal, Hermes memakai `fallback_providers` miliknya (Gemini 3.8 Flash). Rute tidak boleh memakai
-`api_key` langsung (Hermes menolak dengan `permission_denied`).
+Rute `pio-opus` (Claude Opus 5.5 lewat KIE di 9Router) tetap ada sebagai cadangan manual; KIE macet bila dipakai
+dengan tools, jadi PioBot dipindah ke `pio-gpt` (3 Des 2026). Login ChatGPT disimpan sebagai credential OAuth
+`openai-codex` "chatgpt-owner" di volume Hermes; cek dengan `hermes auth status openai-codex`. Kalau login
+kedaluwarsa, Owner login ulang lewat `hermes auth add openai-codex` di container.
+
+Kalau rute gagal, Hermes memakai `fallback_providers` (blok `# >>> hermes-office fallback` di
+`/opt/data/config.yaml`, disetujui Owner 3 Des 2026): DeepSeek V4.1 Flash → MiMo V2.6 Flash → Gemini 3.8 Flash
+(kuota gratis 20/hari) → GPT-6 Luna (login ChatGPT). Rute tidak boleh memakai `api_key` langsung (Hermes
+menolak dengan `permission_denied`).
 
 KIE di 9Router: node **KIE Claude** jenis `anthropic-compatible`, base URL `https://api.kie.ai/anthropic/v1`,
 prefix `kieclaude`, kunci = isi `KIE_ANTHROPIC_AUTH` (`Bearer <kunci KIE>`). Dibuat di tabel `providerNodes` +
@@ -128,6 +135,27 @@ Skill `pio-media` (dipasang ke `/opt/data/skills/media/pio-media` di container H
 bila tugas meminta produksi: carousel `gpt-image-2-6/flare-text-to-image`, video `google/gemini-omni-flash-1-2`
 (9:16, 10 detik, 720p bawaan). Logo ITPIO asli (`pio-media/scripts/itpio-logo.png`, salinan `assets/logo.png`)
 ditempel otomatis; hasil di `/opt/data/media/pio-media/<tanggal>/`, draf untuk ACC PioCheck, tidak diposting.
+
+## Autopilot PioStudio + PioLearn
+
+Tanpa perintah siapa pun, cron Hermes `piobot_autopilot.py` (08.00 WIB) memicu workflow n8n
+`pbAutopilot00001`, yang membuka tiket lewat RPC `piobot_agent_autopilot` (`supabase/piobot_autopilot.sql`):
+
+| Hari | Divisi | Jenis tiket | Skill | Otak |
+|---|---|---|---|---|
+| Senin, Rabu, Jumat | PioStudio | `psdraft` | `piostudio-psdraft` | otak default Hermes |
+| Selasa, Kamis | PioLearn | `plmateri` | `piolearn-materi` | `pio-deepseek` |
+
+- Pilar/jalur bergilir tiap hari; agen mencatat topik di `/opt/data/autopilot/*-topik.md` agar tidak mengulang
+  topik 30 hari terakhir.
+- Maksimal 2 tiket otomatis per jenis yang belum selesai; selebihnya dilewati sampai Owner/PioCheck memutuskan.
+- Bila ragu, agen menulis bagian "Pertanyaan untuk Owner". Router menyimpannya di `result.questions`, ACC Gate
+  menampilkannya di kotak kuning, dan cron pengingat mengirim notifikasi HP dari PioBot ke Owner + PioCheck.
+  Jawaban dikirim lewat tombol Revisi.
+- Notifikasi HP diaktifkan sendiri di tiap perangkat: buka `/acc`, tekan **Aktifkan notifikasi HP**. Perangkat
+  PioCheck hanya menerima kabar tiket, bukan kalender Owner.
+- Uji manual: POST `http://n8n:5678/webhook/pio-autopilot` dengan body `{"kind":"plmateri"}` atau `{"kind":"psdraft"}`
+  dan header `x-piobot-webhook-secret` (dari dalam container Hermes).
 
 Pasang / ulang (mencadangkan config dan .env, restart container Hermes ±15 detik):
 
