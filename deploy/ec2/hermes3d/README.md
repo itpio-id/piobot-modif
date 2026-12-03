@@ -168,6 +168,23 @@ sudo bash /opt/hermes3d-kit/atur-otak.sh                      # kunci KIE yang s
 KIE_API_KEY=... sudo -E bash /opt/hermes3d-kit/atur-otak.sh   # ganti kunci KIE
 ```
 
+## Chat web dan chat keluhan (bukan lewat Hermes)
+
+- Chat web PioBot (`/api/chat`) dan chat keluhan pelanggan (`/bantuan`, `/api/help/chat`) memakai GPT lewat 9Router
+  (`PIOBOT_CHAT_URL=http://9router:20128/v1/messages`, model `cx/gpt-6.2-sol`, login ChatGPT di dashboard 9Router),
+  dengan Kie sebagai cadangan. Sengaja **tidak** lewat Hermes: agen Hermes punya akses terminal server.
+- `PIOBOT_CHAT_KEY` di `.env` kit = `NINEROUTER_API_KEY` di `/opt/data/.env` Hermes (disalin lewat pipa, tidak dicetak).
+- Chat keluhan hanya menjawab dari tabel `piobot_policies` (diisi Owner di ACC Gate → Data kebijakan). Di luar itu
+  tiket dialihkan ke Admin dan dikabarkan ke HP Owner/PioCheck lewat jadwal pengingat tiap menit.
+- Login gabungan itpio.id: `ITPIO_SUPABASE_URL` + `ITPIO_SUPABASE_PUBLISHABLE_KEY` (Supabase website itpio.id).
+
+## Model pembantu Hermes (hanya di server)
+
+Semua `auxiliary` di `/opt/data/config.yaml` sudah tidak memakai Nous (belum login, membuat "Smart approvals" gagal dan
+perintah terminal agen menggantung 300 detik menunggu manusia):
+`approval` = openai-codex `gpt-6-luna`, `vision` = 9router `gemini/gemini-3.5-flash-lite`, sisanya = 9router
+`oc/deepseek-v4.1-flash-free`. Cadangan config lama: `config.yaml.bak-auxiliary-*`.
+
 ## Perintah
 
 Pasang / pasang ulang (aman diulang, kunci lama tetap dipakai):

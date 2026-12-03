@@ -166,7 +166,7 @@ function escalationReply(complaint, workHours) {
 
 async function escalate(complaint, reason, policyRows) {
   const updated = await updateComplaint(complaint.id, { status: "menunggu_admin", escalation_reason: reason.slice(0, 200), escalated_at: new Date().toISOString() }) || complaint;
-  const hours = policyRows.find(row => /jam\s*(buka|kerja|operasional)/i.test(row.topic));
+  const hours = policyRows.find(row => /jam\s*(buka|kerja|operasional|layanan)/i.test(row.topic));
   const reply = escalationReply(updated, hours ? hours.content.split("\n")[0].slice(0, 160) : "");
   await addMessage(updated.id, "piobot", reply);
   return { complaint: updated, reply };
