@@ -118,6 +118,29 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     </div>
     <div id="list"></div>
   </section>
+
+  <section class="card" id="keluhan" hidden>
+    <h2>Keluhan pelanggan</h2>
+    <p class="meta">Chat di <a href="/bantuan" target="_blank" rel="noopener">/bantuan</a> dijawab PioBot langsung. Yang di luar jawaban standar (refund, garansi, pelanggan marah, minta bicara dengan orang, topik tanpa data kebijakan, atau PioBot gagal 2 kali) dialihkan ke sini dan dikabarkan ke HP. Selama dialihkan, PioBot diam.</p>
+    <div class="tabs" id="ktabs">
+      <button type="button" data-k="menunggu_admin" class="on">Butuh Admin</button>
+      <button type="button" data-k="bot">Dijawab PioBot</button>
+      <button type="button" data-k="selesai">Selesai</button>
+    </div>
+    <div id="klist"></div>
+  </section>
+
+  <section class="card" id="kebijakan" hidden>
+    <h2>Data kebijakan untuk PioBot</h2>
+    <p class="meta">PioBot hanya boleh menjawab pelanggan dari data di sini (jam buka, garansi per layanan, alur refund, harga jasa dasar, estimasi waktu service). Topik yang belum diisi otomatis dialihkan ke Admin. Hanya Owner yang bisa mengubah.</p>
+    <div id="plist"></div>
+    <form id="pform" class="grid">
+      <label>Topik<input name="topic" required maxlength="60" placeholder="Contoh: Jam buka"></label>
+      <label class="full">Isi<textarea name="content" required maxlength="4000" placeholder="Tulis persis seperti yang boleh disampaikan ke pelanggan."></textarea></label>
+      <div class="full actions"><button class="btn primary" type="submit">Simpan topik</button></div>
+    </form>
+    <div class="status" id="pstatus" role="status"></div>
+  </section>
 </div>
 <script>
 (() => {
@@ -286,6 +309,87 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
   $("#refresh").addEventListener("click", load);
   setInterval(() => { if (!document.hidden) load(); }, 30000);
   load();
+})();
+</script>
+<script>
+// Keluhan pelanggan (/api/help/complaints) dan data kebijakan (/api/help/policies).
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const when = v => v ? new Date(v).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "";
+  const WHO = { pelanggan: "Pelanggan", piobot: "PioBot", admin: "Admin" };
+  let kfilter = "menunggu_admin";
+  async function call(url, body) {
+    const res = await fetch(url, { method: body ? "POST" : "GET", credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || "Permintaan gagal."), { status: res.status });
+    return data;
+  }
+  async function loadComplaints() {
+    try {
+      const data = await call("/api/help/complaints?status=" + kfilter);
+      $("#keluhan").hidden = false;
+      for (const b of document.querySelectorAll("#ktabs button")) b.classList.toggle("on", b.dataset.k === kfilter);
+      const rows = data.complaints || [];
+      $("#klist").innerHTML = rows.length ? rows.map(c => `
+        <article class="ticket" data-id="${esc(c.id)}">
+          <div class="top"><strong>${esc(c.code)}</strong><span class="pill ${c.status === "menunggu_admin" ? "awaiting_acc" : c.status === "selesai" ? "done" : "processing"}">${esc(c.status === "menunggu_admin" ? "butuh Admin" : c.status === "selesai" ? "selesai" : "PioBot")}</span></div>
+          <div class="meta">${esc(c.name || (c.customer_username ? "@" + c.customer_username : "Pengunjung"))}${c.service ? " · " + esc(c.service) : ""} · ${c.whatsapp ? `<a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${esc(c.whatsapp)}</a>` : "WhatsApp belum diberikan"} · ${esc(when(c.updated_at))}</div>
+          ${c.escalation_reason ? `<div class="ask"><strong>Alasan dialihkan:</strong> ${esc(c.escalation_reason)}</div>` : ""}
+          <div class="result">${(c.messages || []).map(m => `<strong>${esc(WHO[m.role] || m.role)}:</strong> ${esc(m.content)}`).join("\n")}</div>
+          ${c.status !== "selesai" ? `<div class="actions">
+            <textarea placeholder="Balasan Admin (tampil di chat pelanggan)" maxlength="2000"></textarea>
+            <button class="btn primary" data-k="balas" type="button">Kirim balasan</button>
+            <button class="btn" data-k="selesai" type="button">Tandai selesai</button>
+            ${c.status === "menunggu_admin" ? '<button class="btn" data-k="kembalikan" type="button">Kembalikan ke PioBot</button>' : ""}
+          </div>` : ""}
+          <div class="status" role="status"></div>
+        </article>`).join("") : '<div class="empty">Tidak ada keluhan di sini.</div>';
+    } catch (e) { if (e.status !== 401 && e.status !== 403) { $("#keluhan").hidden = false; $("#klist").innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
+  }
+  async function loadPolicies() {
+    try {
+      const data = await call("/api/help/policies");
+      $("#kebijakan").hidden = false;
+      const rows = data.policies || [];
+      $("#plist").innerHTML = rows.length ? rows.map(p => `
+        <article class="ticket" data-topic="${esc(p.topic)}">
+          <div class="top"><strong>${esc(p.topic)}</strong><span class="meta">berlaku sejak ${esc(p.valid_from)}</span></div>
+          <div class="result">${esc(p.content)}</div>
+          <div class="actions"><button class="btn" data-p="edit" type="button">Ubah</button><button class="btn danger" data-p="hapus" type="button">Hapus</button></div>
+        </article>`).join("") : '<div class="ask"><strong>Belum ada data kebijakan.</strong> Sampai diisi, semua pertanyaan soal harga, garansi, refund, atau jadwal akan dialihkan ke Admin.</div>';
+      $("#plist").dataset.rows = JSON.stringify(rows);
+    } catch (e) { /* bukan Owner/PioCheck */ }
+  }
+  $("#ktabs").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; kfilter = b.dataset.k; loadComplaints(); });
+  $("#klist").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-k]"); if (!b) return;
+    const card = b.closest(".ticket"), st = card.querySelector(".status");
+    const message = card.querySelector("textarea").value.trim();
+    if (b.dataset.k === "balas" && !message) { st.textContent = "Tulis balasannya dulu."; return; }
+    card.querySelectorAll("button").forEach(x => x.disabled = true);
+    try { await call("/api/help/complaints", { id: card.dataset.id, action: b.dataset.k, message }); st.textContent = "Tersimpan."; setTimeout(loadComplaints, 500); }
+    catch (err) { st.textContent = err.message; card.querySelectorAll("button").forEach(x => x.disabled = false); }
+  });
+  $("#plist").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-p]"); if (!b) return;
+    const topic = b.closest(".ticket").dataset.topic;
+    if (b.dataset.p === "edit") {
+      const row = JSON.parse($("#plist").dataset.rows || "[]").find(r => r.topic === topic);
+      $("#pform").topic.value = topic; $("#pform").content.value = row ? row.content : ""; $("#pform").content.focus(); return;
+    }
+    if (!confirm("Hapus topik \"" + topic + "\"? PioBot tidak akan menjawab topik ini lagi.")) return;
+    try { await call("/api/help/policies", { topic, remove: true }); loadPolicies(); } catch (err) { $("#pstatus").textContent = err.message; }
+  });
+  $("#pform").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    try { await call("/api/help/policies", f); $("#pstatus").textContent = "Topik tersimpan. PioBot langsung memakainya."; e.target.reset(); loadPolicies(); }
+    catch (err) { $("#pstatus").textContent = err.message; }
+  });
+  loadComplaints(); loadPolicies();
+  setInterval(() => { if (!document.hidden) loadComplaints(); }, 30000);
+  if (location.hash === "#keluhan") setTimeout(() => $("#keluhan").scrollIntoView({ behavior: "smooth" }), 600);
 })();
 </script>
 </body>

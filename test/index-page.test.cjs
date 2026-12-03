@@ -13,8 +13,15 @@ test("every element the page script looks up by id exists in the markup", () => 
   assert.deepEqual([...used].filter(id => !ids.has(id)), []);
 });
 
-test("/bantuan serves the app with the customer sign-up form", () => {
-  const rewrites = vercel.rewrites.filter(rule => rule.source.startsWith("/bantuan"));
+test("/bantuan is the help chat without sign-up, /masuk serves the app with the customer sign-up form", () => {
+  const help = vercel.rewrites.filter(rule => rule.source.startsWith("/bantuan"));
+  assert.deepEqual(help.map(rule => rule.destination), ["/bantuan.html", "/bantuan.html"]);
+  const page = fs.readFileSync(path.join(__dirname, "..", "bantuan.html"), "utf8");
+  assert.match(page, /\/api\/help\/chat/);
+  assert.match(page, /\/api\/auth\/itpio/);
+  assert.match(page, /history\.replaceState/, "token itpio.id dihapus dari alamat");
+  assert.match(page, /src="\/assets\/logo\.png"/);
+  const rewrites = vercel.rewrites.filter(rule => rule.source.startsWith("/masuk"));
   assert.deepEqual(rewrites.map(rule => rule.destination), ["/index.html", "/index.html"]);
   assert.match(html, /id="customerRegisterForm"/);
   assert.match(html, /action:"register"/);

@@ -535,3 +535,5 @@ module.exports.roleGuidance = persona.roleGuidance;
 module.exports.readModelStream = readModelStream;
 module.exports.parseToolReply = parseToolReply;
 module.exports._toolContract = toolContract;
+module.exports.chatProviders = chatProviders;
+module.exports.getProviderMessage = getProviderMessage;

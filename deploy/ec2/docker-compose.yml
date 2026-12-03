@@ -89,6 +89,9 @@ services:
       PIOBOT_CHAT_LABEL: GPT
       # Cadangan bila 9Router gagal sebelum menjawab.
       KIE_API_KEY: ${KIE_API_KEY:-}
+      # Login gabungan itpio.id: server login (Supabase) itpio.id dan kunci publiknya, untuk memeriksa sesi member.
+      ITPIO_SUPABASE_URL: ${ITPIO_SUPABASE_URL:-}
+      ITPIO_SUPABASE_PUBLISHABLE_KEY: ${ITPIO_SUPABASE_PUBLISHABLE_KEY:-}
       APIFY_TOKEN: ${APIFY_TOKEN:-}
       APIFY_API_TOKEN: ${APIFY_API_TOKEN:-}
       BRIGHTDATA_API_TOKEN: ${BRIGHTDATA_API_TOKEN:-}

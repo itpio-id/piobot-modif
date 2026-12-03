@@ -456,6 +456,15 @@ function closeAuthFlow() {
   else chatInput.focus();
   authFlowTrigger = null;
 }
+// Login gabungan itpio.id: #sso=<token> diserahkan ke server lalu dihapus dari alamat (tidak pernah ke log server).
+if (/^#sso=/.test(location.hash)) {
+  const ssoToken = new URLSearchParams(location.hash.slice(1)).get("sso") || "";
+  history.replaceState(null, "", location.pathname);
+  fetch("/api/auth/itpio", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: ssoToken }) })
+    .then(response => response.json().then(data => ({ ok: response.ok, data })))
+    .then(({ ok, data }) => { if (ok && data.next) location.replace(data.next); })
+    .catch(() => {});
+}
 // Tautan lama widget itpio.id (/#mode=guest&name=..) diarahkan ke /bantuan.
 if (/^#mode=(guest|piocheck)\b/.test(location.hash)) {
   const legacy = new URLSearchParams(location.hash.slice(1));
@@ -464,8 +473,9 @@ if (/^#mode=(guest|piocheck)\b/.test(location.hash)) {
   location.replace("/bantuan#" + legacy);
 }
 // Mode /bantuan: pintu masuk pelanggan dari itpio.id (login gabungan + daftar).
-const helpMode = location.pathname.replace(/\/+$/, "") === "/bantuan";
-const homeRoute = helpMode ? "/bantuan" : "/";
+// /masuk: login + daftar pelanggan (chat keluhannya sendiri ada di /bantuan, halaman bantuan.html).
+const helpMode = ["/bantuan", "/masuk"].includes(location.pathname.replace(/\/+$/, ""));
+const homeRoute = helpMode ? "/masuk" : "/";
 if (helpMode) {
   document.body.classList.add("help-mode");
   document.title = "Bantuan ITPIO · PioBot";
@@ -683,7 +693,7 @@ document.querySelectorAll(".nav button").forEach(function(button){button.addEven
 window.addEventListener("popstate",function(){activateView(location.pathname.replace(/\/+$/ ,"")==="/blueprint"?"blueprint":"chat")});
 if(location.pathname.replace(/\/+$/ ,"")==="/blueprint")activateView("blueprint");
 qs('[data-view="piosales"]').addEventListener("click",syncPioSalesTheme);
-function applyAuthState(session){accessRole=session.role||"public";qs("#signedIdentity").textContent=accessRole==="owner"?"Owner · Bos Pio":accessRole==="staff"?"PioChecker · "+session.username:accessRole==="customer"?"Pelanggan · "+(session.displayName||session.username):accessRole==="demo"?"Demo · @demo":"";qs("#floatingLogin").hidden=true;forcePasswordChange=Boolean(session.mustChangePassword);const allowed=accessRole==="owner"?["research","piosales"]:accessRole==="demo"?[]:["research"];document.querySelectorAll(".nav button").forEach(function(button){button.hidden=!allowed.includes(button.dataset.view)});qs("#authLabel").textContent=accessRole==="owner"?"Pemilik masuk":accessRole==="staff"?"Admin masuk":accessRole==="customer"?"Pelanggan masuk":accessRole==="demo"?"Demo aktif":"Akses workspace";qs("#authDescription").textContent=forcePasswordChange?"Buat sandi pribadi untuk melanjutkan.":accessRole==="owner"?"Login pemilik aktif.":accessRole==="staff"?"Admin aktif · akses PioGrowth dan PioStudio.":accessRole==="customer"?"Akun pelanggan aktif.":accessRole==="demo"?"Data demo tidak disimpan.":"Pilih akses yang sesuai.";qs("#ownerLogin").hidden=accessRole!=="public";qs("#staffLoginToggle").hidden=accessRole!=="public";qs("#usageGuideToggle").hidden=accessRole==="customer"||(helpMode&&accessRole==="public");qs("#suggestions").hidden=accessRole==="customer";if(accessRole==="customer"&&pendingComplaint&&!chatInput.value.trim()){chatInput.value=pendingComplaint;pendingComplaint=""}qs("#adminPasswordButton").hidden=!["staff","customer"].includes(accessRole)||forcePasswordChange;qs("#ownerAccessButton").hidden=accessRole!=="owner";qs("#logoutButton").hidden=accessRole==="public";qs("#pushToggle").hidden=accessRole!=="owner";if(["staff","customer"].includes(accessRole)&&forcePasswordChange){document.querySelectorAll(".nav button").forEach(function(button){button.hidden=true});openAuthPage("adminSetupPage")}else if(accessRole!=="public"||authFlow.hidden)closeAuthFlow();const active=document.querySelector(".nav button.active");if(location.pathname.replace(/\/+$/ ,"")!=="/blueprint"&&active&&active.hidden)activateView("chat")}
+function applyAuthState(session){accessRole=session.role||"public";if(accessRole==="customer"&&!session.mustChangePassword){location.replace("/bantuan");return}qs("#signedIdentity").textContent=accessRole==="owner"?"Owner · Bos Pio":accessRole==="staff"?"PioChecker · "+session.username:accessRole==="customer"?"Pelanggan · "+(session.displayName||session.username):accessRole==="demo"?"Demo · @demo":"";qs("#floatingLogin").hidden=true;forcePasswordChange=Boolean(session.mustChangePassword);const allowed=accessRole==="owner"?["research","piosales"]:accessRole==="demo"?[]:["research"];document.querySelectorAll(".nav button").forEach(function(button){button.hidden=!allowed.includes(button.dataset.view)});qs("#authLabel").textContent=accessRole==="owner"?"Pemilik masuk":accessRole==="staff"?"Admin masuk":accessRole==="customer"?"Pelanggan masuk":accessRole==="demo"?"Demo aktif":"Akses workspace";qs("#authDescription").textContent=forcePasswordChange?"Buat sandi pribadi untuk melanjutkan.":accessRole==="owner"?"Login pemilik aktif.":accessRole==="staff"?"Admin aktif · akses PioGrowth dan PioStudio.":accessRole==="customer"?"Akun pelanggan aktif.":accessRole==="demo"?"Data demo tidak disimpan.":"Pilih akses yang sesuai.";qs("#ownerLogin").hidden=accessRole!=="public";qs("#staffLoginToggle").hidden=accessRole!=="public";qs("#usageGuideToggle").hidden=accessRole==="customer"||(helpMode&&accessRole==="public");qs("#suggestions").hidden=accessRole==="customer";if(accessRole==="customer"&&pendingComplaint&&!chatInput.value.trim()){chatInput.value=pendingComplaint;pendingComplaint=""}qs("#adminPasswordButton").hidden=!["staff","customer"].includes(accessRole)||forcePasswordChange;qs("#ownerAccessButton").hidden=accessRole!=="owner";qs("#logoutButton").hidden=accessRole==="public";qs("#pushToggle").hidden=accessRole!=="owner";if(["staff","customer"].includes(accessRole)&&forcePasswordChange){document.querySelectorAll(".nav button").forEach(function(button){button.hidden=true});openAuthPage("adminSetupPage")}else if(accessRole!=="public"||authFlow.hidden)closeAuthFlow();const active=document.querySelector(".nav button.active");if(location.pathname.replace(/\/+$/ ,"")!=="/blueprint"&&active&&active.hidden)activateView("chat")}
 function remindGuestToLogin(session) {
   if (location.pathname !== "/" || session.role !== "public" || session.authenticated || !authFlow.hidden) return;
   try {

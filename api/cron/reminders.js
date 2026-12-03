@@ -103,6 +103,21 @@ async function notifyTickets(subscriptionRows, now) {
   return sent;
 }
 
+// Keluhan pelanggan yang dialihkan PioBot ke Admin: kabar ke Owner + PioCheck, sekali per alihan.
+async function notifyComplaints(subscriptionRows, now) {
+  const since = new Date(now.getTime() - 6 * 60 * 60_000).toISOString();
+  const rows = await supabaseRequest("piobot_complaints?select=id,code,name,service,escalation_reason,escalated_at&status=eq.menunggu_admin&escalated_at=gte." + encodeURIComponent(since) + "&order=escalated_at.asc&limit=20") || [];
+  let sent = 0;
+  for (const row of rows) {
+    const who = row.name ? row.name + (row.service ? " · " + row.service : "") : (row.service || "Pengunjung");
+    const payload = { title: `PioBot · keluhan ${row.code} butuh Admin`, body: `${who}
+Alasan: ${row.escalation_reason || "dialihkan"}
+Buka Keluhan di ACC Gate untuk membalas.`, url: "/acc#keluhan", tag: "piobot-keluhan-" + row.id };
+    if (await sendToOwner(subscriptionRows, `complaint:${row.id}:${row.escalated_at}`, "complaint", row.id, payload)) sent += 1;
+  }
+  return sent;
+}
+
 // Lapor ke healthchecks.io (opsional) supaya Owner diberi tahu bila jadwal berhenti atau gagal.
 async function pingHealth(failed) {
   const url = String(process.env.HEALTHCHECK_REMINDERS_URL || "").trim().replace(/\/+$/, "");
@@ -132,6 +147,11 @@ module.exports = async function handler(req, res) {
       ticketsSent = await notifyTickets(allRows, now);
     } catch (error) {
       console.error("Ticket notices failed", error && error.status || error && error.name || "unknown");
+    }
+    try {
+      ticketsSent += await notifyComplaints(allRows, now);
+    } catch (error) {
+      console.error("Complaint notices failed", error && error.status || error && error.name || "unknown");
     }
     // Kalender Owner hanya ke perangkat Owner, tidak ke PioCheck.
     const rows = allRows.filter(row => (row.role || "owner") === "owner");
