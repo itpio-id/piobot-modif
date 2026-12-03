@@ -14,6 +14,7 @@ import json
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 sys.path.insert(0, "/opt/data/scripts")
@@ -23,6 +24,8 @@ ACTOR = "https://api.apify.com/v2/acts/apify~rag-web-browser/run-sync-get-datase
 LOG = "/opt/data/autopilot/riset-log.md"
 DAILY_LIMIT = 8
 EXCERPT = 2500
+# Halaman media sosial hanya berisi dinding login saat di-scrape; dilewati supaya kuota tidak terbuang.
+SKIP_HOSTS = ("instagram.com", "facebook.com", "tiktok.com", "x.com", "twitter.com", "threads.net", "linkedin.com")
 
 
 def today_count(day):
@@ -55,7 +58,7 @@ def main():
         return
     body = json.dumps({
         "query": query + " (bahasa Indonesia)",
-        "maxResults": n,
+        "maxResults": min(n + 2, 7),
         "outputFormats": ["markdown"],
         "requestTimeoutSecs": 40,
     }).encode()
@@ -69,7 +72,10 @@ def main():
         sys.exit(f"Apify gagal: HTTP {err.code} {err.read().decode('utf-8', 'replace')[:200]}")
     except Exception as err:  # jaringan / timeout
         sys.exit(f"Apify gagal: {type(err).__name__}: {err}")
-    items = [i for i in items if isinstance(i, dict)]
+    def host(item):
+        url = (item.get("metadata") or {}).get("url") or (item.get("searchResult") or {}).get("url") or ""
+        return urllib.parse.urlparse(url).netloc.lower()
+    items = [i for i in items if isinstance(i, dict) and not any(host(i) == h or host(i).endswith("." + h) for h in SKIP_HOSTS)][:n]
     log(day, query, len(items))
     if not items:
         print("Tidak ada hasil. Coba kata kunci lain yang lebih umum.")
