@@ -88,3 +88,12 @@ test("without 9Router settings the chat keeps using Kie", () => withEnv({ KIE_AP
   assert.match(urls[0].url, /api\.kie\.ai/);
   assert.equal(urls[0].body.thinkingFlag, false);
 }));
+
+test("a rejected 9Router key also falls back to Kie instead of showing an error", () => withEnv({
+  PIOBOT_CHAT_URL: "http://9router:20128/v1/messages", PIOBOT_CHAT_KEY: "kunci-salah", KIE_API_KEY: "kunci-kie"
+}, async () => {
+  global.fetch = async url => (url.includes("9router") ? new Response("{}", { status: 401 }) : sseResponse("Tetap terjawab."));
+  const { req, res } = fakeReqRes(ask);
+  await handler(req, res);
+  assert.equal(res.payload.reply, "Tetap terjawab.");
+}));

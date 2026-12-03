@@ -453,7 +453,8 @@ async function handler(req, res) {
         const failureCode = providerError ? providerCode : upstream.status;
         console.error("Chat provider request failed", { provider: provider.label, httpStatus: upstream.status, providerCode: failureCode });
         const backup = providers[providers.indexOf(provider) + 1];
-        if (backup && !streamedText && failureCode >= 429) { provider = backup; turn -= 1; continue; }
+        // Apa pun kegagalannya (kunci ditolak, model hilang, server sibuk), selama belum ada teks terkirim, coba cadangan.
+        if (backup && !streamedText) { provider = backup; turn -= 1; continue; }
         return fail(...kieFailure(failureCode, Boolean(attachment), provider.label));
       }
       const normalized = getProviderMessage(data);
