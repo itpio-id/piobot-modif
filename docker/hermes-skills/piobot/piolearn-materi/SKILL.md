@@ -1,7 +1,7 @@
 ---
 name: piolearn-materi
 description: "PioLearn: susun 1 modul materi kelas ITPIO (tujuan, materi, praktik, latihan, kunci) siap ACC."
-version: 1.0.0
+version: 1.1.0
 author: ITPIO PioAssist
 metadata:
   hermes:
@@ -23,8 +23,17 @@ Tiket bertanda **Mode: AUTOPILOT** dibuat jadwal (Selasa dan Kamis 08.00 WIB) ta
 3. **Materi** – 3–5 bagian. Tiap bagian: penjelasan singkat dengan bahasa awam, satu contoh nyata dari kerja atau usaha sehari-hari, dan langkah praktik bernomor.
 4. **Latihan** – 3–5 soal atau tugas praktik bertahap, plus **kunci / kriteria benar** untuk pengajar.
 5. **Alat & persiapan** – aplikasi, akun, atau file yang dibutuhkan. Utamakan alat gratis; sebut bila butuh akun berbayar.
-6. **Sumber** – tautan dokumentasi resmi atau sumber tepercaya untuk klaim penting. Jangan mengarang sumber.
+6. **Sumber riset (Apify)** – URL hasil riset Apify (ditambah dokumentasi resmi bila perlu) untuk klaim penting. Jangan mengarang sumber.
 7. **Pertanyaan untuk Owner** – hanya bila ada yang membuatmu ragu atau janggal (harga kelas, jadwal, kuota peserta, tatap muka atau online, materi berlisensi, klaim tanpa sumber). Tulis sebagai daftar `- ...`, maksimal 3, tiap pertanyaan bisa dijawab singkat. Kalau tidak ada, tulis `- Tidak ada.` PioBot meneruskan pertanyaan ini ke HP Owner/PioCheck; jawabannya datang sebagai catatan revisi.
+
+## Riset wajib lewat Apify (sebelum menulis)
+
+1. Jalankan lewat tool terminal: `python3 /opt/data/scripts/apify_riset.py "<kata kunci>"` (boleh tambah `--n 4`).
+   Pakai 1 sampai 2 pencarian per tiket dengan kata kunci bahasa Indonesia yang spesifik ke topik.
+2. Tulis materi berdasarkan fakta dari hasil riset itu; jangan menyalin paragraf utuh.
+3. Cantumkan URL yang dipakai di bagian **Sumber riset (Apify)** di akhir jawaban, sebelum Pertanyaan untuk Owner.
+4. Kalau skrip gagal atau kena batas harian, tetap tulis draf, tandai bagian yang belum terverifikasi, dan sebut
+   kendalanya di Pertanyaan untuk Owner.
 
 ## Mode AUTOPILOT
 

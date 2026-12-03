@@ -1,7 +1,7 @@
 ---
 name: piostudio-psdraft
 description: "PioStudio PSDraft: ubah brief tiket ITPIO menjadi ide & brief konten pendek siap ACC."
-version: 1.1.0
+version: 1.2.0
 author: ITPIO PioAssist
 metadata:
   hermes:
@@ -24,6 +24,15 @@ Tiket bertanda **Mode: AUTOPILOT** dibuat jadwal (Senin, Rabu, Jumat 08.00 WIB) 
 4. **Caption & hashtag** – 1 caption per kanal, 3–6 hashtag lokal relevan.
 5. **Yang perlu dicek Owner** – data/aset yang belum ada atau asumsi yang dibuat.
 6. **Pertanyaan untuk Owner** – hanya bila ada yang membuatmu ragu atau janggal (data harga/stok/promo yang tidak kamu ketahui, klaim yang perlu bukti, topik sensitif, brief yang bertentangan dengan aturan). Tulis sebagai daftar `- ...`, maksimal 3, tiap pertanyaan bisa dijawab singkat. Kalau tidak ada, tulis `- Tidak ada.` PioBot meneruskan pertanyaan ini ke HP Owner/PioCheck; jawabannya datang sebagai catatan revisi.
+
+## Riset wajib lewat Apify (sebelum menulis)
+
+1. Jalankan lewat tool terminal: `python3 /opt/data/scripts/apify_riset.py "<kata kunci>"` (boleh tambah `--n 4`).
+   Pakai 1 sampai 2 pencarian per tiket dengan kata kunci bahasa Indonesia yang spesifik ke topik.
+2. Tulis materi berdasarkan fakta dari hasil riset itu; jangan menyalin paragraf utuh.
+3. Cantumkan URL yang dipakai di bagian **Sumber riset (Apify)** di akhir jawaban, sebelum Pertanyaan untuk Owner.
+4. Kalau skrip gagal atau kena batas harian, tetap tulis draf, tandai bagian yang belum terverifikasi, dan sebut
+   kendalanya di Pertanyaan untuk Owner.
 
 ## Mode AUTOPILOT
 

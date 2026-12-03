@@ -1,7 +1,7 @@
 ---
 name: piostudio-pspost
 description: "PioStudio PSPost: rencana posting bulan depan (cron tgl 28) dengan cek algoritma, siap ACC Owner."
-version: 1.0.0
+version: 1.1.0
 author: ITPIO PioAssist
 metadata:
   hermes:
@@ -18,7 +18,7 @@ Dipanggil n8n setiap tanggal 28 (cron) atau untuk tiket `pspost`: susun jadwal p
 ## Format jawaban (Markdown)
 
 1. **Fokus bulan ini** – 2–3 tema utama dan alasannya (musim, momen lokal, hari besar).
-2. **Cek algoritma** – praktik terbaru yang kamu ketahui untuk TikTok & YouTube Shorts (jam tayang, durasi, hook, frekuensi). Tandai mana yang asumsi.
+2. **Cek algoritma** – riset dulu lewat terminal: `python3 /opt/data/scripts/apify_riset.py "algoritma TikTok terbaru <bulan tahun>"` dan satu lagi untuk YouTube Shorts. Ringkas praktik terbaru (jam tayang, durasi, hook, frekuensi) dengan URL sumbernya; tandai mana yang asumsi.
 3. **Tabel jadwal** – kolom: Minggu ke-, Tanggal, Hari, Jam (WIB), Kanal, Judul/hook, Jenis (edukasi/promo/testimoni/behind the scene). Maksimal 3 konten per minggu.
 4. **Kebutuhan produksi** – daftar aset & tiket PSDraft/PSMedia yang perlu dibuat.
 5. **Yang perlu dicek Owner** – tanggal/promo yang harus dikonfirmasi.
