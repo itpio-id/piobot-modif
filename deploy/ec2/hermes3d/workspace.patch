@@ -432,7 +432,7 @@ index ac30c03..dd2e04d 100644
      // Storage might be unavailable in some environments.
    }
 diff --git a/src/features/retro-office/RetroOffice3D.tsx b/src/features/retro-office/RetroOffice3D.tsx
-index e753b85..ec76200 100644
+index e753b85..607c006 100644
 --- a/src/features/retro-office/RetroOffice3D.tsx
 +++ b/src/features/retro-office/RetroOffice3D.tsx
 @@ -78,15 +78,6 @@ import {
@@ -459,7 +459,7 @@ index e753b85..ec76200 100644
    SERVER_ROOM_TARGET,
  } from "@/features/retro-office/core/navigation";
  import {
-@@ -178,6 +168,20 @@ import type {
+@@ -178,6 +168,23 @@ import type {
  import type { NavGrid } from "@/features/retro-office/core/navigation";
  import type { OfficeLayoutSnapshot } from "@/lib/office/layoutSnapshot";
  import { AgentModel as AgentObjectModel } from "@/features/retro-office/objects/agents";
@@ -471,8 +471,11 @@ index e753b85..ec76200 100644
 +  ITPIO_FURNITURE_TYPES,
 +  ITPIO_SOCIAL_TYPES,
 +  ITPIO_WORKSPACE_NAME,
++  deskSeatOf,
 +  idlePlanFor,
++  idleSeatFor,
 +  isAtIdlePlace,
++  isItpioDesk,
 +  PIOBOT_AGENT_ID,
 +  pickIdlePoint,
 +  resolveIdleZone,
@@ -480,7 +483,19 @@ index e753b85..ec76200 100644
  import { JukeboxModel as InteractiveJukeboxModel } from "@/features/retro-office/objects/Jukebox";
  import {
    FurnitureModel as GenericFurnitureModel,
-@@ -942,7 +946,8 @@ function useAgentTick(
+@@ -493,7 +500,10 @@ const ReadOnlyFurnitureClone = memo(function ReadOnlyFurnitureClone({
+   return (
+     <Suspense fallback={null}>
+       <PrimitiveInstancedWallSegmentsModel items={wallItems} />
+-      <InstancedFurnitureItemsModel itemType="desk_cubicle" items={deskItems} />
++      <InstancedFurnitureItemsModel
++        itemType="desk_cubicle"
++        items={deskItems.filter((item) => !isItpioDesk(item))}
++      />
+       <InstancedFurnitureItemsModel itemType="chair" items={chairItems} />
+       {furniture.map((item) =>
+         item.type === "wall" ||
+@@ -942,7 +952,8 @@ function useAgentTick(
          Math.floor(Math.random() * REMOTE_ROAM_POINTS.length)
        ];
      }
@@ -490,7 +505,7 @@ index e753b85..ec76200 100644
    }, []);
    const pickSpawnPoint = useCallback((agentId: string) => {
      if (isRemoteOfficeAgentId(agentId)) {
-@@ -950,10 +955,7 @@ function useAgentTick(
+@@ -950,10 +961,7 @@ function useAgentTick(
          Math.floor(Math.random() * REMOTE_ROAM_POINTS.length)
        ];
      }
@@ -502,7 +517,7 @@ index e753b85..ec76200 100644
    }, []);
  
    const standupActive =
-@@ -1950,6 +1952,7 @@ function useAgentTick(
+@@ -1950,6 +1958,7 @@ function useAgentTick(
          "beanbag",
          "coffee_machine",
          "water_cooler",
@@ -510,7 +525,15 @@ index e753b85..ec76200 100644
        ].includes(item.type),
      );
      const awayFurniture = socialFurniture.filter((item) =>
-@@ -2367,9 +2370,69 @@ function useAgentTick(
+@@ -2362,14 +2371,81 @@ function useAgentTick(
+               nf = agent.facing;
+             } else if (agent.interactionTarget === "meeting_room") {
+               nf = agent.facing;
++            } else if (agent.interactionTarget === "desk") {
++              // ITPIOworkspace: sit facing the desk, not the way the agent walked in.
++              nf = deskSeatOf(agent.id)?.facing ?? nf;
+             }
+           } else if (agent.status === "error") {
              ns = "standing";
            } else {
              // New Idea 9: away state — if idle for > AWAY_THRESHOLD_MS, send to nearest couch.
@@ -540,14 +563,18 @@ index e753b85..ec76200 100644
 +                };
 +              }
 +            }
-+            // Desk hours: sit at the own desk; at night sleep there ("away").
-+            if (idlePlan?.activity === "desk" && atIdlePlace) {
++            // Desk hours and the daily meeting: sit on the seat facing the desk or
++            // table; at night sleep at the desk ("away").
++            const idleSeat = isRemoteOfficeAgentId(agent.id)
++              ? null
++              : idleSeatFor(agent.id, idleNow);
++            if (idleSeat && atIdlePlace) {
 +              return {
 +                ...agent,
-+                x: nx,
-+                y: ny,
-+                facing: 0,
-+                state: idlePlan.sleeping ? ("away" as const) : ("sitting" as const),
++                x: idleSeat.x,
++                y: idleSeat.y,
++                facing: idleSeat.facing,
++                state: idlePlan?.sleeping ? ("away" as const) : ("sitting" as const),
 +                path: [],
 +                frame: agent.frame + 1,
 +              };
@@ -580,7 +607,7 @@ index e753b85..ec76200 100644
                if (awayFurniture.length > 0) {
                  const f =
                    awayFurniture[
-@@ -2407,7 +2470,9 @@ function useAgentTick(
+@@ -2407,7 +2483,9 @@ function useAgentTick(
                let target: { x: number; y: number } | null = null;
                const socialCandidates = isRemoteOfficeAgentId(agent.id)
                  ? []
@@ -591,7 +618,7 @@ index e753b85..ec76200 100644
                if (socialCandidates.length > 0 && Math.random() < 0.15) {
                  const f =
                    socialCandidates[
-@@ -2525,25 +2590,10 @@ const buildInitialFurnitureLayout = (
+@@ -2525,25 +2603,10 @@ const buildInitialFurnitureLayout = (
    storageNamespace: string,
    layoutPreset: OfficeLayoutPreset,
  ): FurnitureItem[] =>
@@ -621,7 +648,7 @@ index e753b85..ec76200 100644
  
  export function RetroOffice3D({
    agents,
-@@ -2570,7 +2620,7 @@ export function RetroOffice3D({
+@@ -2570,7 +2633,7 @@ export function RetroOffice3D({
    githubSkill = null,
    taskManagerEnabled = false,
    soundhermesEnabled = false,
@@ -630,7 +657,15 @@ index e753b85..ec76200 100644
    officeTitleLoaded = false,
    remoteOfficeEnabled = false,
    remoteOfficeSourceKind = "presence_endpoint",
-@@ -3300,6 +3350,12 @@ export function RetroOffice3D({
+@@ -3297,9 +3360,20 @@ export function RetroOffice3D({
+     () => furniture.filter((item) => item.type === "desk_cubicle"),
+     [furniture],
+   );
++  // ITPIO team desks are drawn by ItpioFurnitureModel, not the instanced GLB desk.
++  const stockDeskItems = useMemo(
++    () => deskItems.filter((item) => !isItpioDesk(item)),
++    [deskItems],
++  );
    const deskLocations = useMemo(() => getDeskLocations(furniture), [furniture]);
    const assignedDeskIndexByAgentId = useMemo(() => {
      const next: Record<string, number> = {};
@@ -643,7 +678,7 @@ index e753b85..ec76200 100644
      deskItems.forEach((item, index) => {
        const agentId = deskAssignmentByDeskUid[item._uid];
        if (!agentId) return;
-@@ -5868,6 +5924,9 @@ export function RetroOffice3D({
+@@ -5868,6 +5942,9 @@ export function RetroOffice3D({
              {/* Wall pictures — procedural, no async loading. */}
              <SceneWallPictures showRemoteOffice={remoteOfficeEnabled} />
  
@@ -653,7 +688,35 @@ index e753b85..ec76200 100644
              {/* Furniture models — each loads its GLB asynchronously. */}
              <Suspense fallback={null}>
                {!editMode ? (
-@@ -6273,6 +6332,18 @@ export function RetroOffice3D({
+@@ -5876,7 +5953,7 @@ export function RetroOffice3D({
+               {!editMode ? (
+                 <InstancedFurnitureItemsModel
+                   itemType="desk_cubicle"
+-                  items={deskItems}
++                  items={stockDeskItems}
+                   onItemClick={handleDeskClick}
+                 />
+               ) : null}
+@@ -5900,6 +5977,18 @@ export function RetroOffice3D({
+                       onPointerOut={handleFurniturePointerOut}
+                     />
+                   ) : null
++                ) : isItpioDesk(item) ? (
++                  <ItpioFurnitureModel
++                    key={item._uid}
++                    item={item}
++                    isSelected={item._uid === selectedUid}
++                    isHovered={item._uid === hoverUid}
++                    editMode={editMode}
++                    onPointerDown={handleFurniturePointerDown}
++                    onPointerOver={handleFurniturePointerOver}
++                    onPointerOut={handleFurniturePointerOut}
++                    onClick={handleDeskClick}
++                  />
+                 ) : item.type === "desk_cubicle" ? (
+                   editMode ? (
+                     <GenericFurnitureModel
+@@ -6273,6 +6362,18 @@ export function RetroOffice3D({
                      onPointerOver={handleFurniturePointerOver}
                      onPointerOut={handleFurniturePointerOut}
                    />
@@ -673,15 +736,15 @@ index e753b85..ec76200 100644
                    <GenericFurnitureModel
                      key={item._uid}
 diff --git a/src/features/retro-office/core/constants.ts b/src/features/retro-office/core/constants.ts
-index dfb01bf..4877b7a 100644
+index dfb01bf..2259346 100644
 --- a/src/features/retro-office/core/constants.ts
 +++ b/src/features/retro-office/core/constants.ts
 @@ -1,6 +1,7 @@
  export const DESK_STICKY_MS = 10_000;
  export const SNAP_GRID = 10;
 -export const STORAGE_KEY = "hermes-office-furniture-v9";
-+// ITPIOworkspace: new key so browsers drop older layouts and load the ITPIO floor plan (v2: toilet room).
-+export const STORAGE_KEY = "itpio-workspace-furniture-v2";
++// ITPIOworkspace: new key so browsers drop older layouts and load the ITPIO floor plan (v3: meeting room, team desks facing their chairs).
++export const STORAGE_KEY = "itpio-workspace-furniture-v3";
  export const ATM_MIGRATION_KEY = "hermes-office-atm-migration-v1";
  export const SERVER_ROOM_MIGRATION_KEY =
    "hermes-office-server-room-migration-v3";
@@ -772,18 +835,18 @@ index 3850155..4daf8f8 100644
  export const FURNITURE_ROTATION: Record<string, number> = {
 diff --git a/src/features/retro-office/core/itpioWorkspace.ts b/src/features/retro-office/core/itpioWorkspace.ts
 new file mode 100644
-index 0000000..02c7074
+index 0000000..040ea52
 --- /dev/null
 +++ b/src/features/retro-office/core/itpioWorkspace.ts
-@@ -0,0 +1,651 @@
+@@ -0,0 +1,749 @@
 +// ITPIOworkspace: floor plan for the PioBot team (patched for ITPIO).
 +//
 +// Canvas is 1800 x 720 (x to the east, y to the south, north wall at y = 0).
 +//
 +//   x:   0        520          1118 1126   1302 1358          1800
 +//   y=0  +---------+--------------+----+------+----+------------+
-+//        | PioBot  |  Break room  |    | Gym  |hall| PioOwner   |
-+//        | command |  (idle crew) |    |      |    | (boss)     |
++//        | PioBot  |  Break room  |    | Gym  |hall| Meeting    |
++//        | command |  (idle crew) |    |      |    | room       |
 +//   300  |         +-- doors -----+    |      |    |            |
 +//   380  +- door --+--+-door-+  corridor  +------+    +------------+  420
 +//        | lobby   |  |Toilet|
@@ -843,9 +906,9 @@ index 0000000..02c7074
 +    sign: { x: 1270, y: 48 },
 +  },
 +  {
-+    id: "owner",
-+    label: "PIOOWNER",
-+    sublabel: "Executive Suite",
++    id: "meeting",
++    label: "MEETING ROOM",
++    sublabel: "Rapat harian 19.00–21.00 WIB",
 +    zone: { minX: 1366, maxX: 1800, minY: 0, maxY: 412 },
 +    floor: "#241c12",
 +    accent: "#fbbf24",
@@ -901,6 +964,7 @@ index 0000000..02c7074
 +export const ITPIO_BREAK_ROOM_ZONE = ITPIO_ROOMS[1]!.zone;
 +export const ITPIO_GYM_ZONE = ITPIO_ROOMS.find((room) => room.id === "gym")!.zone;
 +export const ITPIO_TOILET_ZONE = ITPIO_ROOMS.find((room) => room.id === "toilet")!.zone;
++export const ITPIO_MEETING_ZONE = ITPIO_ROOMS.find((room) => room.id === "meeting")!.zone;
 +
 +/** Idle crew members drift between these break-room spots. */
 +export const ITPIO_BREAK_ROOM_POINTS = [
@@ -954,7 +1018,7 @@ index 0000000..02c7074
 +// Daily schedule (WIB, every day)
 +// ---------------------------------------------------------------------------
 +
-+export type ItpioActivity = "desk" | "break" | "toilet" | "gym";
++export type ItpioActivity = "desk" | "break" | "toilet" | "gym" | "meeting";
 +
 +type ScheduleSlot = {
 +  /** Minutes after 00:00 WIB, end exclusive. */
@@ -981,7 +1045,9 @@ index 0000000..02c7074
 +  { from: hm(15), to: hm(15, 30), places: ["break", "toilet", "gym"], label: "Rehat sore" },
 +  { from: hm(15, 30), to: hm(18), places: ["desk"], label: "Kerja" },
 +  { from: hm(18), to: hm(19), places: ["break"], label: "Makan malam" },
-+  { from: hm(19), to: hm(22), places: ["desk"], label: "Kerja" },
++  // Daily meeting two hours before the 21.00 daily report, PioBot leads it.
++  { from: hm(19), to: hm(21), places: ["meeting"], label: "Rapat harian" },
++  { from: hm(21), to: hm(22), places: ["desk"], label: "Laporan harian" },
 +  { from: hm(22), to: hm(24), places: ["desk", "toilet", "gym", "break"], sleep: true, label: "Tidur di meja" },
 +];
 +
@@ -1030,16 +1096,85 @@ index 0000000..02c7074
 +  return { activity: slot.places[roll % slot.places.length]!, sleeping: false, label: slot.label };
 +};
 +
-+/** Seat in front of the agent's own desk (same spot working agents sit at). */
-+export const deskSeatOf = (agentId: string) => {
++/** A seat: canvas point plus the agent's facing (radians, agent convention: 0 looks south). */
++export type ItpioSeat = { x: number; y: number; facing: number };
++
++/** Team desks: a desk_cubicle whose id is "agent:<agentId>" (drawn by objects/itpio.tsx). */
++export const isItpioDesk = (item: { type: string; id?: string }) =>
++  item.type === "desk_cubicle" && agentIdFromDeskId(item.id) !== null;
++
++/** Gap between a desk edge and the centre of its chair. */
++const SEAT_GAP = 18;
++
++/**
++ * Where the person at a team desk sits. The desk front (keyboard side) is its
++ * local +Z, so with facing 0 the chair is south of the desk and the person
++ * looks north at the monitors.
++ */
++export const itpioDeskSeat = (item: {
++  x: number;
++  y: number;
++  w?: number;
++  h?: number;
++  facing?: number;
++}): ItpioSeat => {
++  const w = item.w ?? 100;
++  const h = item.h ?? 55;
++  const angle = ((item.facing ?? 0) * Math.PI) / 180;
++  const reach = h / 2 + SEAT_GAP;
++  return {
++    x: Math.round(item.x + w / 2 + Math.sin(angle) * reach),
++    y: Math.round(item.y + h / 2 + Math.cos(angle) * reach),
++    facing: angle + Math.PI,
++  };
++};
++
++/** Seat at the agent's own desk (same spot working agents sit at). */
++export const deskSeatOf = (agentId: string): ItpioSeat | null => {
 +  const desk = ITPIO_WORKSPACE_FURNITURE.find(
 +    (item) => item.type === "desk_cubicle" && item.id === `${ITPIO_DESK_ID_PREFIX}${agentId}`,
 +  );
-+  return desk ? { x: desk.x + 40, y: desk.y - 5 } : null;
++  return desk ? itpioDeskSeat(desk) : null;
 +};
 +
-+/** Close enough to the desk seat to count as sitting at it. */
++/** Close enough to a seat to count as sitting on it. */
 +export const DESK_SEAT_RADIUS = 18;
++
++// Meeting room table: PioBot at the head (west end), six seats on each long side.
++const MEETING_TABLE = { x: 1430, y: 170, w: 320, h: 75 };
++const MEETING_NORTH = ["piosales", "pgask", "pgriset", "pgquo", "piostudio", "psdraft"];
++const MEETING_SOUTH = ["piolearn", "plscan", "plbuild", "plnote", "psmedia", "pspost"];
++const meetingSeatX = (index: number) => MEETING_TABLE.x + 27 + index * 53;
++export const ITPIO_MEETING_SEATS: Record<string, ItpioSeat> = {
++  [PIOBOT_AGENT_ID]: { x: MEETING_TABLE.x - 30, y: MEETING_TABLE.y + 37, facing: Math.PI / 2 },
++  ...Object.fromEntries(
++    MEETING_NORTH.map((id, index) => [id, { x: meetingSeatX(index), y: MEETING_TABLE.y - 25, facing: 0 }]),
++  ),
++  ...Object.fromEntries(
++    MEETING_SOUTH.map((id, index) => [
++      id,
++      { x: meetingSeatX(index), y: MEETING_TABLE.y + MEETING_TABLE.h + 17, facing: Math.PI },
++    ]),
++  ),
++};
++const MEETING_SEAT_LIST = Object.values(ITPIO_MEETING_SEATS);
++
++/** Meeting seat of an agent; agents outside the fixed team get a stable spare one. */
++export const meetingSeatOf = (agentId: string): ItpioSeat =>
++  ITPIO_MEETING_SEATS[agentId] ?? MEETING_SEAT_LIST[hashString(agentId) % MEETING_SEAT_LIST.length]!;
++
++const isMeetingTime = (now: Date) => scheduleSlotAt(now).places.includes("meeting");
++
++/** The seat an idle agent should sit on right now (desk or meeting), else null. */
++export const idleSeatFor = (agentId: string, now: Date = new Date()): ItpioSeat | null => {
++  if (agentId === PIOBOT_AGENT_ID) {
++    return isMeetingTime(now) ? meetingSeatOf(agentId) : null;
++  }
++  const plan = idlePlanFor(agentId, now);
++  if (plan.activity === "meeting") return meetingSeatOf(agentId);
++  if (plan.activity === "desk") return deskSeatOf(agentId);
++  return null;
++};
 +
 +const placePoints = (activity: ItpioActivity) =>
 +  activity === "gym"
@@ -1053,40 +1188,37 @@ index 0000000..02c7074
 +    ? ITPIO_GYM_ZONE
 +    : activity === "toilet"
 +      ? ITPIO_TOILET_ZONE
-+      : ITPIO_BREAK_ROOM_ZONE;
++      : activity === "meeting"
++        ? ITPIO_MEETING_ZONE
++        : ITPIO_BREAK_ROOM_ZONE;
 +
 +/** Spots an agent may walk to right now (also used to step aside when bumped). */
 +export const idleSpotsFor = (agentId: string, now: Date = new Date()) => {
++  const seat = idleSeatFor(agentId, now);
++  if (seat) return [{ x: seat.x, y: seat.y }];
 +  if (agentId === PIOBOT_AGENT_ID) return ITPIO_PIOBOT_ROOM_POINTS;
 +  const plan = idlePlanFor(agentId, now);
-+  if (plan.activity === "desk") {
-+    const seat = deskSeatOf(agentId);
-+    if (seat) return [seat];
-+  }
 +  return placePoints(plan.activity === "desk" ? "break" : plan.activity);
 +};
 +
 +/** True when the agent is already where its schedule wants it. */
 +export const isAtIdlePlace = (agentId: string, x: number, y: number, now: Date = new Date()) => {
++  const seat = idleSeatFor(agentId, now);
++  if (seat) return Math.hypot(x - seat.x, y - seat.y) <= DESK_SEAT_RADIUS;
 +  if (agentId === PIOBOT_AGENT_ID) return isPointInZone(x, y, ITPIO_PIOBOT_ROOM_ZONE);
 +  const plan = idlePlanFor(agentId, now);
-+  if (plan.activity === "desk") {
-+    const seat = deskSeatOf(agentId);
-+    if (seat) return Math.hypot(x - seat.x, y - seat.y) <= DESK_SEAT_RADIUS;
-+  }
 +  return isPointInZone(x, y, placeZone(plan.activity === "desk" ? "break" : plan.activity));
 +};
 +
 +/** Room whose props an idle agent may use (couches, arcade, ...). */
 +export const resolveIdleZone = (agentId: string, now: Date = new Date()): DistrictZone => {
-+  if (agentId === PIOBOT_AGENT_ID) return ITPIO_PIOBOT_ROOM_ZONE;
-+  const plan = idlePlanFor(agentId, now);
-+  if (plan.activity === "desk") {
-+    const seat = deskSeatOf(agentId);
-+    const room = seat ? ITPIO_ROOMS.find((item) => isPointInZone(seat.x, seat.y, item.zone)) : null;
++  const seat = idleSeatFor(agentId, now);
++  if (seat) {
++    const room = ITPIO_ROOMS.find((item) => isPointInZone(seat.x, seat.y, item.zone));
 +    if (room) return room.zone;
 +  }
-+  return placeZone(plan.activity === "desk" ? "break" : plan.activity);
++  if (agentId === PIOBOT_AGENT_ID) return ITPIO_PIOBOT_ROOM_ZONE;
++  return placeZone(idlePlanFor(agentId, now).activity);
 +};
 +
 +const IDLE_POINT_JITTER = 36;
@@ -1140,39 +1272,59 @@ index 0000000..02c7074
 +  facing: 0,
 +});
 +
-+/** A desk_cubicle with chair, monitor and peripherals, owned by one agent. */
-+const deskSet = (
-+  x: number,
-+  y: number,
-+  agentId: string,
-+  color?: string,
-+): FurnitureSeed[] => [
-+  {
++type DeskOptions = {
++  w: number;
++  h: number;
++  /** 0: person sits south of the desk looking north; 180: north, looking south. */
++  facing: 0 | 180;
++  color: string;
++  chairColor?: string;
++};
++
++/** A team desk (drawn as a futuristic sit-stand desk) plus the chair at its seat. */
++const deskSet = (x: number, y: number, agentId: string, options: DeskOptions): FurnitureSeed[] => {
++  const desk: FurnitureSeed = {
 +    type: "desk_cubicle",
 +    x,
 +    y,
++    w: options.w,
++    h: options.h,
++    facing: options.facing,
++    color: options.color,
 +    id: `${ITPIO_DESK_ID_PREFIX}${agentId}`,
-+    ...(color ? { color } : {}),
-+  },
-+  { type: "chair", x: x + 20, y: y - 10, facing: 180 },
-+  { type: "computer", x: x + 20, y: y - 13 },
-+  { type: "keyboard", x: x + 30, y: y - 5 },
-+  { type: "mouse", x: x + 52, y: y - 5 },
-+];
++  };
++  const seat = itpioDeskSeat(desk);
++  return [
++    desk,
++    {
++      type: "itpio_exec_chair",
++      x: seat.x - 17,
++      y: seat.y - 17,
++      facing: options.facing,
++      ...(options.chairColor ? { color: options.chairColor } : {}),
++    },
++  ];
++};
 +
++/**
++ * Division room (left wall at `left`, door in the north wall at left+160..220).
++ * The head's wide walnut desk sits in the north-east corner beside the door and
++ * looks south at the three staff desks along the south wall, whose people look
++ * back north at the head. The space inside the door stays open.
++ */
 +const divisionRoom = (
 +  left: number,
 +  head: string,
 +  staff: [string, string, string],
 +  accent: string,
 +): FurnitureSeed[] => [
-+  ...deskSet(left + 40, 530, head, accent),
-+  ...deskSet(left + 240, 530, staff[0]),
-+  ...deskSet(left + 40, 645, staff[1]),
-+  ...deskSet(left + 240, 645, staff[2]),
-+  { type: "plant", x: left + 16, y: 496 },
-+  { type: "plant", x: left + 344, y: 690 },
-+  { type: "itpio_holo_panel", x: left + 150, y: 706, w: 80, h: 12, color: accent },
++  { type: "itpio_rug", x: left + 212, y: 492, w: 166, h: 112, color: "#2a1d10" },
++  ...deskSet(left + 225, 530, head, { w: 150, h: 65, facing: 180, color: accent, chairColor: "#3b2412" }),
++  ...deskSet(left + 51, 600, staff[0], { w: 90, h: 45, facing: 0, color: accent, chairColor: "#334155" }),
++  ...deskSet(left + 168, 600, staff[1], { w: 90, h: 45, facing: 0, color: accent, chairColor: "#334155" }),
++  ...deskSet(left + 285, 600, staff[2], { w: 90, h: 45, facing: 0, color: accent, chairColor: "#334155" }),
++  { type: "plant", x: left + 18, y: 500 },
++  { type: "plant", x: left + 18, y: 548 },
 +];
 +
 +// Perimeter walls are drawn by the environment; these are the interior walls.
@@ -1238,11 +1390,11 @@ index 0000000..02c7074
 +];
 +
 +const TOILET_ROOM: FurnitureSeed[] = [
-+  { type: "itpio_toilet", x: 580, y: 432, facing: 0 },
-+  { type: "itpio_toilet", x: 630, y: 432, facing: 0 },
-+  { type: "itpio_toilet", x: 680, y: 432, facing: 0 },
-+  { type: "itpio_sink", x: 738, y: 450, facing: 0 },
-+  { type: "itpio_sink", x: 776, y: 450, facing: 0 },
++  { type: "itpio_toilet", x: 580, y: 432, facing: 180 },
++  { type: "itpio_toilet", x: 630, y: 432, facing: 180 },
++  { type: "itpio_toilet", x: 680, y: 432, facing: 180 },
++  { type: "itpio_sink", x: 738, y: 450, facing: 180 },
++  { type: "itpio_sink", x: 776, y: 450, facing: 180 },
 +];
 +
 +const PIOBOT_ROOM: FurnitureSeed[] = [
@@ -1255,12 +1407,12 @@ index 0000000..02c7074
 +  { type: "chair", x: 56, y: 46, facing: 45 },
 +  { type: "chair", x: 180, y: 46, facing: 315 },
 +  // PioBot's own desk, big wall screen and the team kanban board.
-+  ...deskSet(320, 130, PIOBOT_AGENT_ID, "#2dd4bf"),
++  ...deskSet(290, 130, PIOBOT_AGENT_ID, { w: 150, h: 64, facing: 0, color: "#2dd4bf", chairColor: "#0f766e" }),
 +  { type: "itpio_tv", x: 290, y: 2, w: 150, h: 14, facing: 0 },
 +  { type: "kanban_board", x: 250, y: -60, facing: 180 },
 +  { type: "jukebox", x: 446, y: 60, facing: 270 },
 +  // Lounge corner facing a second screen on the east wall.
-+  { type: "couch", x: 300, y: 320, w: 120, h: 40, facing: 180 },
++  { type: "couch", x: 300, y: 320, w: 120, h: 40, facing: 0 },
 +  { type: "table_rect", x: 320, y: 262, w: 80, h: 32 },
 +  { type: "itpio_massage_chair", x: 446, y: 236, facing: 270 },
 +  // Kitchenette + game.
@@ -1300,7 +1452,7 @@ index 0000000..02c7074
 +  { type: "chair", x: 658, y: 158, facing: 270 },
 +  // TV lounge.
 +  { type: "itpio_tv", x: 890, y: 2, w: 160, h: 14, facing: 0 },
-+  { type: "couch", x: 915, y: 140, w: 120, h: 40, facing: 180 },
++  { type: "couch", x: 915, y: 140, w: 120, h: 40, facing: 0 },
 +  { type: "beanbag", x: 860, y: 70, color: "#f472b6", facing: 150 },
 +  { type: "beanbag", x: 1050, y: 70, color: "#38bdf8", facing: 210 },
 +  // Games + massage chairs (kept against the walls so the room stays walkable).
@@ -1321,28 +1473,33 @@ index 0000000..02c7074
 +  { type: "yoga_mat", x: 1190, y: 372, facing: 0, color: "#0f766e" },
 +];
 +
-+const OWNER_SUITE: FurnitureSeed[] = [
-+  { type: "itpio_rug", x: 1430, y: 90, w: 300, h: 200, color: "#3b2a14" },
-+  { type: "itpio_adjustable_desk", x: 1520, y: 150, w: 150, h: 70 },
-+  { type: "itpio_exec_chair", x: 1578, y: 104, facing: 0 },
-+  { type: "itpio_ac", x: 1520, y: 2, w: 110, h: 22, elevation: 1.18 },
++/** Former PioOwner suite: the daily meeting room (PioBot leads from the west end). */
++const MEETING_ROOM: FurnitureSeed[] = [
++  { type: "itpio_rug", x: 1400, y: 110, w: 380, h: 200, color: "#1e1b2e" },
++  { type: "itpio_meeting_table", ...MEETING_TABLE, color: "#fbbf24" },
++  ...Object.entries(ITPIO_MEETING_SEATS).map(([agentId, seat]) => ({
++    type: "itpio_exec_chair",
++    x: seat.x - 17,
++    y: seat.y - 17,
++    // Exec chairs look along their local -Z: facing 0 = north, 180 = south, 270 = east.
++    facing: agentId === PIOBOT_AGENT_ID ? 270 : seat.facing === 0 ? 180 : 0,
++    color: agentId === PIOBOT_AGENT_ID ? "#0f766e" : "#1c1917",
++  })),
++  { type: "itpio_tv", x: 1460, y: 2, w: 180, h: 14, facing: 0 },
++  { type: "itpio_ac", x: 1660, y: 2, w: 80, h: 22, elevation: 1.18 },
 +  { type: "itpio_glass_fridge", x: 1754, y: 34, w: 40, h: 40, facing: 270 },
 +  { type: "itpio_logo_panel", x: 1739, y: 190, w: 110, h: 10, facing: 270 },
-+  { type: "itpio_tv", x: 1400, y: 2, w: 100, h: 14, facing: 0 },
-+  { type: "couch", x: 1420, y: 340, w: 140, h: 44, facing: 180, color: "#4a3418" },
-+  { type: "table_rect", x: 1450, y: 290, w: 90, h: 34 },
-+  { type: "beanbag", x: 1596, y: 336, color: "#b45309", facing: 200 },
 +  { type: "bookshelf", x: 1680, y: 360, w: 100, h: 40, facing: 180 },
 +  { type: "plant", x: 1376, y: 18 },
 +  { type: "plant", x: 1770, y: 300 },
-+  { type: "lamp", x: 1720, y: 280 },
-+  { type: "lamp", x: 1380, y: 300 },
++  { type: "lamp", x: 1770, y: 120 },
 +];
 +
 +const PIOCHECK_ROOM: FurnitureSeed[] = [
 +  { type: "itpio_rug", x: 1490, y: 560, w: 200, h: 120, color: "#cbd5e1" },
 +  { type: "itpio_adjustable_desk", x: 1530, y: 580, w: 120, h: 56, color: "#e2e8f0" },
-+  { type: "itpio_exec_chair", x: 1574, y: 540, facing: 0, color: "#94a3b8" },
++  // Chair on the keyboard side (south) of the desk, looking north at it.
++  { type: "itpio_exec_chair", x: 1573, y: 637, facing: 0, color: "#94a3b8" },
 +  { type: "beanbag", x: 1710, y: 600, color: "#d6c7b0", facing: 270 },
 +  { type: "lamp", x: 1750, y: 530 },
 +  { type: "plant", x: 1460, y: 680 },
@@ -1356,7 +1513,7 @@ index 0000000..02c7074
 +  ...LOBBY,
 +  ...BREAK_ROOM,
 +  ...GYM,
-+  ...OWNER_SUITE,
++  ...MEETING_ROOM,
 +  ...PIOCHECK_ROOM,
 +  ...TOILET_ROOM,
 +  // Server room kit.
@@ -1383,6 +1540,7 @@ index 0000000..02c7074
 +  "itpio_rug",
 +  "itpio_toilet",
 +  "itpio_sink",
++  "itpio_meeting_table",
 +]);
 +
 +/** Footprints (canvas units) for the ITPIO furniture types. */
@@ -1400,10 +1558,11 @@ index 0000000..02c7074
 +  itpio_rug: [200, 140],
 +  itpio_toilet: [34, 40],
 +  itpio_sink: [32, 24],
++  itpio_meeting_table: [320, 75],
 +};
 +
 +/** Floor props agents walk around. Wall-mounted items, rugs and chairs stay passable. */
-+export const ITPIO_NAV_METADATA: Record<string, { blocksNavigation: boolean }> = {
++export const ITPIO_NAV_METADATA: Record<string, { blocksNavigation: boolean; navPadding?: number }> = {
 +  itpio_tv: { blocksNavigation: false },
 +  itpio_arcade: { blocksNavigation: true },
 +  itpio_massage_chair: { blocksNavigation: true },
@@ -1417,6 +1576,8 @@ index 0000000..02c7074
 +  itpio_rug: { blocksNavigation: false },
 +  itpio_toilet: { blocksNavigation: true },
 +  itpio_sink: { blocksNavigation: true },
++  // Tight to the table so the chairs on both long sides stay reachable.
++  itpio_meeting_table: { blocksNavigation: true, navPadding: 0 },
 +};
 +
 +/** Break-room props idle crew members hang around. */
@@ -1427,6 +1588,44 @@ index 0000000..02c7074
 +  "vending",
 +  "fridge",
 +];
+diff --git a/src/features/retro-office/core/navigation.ts b/src/features/retro-office/core/navigation.ts
+index 19d9d13..f6029c3 100644
+--- a/src/features/retro-office/core/navigation.ts
++++ b/src/features/retro-office/core/navigation.ts
+@@ -1,3 +1,4 @@
++import { isItpioDesk, itpioDeskSeat } from "@/features/retro-office/core/itpioWorkspace";
+ import {
+   AGENT_RADIUS,
+   CANVAS_H,
+@@ -349,10 +350,14 @@ export function astar(
+   return [];
+ }
+ 
++/** Seat at a desk; ITPIO team desks also say which way the sitter looks. */
++export const deskSeatForItem = (
++  item: FurnitureItem,
++): { x: number; y: number; facing?: number } =>
++  isItpioDesk(item) ? itpioDeskSeat(item) : { x: item.x + 40, y: item.y - 5 };
++
+ export const getDeskLocations = (items: FurnitureItem[]) =>
+-  items
+-    .filter((item) => item.type === "desk_cubicle")
+-    .map((item) => ({ x: item.x + 40, y: item.y - 5 }));
++  items.filter((item) => item.type === "desk_cubicle").map(deskSeatForItem);
+ 
+ export const getMeetingSeatLocations = (items: FurnitureItem[]) => {
+   // Meeting seats are inferred from chair placement in the conference area so standup
+@@ -546,8 +551,9 @@ export const resolveDeskIndexForItem = (
+ ): number => {
+   if (deskLocations.length === 0) return -1;
+   if (item.type === "desk_cubicle") {
++    const seat = deskSeatForItem(item);
+     return deskLocations.findIndex(
+-      (desk) => desk.x === item.x + 40 && desk.y === item.y - 5,
++      (desk) => desk.x === seat.x && desk.y === seat.y,
+     );
+   }
+ 
 diff --git a/src/features/retro-office/objects/agents.tsx b/src/features/retro-office/objects/agents.tsx
 index a0c0dc4..efacaaa 100644
 --- a/src/features/retro-office/objects/agents.tsx
@@ -1643,10 +1842,10 @@ index a0c0dc4..efacaaa 100644
            <mesh position={[0, 0.555, 0]} castShadow>
 diff --git a/src/features/retro-office/objects/itpio.tsx b/src/features/retro-office/objects/itpio.tsx
 new file mode 100644
-index 0000000..7a972a0
+index 0000000..6ba6a63
 --- /dev/null
 +++ b/src/features/retro-office/objects/itpio.tsx
-@@ -0,0 +1,617 @@
+@@ -0,0 +1,731 @@
 +"use client";
 +
 +// ITPIOworkspace furniture: procedural models for the ITPIO floor plan
@@ -1956,15 +2155,65 @@ index 0000000..7a972a0
 +  );
 +}
 +
-+function AdjustableDesk({ w, d, color }: { w: number; d: number; color?: string }) {
++function DeskMonitor({ x, z, turn }: { x: number; z: number; turn: number }) {
++  return (
++    <group position={[x, 0.92, z]} rotation={[0, turn, 0]}>
++      <mesh castShadow>
++        <boxGeometry args={[0.5, 0.3, 0.02]} />
++        <meshStandardMaterial color="#020617" roughness={0.3} metalness={0.5} />
++      </mesh>
++      <mesh position={[0, 0, 0.011]}>
++        <planeGeometry args={[0.47, 0.27]} />
++        <meshStandardMaterial color="#0c1a2b" emissive="#155e75" emissiveIntensity={0.9} />
++      </mesh>
++      <mesh position={[0, -0.2, -0.01]}>
++        <boxGeometry args={[0.03, 0.12, 0.03]} />
++        <meshStandardMaterial color="#94a3b8" metalness={0.8} roughness={0.3} />
++      </mesh>
++    </group>
++  );
++}
++
++/**
++ * Futuristic sit-stand desk. The person sits on the +Z side (glow strip,
++ * keyboard); monitors stand at the back (-Z). `luxe` = division head desk:
++ * walnut top, gold trim, three monitors and a lamp.
++ */
++function AdjustableDesk({
++  w,
++  d,
++  color,
++  animated = true,
++  luxe = false,
++}: {
++  w: number;
++  d: number;
++  color?: string;
++  animated?: boolean;
++  luxe?: boolean;
++}) {
 +  const topRef = useRef<THREE.Group>(null);
-+  // The desk slowly rises and lowers: a sit-stand desk showing off.
++  // The free-standing desks slowly rise and lower: a sit-stand desk showing off.
 +  useFrame(({ clock }) => {
-+    if (topRef.current) {
++    if (animated && topRef.current) {
 +      topRef.current.position.y = 0.06 * Math.sin(clock.elapsedTime * 0.25);
 +    }
 +  });
 +  const glow = color ?? "#fbbf24";
++  const trim = luxe ? "#d4af37" : glow;
++  const monitors =
++    w < 2
++      ? [{ x: 0, turn: 0 }]
++      : luxe
++        ? [
++            { x: -w * 0.27, turn: 0.35 },
++            { x: 0, turn: 0 },
++            { x: w * 0.27, turn: -0.35 },
++          ]
++        : [
++            { x: -w * 0.14, turn: 0.19 },
++            { x: w * 0.14, turn: -0.19 },
++          ];
 +  return (
 +    <group>
 +      {[-w / 2 + 0.12, w / 2 - 0.12].map((x) => (
@@ -1975,10 +2224,17 @@ index 0000000..7a972a0
 +          </mesh>
 +          <mesh position={[x, 0.3, 0]} castShadow>
 +            <boxGeometry args={[0.07, 0.56, 0.07]} />
-+            <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.25} />
++            <meshStandardMaterial color={luxe ? "#d4af37" : "#cbd5e1"} metalness={0.85} roughness={0.25} />
 +          </mesh>
 +        </group>
 +      ))}
++      {luxe ? (
++        // Modesty panel at the back, so the head's desk reads as one solid piece.
++        <mesh position={[0, 0.36, -d / 2 + 0.05]} castShadow>
++          <boxGeometry args={[w - 0.1, 0.6, 0.05]} />
++          <meshStandardMaterial color="#3b2412" roughness={0.5} />
++        </mesh>
++      ) : null}
 +      <group ref={topRef}>
 +        {[-w / 2 + 0.12, w / 2 - 0.12].map((x) => (
 +          <mesh key={x} position={[x, 0.56, 0]}>
@@ -1987,38 +2243,54 @@ index 0000000..7a972a0
 +          </mesh>
 +        ))}
 +        <mesh position={[0, 0.68, 0]} castShadow receiveShadow>
-+          <boxGeometry args={[w, 0.04, d]} />
-+          <meshPhysicalMaterial
-+            color="#0b1220"
-+            roughness={0.12}
-+            metalness={0.35}
-+            clearcoat={1}
-+            clearcoatRoughness={0.1}
-+          />
++          <boxGeometry args={[w, luxe ? 0.06 : 0.04, d]} />
++          {luxe ? (
++            <meshPhysicalMaterial color="#4a2c17" roughness={0.3} clearcoat={1} clearcoatRoughness={0.15} />
++          ) : (
++            <meshPhysicalMaterial
++              color="#0b1220"
++              roughness={0.12}
++              metalness={0.35}
++              clearcoat={1}
++              clearcoatRoughness={0.1}
++            />
++          )}
 +        </mesh>
 +        <mesh position={[0, 0.68, d / 2 + 0.004]}>
 +          <boxGeometry args={[w, 0.012, 0.008]} />
-+          <meshBasicMaterial color={glow} toneMapped={false} />
++          <meshBasicMaterial color={trim} toneMapped={false} />
 +        </mesh>
-+        {[-0.38, 0.38].map((x) => (
-+          <group key={x} position={[x * (w / 2.7), 0.92, -d * 0.28]} rotation={[0, -x * 0.5, 0]}>
-+            <mesh castShadow>
-+              <boxGeometry args={[0.5, 0.3, 0.02]} />
-+              <meshStandardMaterial color="#020617" roughness={0.3} metalness={0.5} />
++        {luxe ? (
++          <>
++            {[-1, 1].map((side) => (
++              <mesh key={side} position={[(side * w) / 2 + side * 0.004, 0.68, 0]}>
++                <boxGeometry args={[0.008, 0.012, d]} />
++                <meshBasicMaterial color={trim} toneMapped={false} />
++              </mesh>
++            ))}
++            {/* Leather desk pad and a brass lamp. */}
++            <mesh position={[0, 0.715, d * 0.1]}>
++              <boxGeometry args={[w * 0.45, 0.008, d * 0.42]} />
++              <meshStandardMaterial color="#1c1917" roughness={0.6} />
 +            </mesh>
-+            <mesh position={[0, 0, 0.011]}>
-+              <planeGeometry args={[0.47, 0.27]} />
-+              <meshStandardMaterial
-+                color="#0c1a2b"
-+                emissive="#155e75"
-+                emissiveIntensity={0.9}
-+              />
-+            </mesh>
-+            <mesh position={[0, -0.2, -0.01]}>
-+              <boxGeometry args={[0.03, 0.12, 0.03]} />
-+              <meshStandardMaterial color="#94a3b8" metalness={0.8} roughness={0.3} />
-+            </mesh>
-+          </group>
++            <group position={[w / 2 - 0.25, 0.71, -d * 0.2]}>
++              <mesh position={[0, 0.02, 0]}>
++                <cylinderGeometry args={[0.07, 0.08, 0.03, 16]} />
++                <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.25} />
++              </mesh>
++              <mesh position={[0, 0.2, 0]}>
++                <cylinderGeometry args={[0.012, 0.012, 0.36, 8]} />
++                <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.25} />
++              </mesh>
++              <mesh position={[0, 0.4, 0]}>
++                <coneGeometry args={[0.1, 0.12, 16, 1, true]} />
++                <meshStandardMaterial color="#14532d" emissive="#fde68a" emissiveIntensity={0.35} side={THREE.DoubleSide} />
++              </mesh>
++            </group>
++          </>
++        ) : null}
++        {monitors.map((monitor) => (
++          <DeskMonitor key={monitor.x} x={monitor.x} z={-d * 0.28} turn={monitor.turn} />
 +        ))}
 +        <mesh position={[0, 0.71, d * 0.12]}>
 +          <boxGeometry args={[0.36, 0.014, 0.12]} />
@@ -2029,6 +2301,34 @@ index 0000000..7a972a0
 +          <meshBasicMaterial color="#22d3ee" toneMapped={false} />
 +        </mesh>
 +      </group>
++    </group>
++  );
++}
++
++/** Long glass meeting table with a glowing edge and a holographic centre strip. */
++function MeetingTable({ w, d, accent }: { w: number; d: number; accent: string }) {
++  return (
++    <group>
++      {[-w / 2 + 0.3, 0, w / 2 - 0.3].map((x) => (
++        <mesh key={x} position={[x, 0.33, 0]} castShadow>
++          <boxGeometry args={[0.12, 0.66, d * 0.5]} />
++          <meshStandardMaterial color="#111827" metalness={0.8} roughness={0.3} />
++        </mesh>
++      ))}
++      <mesh position={[0, 0.68, 0]} castShadow receiveShadow>
++        <boxGeometry args={[w, 0.04, d]} />
++        <meshPhysicalMaterial color="#0f172a" roughness={0.08} metalness={0.3} clearcoat={1} clearcoatRoughness={0.05} />
++      </mesh>
++      {[-1, 1].map((side) => (
++        <mesh key={side} position={[0, 0.68, (side * d) / 2 + side * 0.004]}>
++          <boxGeometry args={[w, 0.012, 0.008]} />
++          <meshBasicMaterial color={accent} toneMapped={false} />
++        </mesh>
++      ))}
++      <mesh position={[0, 0.705, 0]} rotation={[-Math.PI / 2, 0, 0]}>
++        <planeGeometry args={[w * 0.8, 0.08]} />
++        <meshBasicMaterial color={accent} transparent opacity={0.55} toneMapped={false} />
++      </mesh>
 +    </group>
 +  );
 +}
@@ -2240,6 +2540,19 @@ index 0000000..7a972a0
 +            return <AirConditioner w={w} />;
 +          case "itpio_adjustable_desk":
 +            return <AdjustableDesk w={w} d={d} color={item.color} />;
++          // Team desks (desk_cubicle with id "agent:<id>") are drawn here, still.
++          case "desk_cubicle":
++            return (
++              <AdjustableDesk
++                w={w}
++                d={d}
++                color={item.color ?? "#22d3ee"}
++                animated={false}
++                luxe={w >= 150 * SCALE}
++              />
++            );
++          case "itpio_meeting_table":
++            return <MeetingTable w={w} d={d} accent={item.color ?? "#fbbf24"} />;
 +          case "itpio_exec_chair":
 +            return <ExecutiveChair color={item.color} />;
 +          case "itpio_glass_fridge":
@@ -3467,10 +3780,10 @@ index cd0740f..ae80cf9 100644
  });
 diff --git a/tests/unit/itpioWorkspace.test.ts b/tests/unit/itpioWorkspace.test.ts
 new file mode 100644
-index 0000000..29b30f1
+index 0000000..4a93b59
 --- /dev/null
 +++ b/tests/unit/itpioWorkspace.test.ts
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,261 @@
 +import { describe, expect, it } from "vitest";
 +import {
 +  ITPIO_BREAK_ROOM_POINTS,
@@ -3479,8 +3792,11 @@ index 0000000..29b30f1
 +  ITPIO_GYM_ZONE,
 +  ITPIO_TOILET_POINTS,
 +  ITPIO_TOILET_ZONE,
++  ITPIO_MEETING_SEATS,
++  ITPIO_MEETING_ZONE,
 +  deskSeatOf,
 +  idlePlanFor,
++  idleSeatFor,
 +  isAtIdlePlace,
 +  resolveIdleZone,
 +  wibMinutesOfDay,
@@ -3513,10 +3829,8 @@ index 0000000..29b30f1
 +const furniture = materializeDefaults("office");
 +const grid = buildNavGrid(furniture);
 +const deskOf = (agentId: string) => {
-+  const desk = furniture.find(
-+    (item) => item.type === "desk_cubicle" && agentIdFromDeskId(item.id) === agentId,
-+  );
-+  return desk ? { x: desk.x + 40, y: desk.y - 5 } : null;
++  const seat = deskSeatOf(agentId);
++  return seat ? { x: seat.x, y: seat.y } : null;
 +};
 +const reaches = (from: { x: number; y: number }, to: { x: number; y: number }) => {
 +  const path = astar(from.x, from.y, to.x, to.y, grid);
@@ -3526,6 +3840,53 @@ index 0000000..29b30f1
 +};
 +
 +describe("ITPIOworkspace layout", () => {
++  it("puts every desk seat and meeting seat on a walkable cell", () => {
++    const seats = [
++      ...TEAM.map((agentId) => deskOf(agentId)!),
++      ...Object.values(ITPIO_MEETING_SEATS),
++    ];
++    for (const seat of seats) {
++      expect(reaches(ITPIO_BREAK_ROOM_POINTS[0]!, seat), `${seat.x},${seat.y}`).toBe(true);
++    }
++  });
++
++  it("seats people in front of their desk, looking at it", () => {
++    for (const agentId of TEAM) {
++      const desk = furniture.find(
++        (item) => item.type === "desk_cubicle" && agentIdFromDeskId(item.id) === agentId,
++      )!;
++      const seat = deskSeatOf(agentId)!;
++      const w = desk.w ?? 100;
++      const h = desk.h ?? 55;
++      // Outside the desk footprint ...
++      const inside =
++        seat.x > desk.x && seat.x < desk.x + w && seat.y > desk.y && seat.y < desk.y + h;
++      expect(inside, agentId).toBe(false);
++      // ... and the look direction points at the desk centre.
++      const toDesk = { x: desk.x + w / 2 - seat.x, y: desk.y + h / 2 - seat.y };
++      const look = { x: Math.sin(seat.facing), y: Math.cos(seat.facing) };
++      expect(look.x * toDesk.x + look.y * toDesk.y, agentId).toBeGreaterThan(0);
++    }
++  });
++
++  it("lets each division head look at their three staff", () => {
++    const heads: Record<string, string[]> = {
++      piosales: ["pgask", "pgriset", "pgquo"],
++      piolearn: ["plscan", "plbuild", "plnote"],
++      piostudio: ["psdraft", "psmedia", "pspost"],
++    };
++    for (const [head, staff] of Object.entries(heads)) {
++      const headSeat = deskSeatOf(head)!;
++      for (const member of staff) {
++        const seat = deskSeatOf(member)!;
++        expect(seat.y, member).toBeGreaterThan(headSeat.y);
++        // Head (north-east corner) looks south at the staff, staff look north at the head.
++        expect(Math.cos(headSeat.facing), head).toBeGreaterThan(0.9);
++        expect(Math.cos(seat.facing), member).toBeLessThan(-0.9);
++      }
++    }
++  });
++
 +  it("gives every team member exactly one desk", () => {
 +    for (const agentId of TEAM) {
 +      const desks = furniture.filter(
@@ -3539,6 +3900,14 @@ index 0000000..29b30f1
 +    const types = new Set(ITPIO_WORKSPACE_FURNITURE.map((item) => item.type));
 +    expect(types.has("ping_pong_table")).toBe(false);
 +    expect([...types].some((type) => type.includes("flag"))).toBe(false);
++  });
++
++  it("keeps the inside of every division door free", () => {
++    for (const left of [300, 680, 1060]) {
++      for (const y of [500, 515, 540, 565, 590]) {
++        expect(reaches(ITPIO_BREAK_ROOM_POINTS[0]!, { x: left + 190, y }), `${left} y${y}`).toBe(true);
++      }
++    }
 +  });
 +
 +  it("lets every crew member walk from the break room to their own desk and back", () => {
@@ -3596,7 +3965,8 @@ index 0000000..29b30f1
 +    [15, 0, ["break", "toilet", "gym"]],
 +    [15, 30, ["desk"]],
 +    [18, 0, ["break"]],
-+    [19, 0, ["desk"]],
++    [19, 0, ["meeting"]],
++    [21, 0, ["desk"]],
 +    [6, 0, ["gym"]],
 +    [7, 0, ["break", "toilet"]],
 +  ])("at %i:%i WIB crew go to %j", (hours, minutes, places) => {
@@ -3618,7 +3988,8 @@ index 0000000..29b30f1
 +    for (const agentId of CREW) {
 +      const at = wib(9);
 +      const point = pickIdlePoint(agentId, at);
-+      expect(point).toEqual(deskSeatOf(agentId));
++      const seat = deskSeatOf(agentId)!;
++      expect(point).toEqual({ x: seat.x, y: seat.y });
 +      expect(isAtIdlePlace(agentId, point.x, point.y, at)).toBe(true);
 +      expect(isPointInZone(point.x, point.y, resolveIdleZone(agentId, at))).toBe(true);
 +    }
@@ -3653,6 +4024,20 @@ index 0000000..29b30f1
 +      expect(isPointInZone(point.x, point.y, resolveIdleZone(PIOBOT_AGENT_ID, at))).toBe(true);
 +      expect(isPointInZone(point.x, point.y, ITPIO_BREAK_ROOM_ZONE)).toBe(false);
 +    }
++  });
++
++  it("holds the daily meeting 19:00-21:00 for the whole team, PioBot included", () => {
++    for (const agentId of TEAM) {
++      const at = wib(19, 40);
++      const seat = idleSeatFor(agentId, at)!;
++      expect(seat, agentId).toEqual(ITPIO_MEETING_SEATS[agentId]);
++      expect(isPointInZone(seat.x, seat.y, ITPIO_MEETING_ZONE), agentId).toBe(true);
++      expect(isAtIdlePlace(agentId, seat.x, seat.y, at), agentId).toBe(true);
++    }
++    const unique = new Set(Object.values(ITPIO_MEETING_SEATS).map((seat) => `${seat.x},${seat.y}`));
++    expect(unique.size).toBe(TEAM.length);
++    expect(idlePlanFor("pgask", wib(21, 10)).activity).toBe("desk");
++    expect(idleSeatFor(PIOBOT_AGENT_ID, wib(21, 10))).toBeNull();
 +  });
 +
 +  it("uses break-room spots during the 10:00 break", () => {

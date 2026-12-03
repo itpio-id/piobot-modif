@@ -49,9 +49,9 @@ garis neon per ruangan, partisi kaca, papan nama tiap ruangan, dan papan besar "
 | PioBot (besar, kiri atas) | meja PioBot, meja rapat bundar, TV, papan kanban, jukebox, sofa, kursi pijat, kulkas, kopi, arcade, rak buku |
 | Ruang istirahat | kopi + microwave, kulkas, vending, snack bar, meja makan, TV + sofa, beanbag, 2 arcade, 2 kursi pijat |
 | Gym | treadmill, bench, dumbbell, rowing, kettlebell, sepeda, samsak, matras (meja pingpong dihapus) |
-| PioOwner (kanan atas) | meja adjustable futuristik 2 monitor, kursi eksekutif, AC, kulkas kaca, TV, sofa, logo |
-| PioSales / PioLearn / PioStudio | 4 meja: kepala divisi + 3 staf, tiap meja bernama pemiliknya (`agent:<id>`) |
-| PioCheck | minimalis: karpet terang, meja adjustable, kursi, beanbag, lampu, rak buku |
+| Ruang meeting (kanan atas, bekas PioOwner) | meja rapat kaca panjang, 13 kursi eksekutif (PioBot di ujung barat, 6 kursi tiap sisi), TV, AC, kulkas kaca, logo |
+| PioSales / PioLearn / PioStudio | meja kepala divisi (walnut, lis emas, 3 monitor, lampu) di sudut timur laut dekat pintu, menghadap selatan ke 3 meja staf di sisi selatan; staf menghadap utara ke kepala. Tiap meja bernama pemiliknya (`agent:<id>`), area depan pintu dibiarkan kosong |
+| PioCheck | minimalis: karpet terang, meja adjustable, kursi di sisi keyboard menghadap meja, beanbag, lampu, rak buku |
 | Toilet (antara lorong dan PioSales/PioLearn) | 3 bilik toilet berpanel kaca buram + 2 wastafel bercermin |
 
 - Agent yang sedang bekerja duduk di mejanya sendiri. PioBot menganggur tetap di ruangannya.
@@ -62,12 +62,16 @@ garis neon per ruangan, partisi kaca, papan nama tiap ruangan, dan papan besar "
   |---|---|
   | 06.00–07.00 | gym (semua, olahraga di tempat) |
   | 07.00–08.00 | ruang istirahat / toilet |
-  | 08.00–10.00, 10.30–12.00, 13.00–15.00, 15.30–18.00, 19.00–22.00 | duduk di meja masing-masing |
+  | 08.00–10.00, 10.30–12.00, 13.00–15.00, 15.30–18.00, 21.00–22.00 | duduk di meja masing-masing |
+  | 19.00–21.00 | rapat harian di ruang meeting, semua staf + kepala, dipimpin PioBot (2 jam sebelum laporan harian 21.00) |
   | 10.00–10.30, 18.00–19.00 | ruang istirahat |
   | 12.00–13.00, 15.00–15.30 | ruang istirahat / gym / toilet |
   | 22.00–06.00 | tidur di kursi meja masing-masing (±70%), sisanya ke toilet / gym / ruang istirahat |
-- Tata letak tersimpan di browser dengan kunci `itpio-workspace-furniture-v2` (v2 menambah toilet), jadi
-  tata letak lama otomatis diganti.
+- Meja tim digambar sebagai meja futuristik prosedural; titik duduk = kursi di sisi keyboard, dan agent yang
+  duduk (bekerja, jam kerja, rapat) selalu menghadap meja. Sofa menghadap meja/TV, toilet & wastafel menempel
+  dinding.
+- Tata letak tersimpan di browser dengan kunci `itpio-workspace-furniture-v3` (v3: ruang meeting, meja
+  menghadap kursi), jadi tata letak lama otomatis diganti.
 - PioBot memakai tampilan maskot ITPIO: rambut bob cokelat, kemeja putih lengan digulung, dasi teal,
   logo ITPIO di dada kiri, celana navy.
 - Bendera, meja pingpong, QA lab, ruang seni, ATM, dan booth telepon/SMS dihapus.
