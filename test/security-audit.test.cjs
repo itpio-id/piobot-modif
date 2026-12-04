@@ -234,12 +234,13 @@ test.describe("agent RPC in Supabase", () => {
     }
   });
 
-  test("anon (the publishable key) can execute only the five secret-checked agent RPCs", () => {
+  test("anon (the publishable key) can execute only the six secret-checked agent RPCs", () => {
     const grantedToAnon = [...all.matchAll(/grant\s+execute\s+on\s+function\s+public\.(\w+)\([^)]*\)\s+to\s+([^;]+);/gi)]
       .filter(([, , roles]) => /\banon\b|\bpublic\b|\bauthenticated\b/i.test(roles)).map(([, name]) => name).filter((name, i, list) => list.indexOf(name) === i).sort();
-    assert.deepEqual(grantedToAnon, ["piobot_agent_autopilot", "piobot_agent_claim", "piobot_agent_create", "piobot_agent_report", "piobot_agent_submit"]);
-    // Autopilot juga wajib memeriksa secret agen sebelum membuat tiket.
+    assert.deepEqual(grantedToAnon, ["piobot_agent_activity_log", "piobot_agent_autopilot", "piobot_agent_claim", "piobot_agent_create", "piobot_agent_report", "piobot_agent_submit"]);
+    // Autopilot dan pencatat kegiatan kantor 3D juga wajib memeriksa secret agen lebih dulu.
     assert.match(all, /function public\.piobot_agent_autopilot[\s\S]*?agent_name text := public\.piobot_agent_check\(\);/);
+    assert.match(all, /function public\.piobot_agent_activity_log\(p_items jsonb\)[\s\S]*?agent_name text := public\.piobot_agent_check\(\);/);
     assert.match(all, /revoke all on function public\.piobot_agent_check\(\) from public, anon, authenticated;/);
     assert.doesNotMatch(all, /grant[^;]*\bon\s+(table\s+)?public\.\w+[^;]*\bto\s+[^;]*\b(anon|authenticated)\b/i);
   });

@@ -1,0 +1,118 @@
+{
+  "id": "pbKegiatan000001",
+  "name": "PioBot · Catat Kegiatan Agen Kantor 3D",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  },
+  "nodes": [
+    {
+      "id": "kantor-3d-catat-kegiatan",
+      "name": "Kantor 3D · catat kegiatan",
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "3c9a1e57-b0d4-4f86-9a2e-7d1b6c4f8e21",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pio-kegiatan",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pbWebhookSecret1",
+          "name": "PioBot Webhook Secret (cron Hermes)"
+        }
+      }
+    },
+    {
+      "id": "periksa-kegiatan",
+      "name": "Periksa kegiatan",
+      "position": [
+        240,
+        300
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst b = ($json.body && typeof $json.body === 'object') ? $json.body : {};\nconst items = (Array.isArray(b.items) ? b.items : []).slice(0, 50).map(i => ({\n  agent: String(i && i.agent || '').slice(0, 20), action: String(i && i.action || '').slice(0, 20),\n  peer: String(i && i.peer || '').slice(0, 40), title: String(i && i.title || '').slice(0, 200),\n  note: String(i && i.note || '').slice(0, 2000), ref: String(i && i.ref || '').slice(0, 80)\n}));\nif (!items.length) throw new Error('tidak ada kegiatan');\nreturn { json: { p_items: items } };"
+      }
+    },
+    {
+      "id": "simpan-kegiatan-db-lokal-",
+      "name": "Simpan kegiatan (DB lokal)",
+      "position": [
+        480,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://piobot-rest:3000/rpc/piobot_agent_activity_log",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pbAgentSecret001",
+          "name": "PioBot Agent Secret (Supabase RPC)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Kantor 3D · catat kegiatan": {
+      "main": [
+        [
+          {
+            "node": "Periksa kegiatan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Periksa kegiatan": {
+      "main": [
+        [
+          {
+            "node": "Simpan kegiatan (DB lokal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}

@@ -2,7 +2,7 @@ diff --git a/server/hermes-gateway-adapter.js b/server/hermes-gateway-adapter.js
 index e0e1eb9..018bff4 100644
 --- a/server/hermes-gateway-adapter.js
 +++ b/server/hermes-gateway-adapter.js
-@@ -814,6 +814,161 @@ async function runAgenticLoop({ sessionKey, agentId, userMessage, model, tools,
+@@ -814,6 +814,245 @@ async function runAgenticLoop({ sessionKey, agentId, userMessage, model, tools,
    return finalText;
  }
  
@@ -19,7 +19,56 @@ index e0e1eb9..018bff4 100644
 +const TEAM_HISTORY_LIMIT = 20;
 +const TEAM_MAX_PARALLEL = Math.max(1, parseInt(process.env.HERMES3D_TEAM_MAX_PARALLEL || "4", 10) || 4);
 +const DELEGATION_RE = /^[ \t>*-]*@tugas\s+([A-Za-z0-9][A-Za-z0-9-]*)\s*:\s*(.+)$/gm;
++// Penanda kerja untuk Laporan harian 21.00: kepala divisi menutup tugas (@final) dan memberi izin kecil
++// sendiri (@izin); PioBot menegur kepala divisi yang alurnya salah (@teguran <id>: <alasan>).
++const FINAL_RE = /^[ \t>*-]*@final\b\s*:?\s*(.+)$/gim;
++const IZIN_RE = /^[ \t>*-]*@izin\b\s*:?\s*(.+)$/gim;
++const TEGURAN_RE = /^[ \t>*-]*@teguran\s+([A-Za-z0-9][A-Za-z0-9-]*)\s*:\s*(.+)$/gim;
++const ACTIVITY_URL = (process.env.HERMES3D_ACTIVITY_URL || "http://172.30.10.10:5678/webhook/pio-kegiatan").trim();
++const ACTIVITY_SECRET = (process.env.PIOBOT_N8N_WEBHOOK_SECRET || "").trim();
 +let teamMode = false;
++
++function teamRole(agentId) {
++  if (agentId === AGENT_ID) return "piobot";
++  return agentRegistry.get(agentId)?.parentId === AGENT_ID ? "kepala" : "staf";
++}
++
++// Catat kegiatan ke Supabase lewat webhook n8n (supabase/piobot_kegiatan_agen.sql). Tidak pernah menahan chat.
++function logActivity(items) {
++  if (!ACTIVITY_SECRET || !ACTIVITY_URL || !items.length) return;
++  const id = (v) => (v === AGENT_ID ? "piobot" : String(v || ""));
++  const clip = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
++  const body = JSON.stringify({ items: items.slice(0, 50).map((i) => ({
++    agent: id(i.agent), action: i.action, peer: id(i.peer), title: clip(i.title, 200), note: clip(i.note, 600), ref: i.ref || "",
++  })) });
++  fetch(ACTIVITY_URL, {
++    method: "POST", body, signal: AbortSignal.timeout(10000),
++    headers: { "Content-Type": "application/json", "x-piobot-webhook-secret": ACTIVITY_SECRET },
++  }).then((res) => { if (!res.ok) console.error(`[hermes-adapter] Kegiatan tidak tercatat: HTTP ${res.status}`); })
++    .catch((err) => console.error("[hermes-adapter] Kegiatan tidak tercatat:", sanitizeErrorMessage(err)));
++}
++
++// Chat dari pengguna. Ke PioBot = jalur benar; langsung ke kepala divisi atau staf = melompati PioBot.
++function logTeamRequest(agentId, userMessage) {
++  logActivity([{ agent: agentId, action: agentId === AGENT_ID ? "tugas" : "langsung", peer: "pengguna", title: userMessage }]);
++}
++
++// Penanda @final / @izin di jawaban akhir. Final kepala divisi ikut dicatat untuk staf yang melapor di giliran itu.
++function logMarkers(agentId, text, reporters) {
++  const role = teamRole(agentId);
++  const items = [];
++  if (role !== "staf") {
++    for (const m of text.matchAll(FINAL_RE)) {
++      const title = m[1].trim();
++      items.push({ agent: agentId, action: "final", title });
++      for (const staffId of reporters) items.push({ agent: staffId, action: "final", peer: agentId, title });
++    }
++  }
++  if (role === "kepala") {
++    for (const m of text.matchAll(IZIN_RE)) items.push({ agent: agentId, action: "izin", peer: "piobot", title: m[1].trim() });
++  }
++  logActivity(items);
++}
 +
 +// Batasi panggilan Hermes yang berjalan bersamaan (3 kepala x 3 staf bisa jalan paralel).
 +let teamSlotsInUse = 0;
@@ -54,6 +103,23 @@ index e0e1eb9..018bff4 100644
 +      "@tugas <id>: <instruksi lengkap untuk bawahan>\n" +
 +      "lalu berhenti tanpa menulis jawaban akhir. Kamu akan menerima laporan mereka, lalu menyusun jawaban akhir. " +
 +      "Tugaskan hanya bawahanmu sendiri dan hanya bila perlu; pertanyaan yang bisa kamu jawab sendiri, jawab langsung tanpa @tugas.";
++  }
++  const role = teamRole(agent.id);
++  if (role === "piobot") {
++    prompt += "\n\nJalur kerja wajib: staf -> kepala divisi (memeriksa) -> PioBot -> Owner/PioCheck. Staf tidak melapor langsung kepadamu. " +
++      "Kalau alur kerja kepala divisi salah (staf yang perlu tidak dilibatkan, hasil staf tidak diperiksa, laporan tidak lengkap, " +
++      "atau tugas tidak sampai final), tegur kepala divisinya dengan satu baris\n@teguran <id kepala>: <apa yang salah dan apa yang harus diperbaiki>\n" +
++      "Kepala divisi menerima teguranmu dan wajib melapor perbaikannya. Teguran tercatat di laporan harian Owner. " +
++      "Pekerjaan yang selesai tanpa perlu ACC Owner/PioCheck ditutup dengan satu baris @final <judul singkat>.";
++  } else if (role === "kepala") {
++    prompt += "\n\nAturan kepala divisi: periksa setiap laporan staf sebelum melapor ke PioBot; jangan meneruskan hasil staf mentah. " +
++      "Bila satu tugas sudah selesai sampai final (sudah kamu periksa dan siap dipakai), tulis satu baris\n@final <judul singkat tugas>\n" +
++      "Izin kecil (pembagian tugas, riset, pertanyaan klarifikasi, draf internal, perbaikan kecil) kamu putuskan sendiri dengan satu baris\n" +
++      "@izin <apa yang kamu izinkan>\nQuotation ke customer, media, aturan posting, dan materi kelas final tetap diajukan lewat PioBot " +
++      "untuk ACC Owner/PioCheck. Laporkan hanya ke PioBot, bukan langsung ke Owner atau PioCheck.";
++  } else {
++    prompt += "\n\nLaporkan hasilmu hanya ke kepala divisimu. Jangan menyatakan tugas final sendiri dan jangan mengirim hasil " +
++      "langsung ke PioBot, Owner, atau PioCheck.";
 +  }
 +  return prompt;
 +}
@@ -106,12 +172,30 @@ index e0e1eb9..018bff4 100644
 +      const targetId = match[1].toLowerCase();
 +      if (kids.has(targetId) && tasks.length < TEAM_MAX_DELEGATIONS) tasks.push({ id: targetId, task: match[2].trim() });
 +    }
++    // Teguran PioBot hanya untuk kepala divisinya sendiri; kepala wajib menjawab dengan perbaikannya.
++    if (agentId === AGENT_ID) {
++      for (const match of finalText.matchAll(TEGURAN_RE)) {
++        const targetId = match[1].toLowerCase();
++        if (!kids.has(targetId) || tasks.length >= TEAM_MAX_DELEGATIONS) continue;
++        tasks.push({ id: targetId, reason: match[2].trim(), task: `Teguran dari PioBot: ${match[2].trim()}\n\n` +
++          "Perbaiki alur kerjamu sesuai aturan (staf -> kepala divisi memeriksa -> PioBot), lalu laporkan apa yang sudah kamu perbaiki." });
++      }
++    }
 +  }
 +
++  let reporters = [];
 +  if (tasks.length && !(abortCheck && abortCheck())) {
 +    const names = tasks.map((t) => agentRegistry.get(t.id)?.name || t.id).join(", ");
 +    emitDelta(`${finalText}\n\n_Menugaskan ${names}…_`);
++    logActivity(tasks.map((t) => t.reason
++      ? { agent: t.id, action: "teguran", peer: agentId, title: t.reason }
++      : { agent: t.id, action: "tugas", peer: agentId, title: t.task }));
 +    const reports = await Promise.all(tasks.map((t) => runDelegatedTurn(t.id, t.task, abortCheck, depth + 1)));
++    reporters = tasks.filter((t, i) => reports[i].ok && !t.reason && teamRole(t.id) === "staf").map((t) => t.id);
++    logActivity([
++      ...tasks.map((t, i) => ({ agent: t.id, action: reports[i].ok ? "laporan" : "gagal", peer: agentId, title: t.reason || t.task, note: reports[i].text })),
++      ...(teamRole(agentId) === "kepala" && reporters.length ? [{ agent: agentId, action: "periksa", peer: reporters.join(","), title: userMessage }] : []),
++    ]);
 +    const reportText = reports.map((r) => `[${r.name}]\n${r.text}`).join("\n\n");
 +    messages.push({ role: "assistant", content: finalText });
 +    messages.push({
@@ -121,6 +205,7 @@ index e0e1eb9..018bff4 100644
 +    const second = await withTeamSlot(() => streamOneTurn(messages, model, [], emitDelta, abortCheck));
 +    finalText = second.textContent || reportText;
 +  }
++  logMarkers(agentId, finalText, reporters);
 +
 +  if (agent?.settings?.continuity !== false) {
 +    history.push({ role: "user", content: userMessage });
@@ -151,20 +236,19 @@ index e0e1eb9..018bff4 100644
 +      payload: { sessions: { recent: [{ key: sessionKey, updatedAt: Date.now() }],
 +        byAgent: [{ agentId: targetId, recent: [{ key: sessionKey, updatedAt: Date.now() }] }] } },
 +    });
-+    return { name, text };
++    return { name, text, ok: true };
 +  } catch (err) {
 +    const message = sanitizeErrorMessage(err) || "Hermes API error";
 +    emit("error", { errorMessage: message });
-+    return { name, text: `(gagal: ${message})` };
++    return { name, text: `(gagal: ${message})`, ok: false };
 +  }
 +}
 +
 +loadTeam();
-+
  // ---------------------------------------------------------------------------
  // Frame builders
  // ---------------------------------------------------------------------------
-@@ -993,11 +1148,16 @@ async function handleMethod(method, params, id, sendEvent) {
+@@ -993,11 +1232,17 @@ async function handleMethod(method, params, id, sendEvent) {
            // Only the orchestrator gets team management tools
            const tools = isOrchestrator ? TEAM_TOOLS : [];
  
@@ -173,6 +257,7 @@ index e0e1eb9..018bff4 100644
 -            model, tools, emitDelta: onTextDelta,
 -            abortCheck: () => aborted, sendEvent,
 -          });
++          if (teamMode) logTeamRequest(sessionAgentId, userMessage);
 +          const finalText = teamMode
 +            ? await runTeamTurn({
 +              agentId: sessionAgentId, sessionKey, userMessage,

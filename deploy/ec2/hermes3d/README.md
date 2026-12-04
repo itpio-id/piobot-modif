@@ -138,10 +138,29 @@ ditempel otomatis; hasil di `/opt/data/media/pio-media/<tanggal>/`, draf untuk A
 
 ## Hasil kantor masuk ACC Gate
 
-Obrolan di kantor tidak dihitung sebagai ACC. PioBot mengajukan hasil akhir dengan
-`python3 /opt/data/scripts/acc_ajukan.py --jenis pgquo --judul "..." --file hasil.md` (webhook n8n `pio-ajukan`,
-RPC `piobot_agent_submit` di `supabase/piobot_blueprint_acc.sql`). Tiketnya langsung menunggu ACC di `/acc`.
-Kewajiban mengajukan masih berupa instruksi agen; yang dikunci sistem adalah ACC tiketnya.
+Obrolan di kantor tidak dihitung sebagai ACC. Jalur kerja: staf → kepala divisi (memeriksa) → PioBot → Owner/PioCheck.
+PioBot mengajukan hasil akhir yang sudah diperiksa kepala divisinya dengan
+`python3 /opt/data/scripts/acc_ajukan.py --jenis pgquo --judul "..." --file hasil.md --kepala piosales --diperiksa "..." --staf pgriset,pgquo`
+(webhook n8n `pio-ajukan`, RPC `piobot_agent_submit` di `supabase/piobot_kegiatan_agen.sql`). Pengajuan tanpa kepala divisi
+yang benar ditolak skrip, n8n, dan database. Ke Owner dan PioCheck hasil agen disebut "pengajuan"; "tiket" hanya untuk
+keluhan pelanggan itpio.id. Kewajiban mengajukan masih berupa instruksi agen; yang dikunci sistem adalah ACC-nya.
+
+## Kegiatan per agen untuk Laporan harian 21.00
+
+Adapter mencatat setiap kegiatan tim ke webhook n8n `pio-kegiatan` (workflow `pbKegiatan000001`, RPC
+`piobot_agent_activity_log`, tabel `piobot_agent_activity`): tugas, laporan, pemeriksaan kepala divisi, tugas final,
+izin kecil, teguran, dan chat pengguna yang langsung ke kepala divisi atau staf (melompati PioBot). Penanda di jawaban agen:
+
+| Penanda | Siapa | Arti |
+|---|---|---|
+| `@tugas <id>: ...` | PioBot, kepala divisi | menugaskan bawahan langsung |
+| `@final <judul>` | kepala divisi, PioBot | tugas selesai sampai final; ikut dicatat untuk staf yang melapor di giliran itu |
+| `@izin <hal>` | kepala divisi | izin kecil diputuskan sendiri, tanpa Owner/PioCheck (tercatat untuk audit) |
+| `@teguran <id kepala>: <alasan>` | PioBot | alur kerja kepala divisi salah; kepala wajib melapor perbaikannya |
+
+Menu Laporan harian di `/acc` menampilkan 13 agen dengan ✅/⚠️ (tanpa notifikasi) dan menandai divisi yang belum punya
+minimal 1 tugas final hari itu. Butuh `PIOBOT_N8N_WEBHOOK_SECRET` di `/etc/hermes3d/adapter.env` (diisi `pasang-ulang.sh`
+dari `/opt/data/.env` container Hermes); tanpa itu adapter tetap jalan tetapi kegiatan tidak tercatat.
 
 ## Autopilot PioStudio + PioLearn
 

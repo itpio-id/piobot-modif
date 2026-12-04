@@ -79,7 +79,7 @@ function ticketNotice(ticket) {
   const auto = Boolean(ticket.request && ticket.request.auto);
   if (ticket.status === "failed") {
     return { title: `PioBot · tugas ${divisi} gagal`, body: `${ticket.title}
-Cek tiketnya di ACC Gate; bisa dibuat ulang bila perlu.` };
+Cek pengajuannya di ACC Gate; bisa dibuat ulang bila perlu.` };
   }
   if (ticket.status === "ditahan_owner") {
     const type = ticket.hold && ticket.hold.type === "konflik" ? "dua arahan bertentangan" : "usulan perubahan dari PioCheck";
