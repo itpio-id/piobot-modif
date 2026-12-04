@@ -53,7 +53,7 @@
       "destination": "/api/workspace?__pioWorkspaceRoute=/api/auth/callback/google"
     },
     {
-      "source": "/api/:group(auth|google|clickup|push|help)/:action",
+      "source": "/api/:group(auth|google|clickup|push|help|app)/:action",
       "destination": "/api/workspace?__pioWorkspaceRoute=/api/:group/:action"
     }
   ],

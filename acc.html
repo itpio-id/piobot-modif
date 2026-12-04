@@ -172,6 +172,13 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     </form>
     <div class="status" id="pstatus" role="status"></div>
   </section>
+
+  <section class="card" id="hp" hidden>
+    <h2>HP terdaftar di aplikasi PioBot</h2>
+    <p class="meta">HP yang login di aplikasi Android PioBot. Sesi berlaku 30 hari. Cabut HP yang hilang atau tidak dipakai lagi: aplikasi di HP itu langsung keluar dan tidak menerima notifikasi.</p>
+    <div id="hpwarn"></div>
+    <div id="hplist"></div>
+  </section>
 </div>
 <script>
 (() => {
@@ -535,7 +542,30 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     try { await call("/api/help/policies", f); $("#pstatus").textContent = "Topik tersimpan. PioBot langsung memakainya."; e.target.reset(); loadPolicies(); }
     catch (err) { $("#pstatus").textContent = err.message; }
   });
-  loadComplaints(); loadPolicies();
+  async function loadDevices() {
+    try {
+      const data = await call("/api/app/devices");
+      $("#hp").hidden = false;
+      $("#hpwarn").innerHTML = data.warning ? `<div class="ask"><strong>Perhatian:</strong> ${esc(data.warning)}</div>` : "";
+      const rows = data.devices || [];
+      $("#hplist").innerHTML = rows.length ? rows.map(d => `
+        <article class="ticket" data-id="${esc(d.id)}">
+          <div class="top"><strong>${esc(d.name)}</strong><span class="pill ${d.stale ? "failed" : "done"}">${d.stale ? "tidak aktif 24 jam" : "aktif"}</span></div>
+          <div class="meta">${esc(d.who)} · aplikasi ${esc(d.appVersion || "-")} · ${d.notifications ? "notifikasi tersambung" : "notifikasi belum tersambung"} · terakhir aktif ${esc(when(d.lastSeenAt))} · berlaku sampai ${esc(when(d.expiresAt))}</div>
+          <div class="actions"><button class="btn danger" data-hp="revoke" type="button">Cabut HP ini</button></div>
+          <div class="status" role="status"></div>
+        </article>`).join("") : '<div class="empty">Belum ada HP yang login di aplikasi.</div>';
+    } catch (e) { if (e.status === 503) { $("#hp").hidden = false; $("#hplist").innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
+  }
+  $("#hplist").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-hp]"); if (!b) return;
+    const card = b.closest(".ticket"), st = card.querySelector(".status");
+    if (!confirm("Cabut HP ini? Aplikasi di HP itu akan keluar.")) return;
+    b.disabled = true;
+    try { const r = await call("/api/app/devices", { id: card.dataset.id, action: "revoke" }); st.textContent = r.message || "Dicabut."; setTimeout(loadDevices, 600); }
+    catch (err) { st.textContent = err.message; b.disabled = false; }
+  });
+  loadComplaints(); loadPolicies(); loadDevices();
   setInterval(() => { if (!document.hidden) loadComplaints(); }, 30000);
   if (location.hash === "#keluhan") setTimeout(() => $("#keluhan").scrollIntoView({ behavior: "smooth" }), 600);
 })();

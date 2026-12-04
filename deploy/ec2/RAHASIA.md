@@ -32,6 +32,7 @@ Singkatan service compose: `web` = `piobot-web`, `hermes` = `hermes-agent`.
 | `CLICKUP_API_TOKEN` | Token pribadi ClickUp (`pk_…`) untuk tugas ClickUp di Workspace | ClickUp → Settings → Apps → API Token → Regenerate | Fitur ClickUp sampai `.env` diperbarui | `docker compose up -d piobot-web` |
 | `CLICKUP_CLIENT_SECRET` | OAuth app ClickUp (hanya dipakai bila `CLICKUP_API_TOKEN` kosong) | ClickUp → Settings → Integrations → ClickUp API → app PioBot → regenerate secret | Menghubungkan ClickUp lewat OAuth | `docker compose up -d piobot-web` |
 | `VAPID_PRIVATE_KEY` (+ `VAPID_PUBLIC_KEY`) | Tanda tangan notifikasi push ke perangkat Owner | `npx web-push generate-vapid-keys` (pasangan baru, ganti keduanya bersamaan) | **Semua langganan push lama mati.** Hapus isi tabel `piobot_push_subscriptions`, lalu Owner menyalakan notifikasi lagi di tiap perangkat. Rotasi hanya bila kunci bocor | `docker compose up -d piobot-web` |
+| `FCM_SERVICE_ACCOUNT_B64` | Kunci akun layanan Firebase: mengirim notifikasi ke aplikasi Android PioBot (FCM) | Firebase Console → Project settings → Service accounts → Generate new private key; base64 satu baris, isi `.env`; lalu Google Cloud Console → IAM → Service accounts → hapus kunci lama | Notifikasi aplikasi berhenti sampai `.env` diperbarui (notifikasi browser tetap jalan). Token sesi HP tidak terpengaruh | `docker compose up -d piobot-web` |
 | `KIE_API_KEY` | Model chat PioBot (Kie AI, satu-satunya model chat) dan isi otomatis PioSales | Dashboard kie.ai → API Keys: buat kunci baru, hapus lama | Chat PioBot dan riset/isi otomatis sampai `.env` diperbarui | `docker compose up -d piobot-web` |
 | `APIFY_TOKEN`, `APIFY_API_TOKEN` | Pencarian Tokopedia/Shopee lewat Apify (scraper dimatikan di server, `SCRAPER_ENABLED=0`) | Apify Console → Settings → API & Integrations → buat token baru, hapus lama | Hanya fitur riset marketplace (saat ini mati di server) | `docker compose up -d piobot-web` |
 | `BRIGHTDATA_API_TOKEN` | Pencarian Shopee lewat Bright Data (sama, mati di server) | Bright Data Control Panel → Account settings → API keys | Sama dengan Apify | `docker compose up -d piobot-web` |
@@ -41,7 +42,7 @@ Singkatan service compose: `web` = `piobot-web`, `hermes` = `hermes-agent`.
 Bukan rahasia (boleh terlihat, tetap jangan diubah sembarangan): `PUBLIC_HOST`, `TEST_HOST`, `APP_URL`,
 `APP_IMAGE_TAG`, `SUPABASE_URL`, `OWNER_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_REDIRECT_URI`,
 `CLICKUP_CLIENT_ID`, `CLICKUP_REDIRECT_URI`, `PIOBOT_STAFF_CLICKUP_LIST_IDS`, `VAPID_PUBLIC_KEY`,
-`VAPID_SUBJECT`, `NEXSCOPE_TIKTOK_ENABLED`.
+`VAPID_SUBJECT`, `NEXSCOPE_TIKTOK_ENABLED`, `APP_GOOGLE_CLIENT_IDS`.
 
 ## 2. n8n, 9Router, dashboard Hermes (`.env`)
 

@@ -1,6 +1,7 @@
 const webpush = require("web-push");
 const { googleAccessToken, supabaseConfig, supabaseRequest } = require("../_lib/integrations");
 const { approvalPolicy } = require("../_lib/acc/rules");
+const fcm = require("../_lib/app/fcm");
 
 const CALENDAR = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 const TZ = "Asia/Jakarta";
@@ -69,6 +70,17 @@ async function sendToOwner(subscriptionRows, key, kind, eventId, payload) {
   return sent;
 }
 
+// Kabar ke aplikasi Android (FCM). Gagal kirim ke HP tidak menghentikan kabar lewat browser.
+async function toApp(appDevices, message, now) {
+  if (!appDevices || !appDevices.length) return 0;
+  try {
+    return await fcm.deliver(message, { devices: appDevices, now });
+  } catch (error) {
+    console.error("App notice failed", error && error.status || error && error.name || "unknown");
+    return 0;
+  }
+}
+
 const DIVISI = { piostudio: "PioStudio", piolearn: "PioLearn", piosales: "PioSales", piobot: "PioBot" };
 
 // Kabar dari PioBot untuk Owner + PioCheck: draf agen siap ACC, agen ragu dan bertanya, atau tugas agen gagal.
@@ -99,7 +111,13 @@ Jawab lewat tombol Revisi di ACC Gate.` };
   return { title: `PioBot · draf ${divisi} siap ACC`, body: `${auto ? "Dibuat otomatis: " : ""}${ticket.title}${who}` };
 }
 
-async function notifyTickets(subscriptionRows, now) {
+// Ringkasan draf untuk notifikasi HP, supaya tidak menyetujui tanpa membaca (spec bagian 6).
+function draftSummary(ticket) {
+  const content = ticket.result && typeof ticket.result === "object" ? String(ticket.result.content || "") : "";
+  return content.replace(/[#*_`>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 400);
+}
+
+async function notifyTickets(subscriptionRows, now, appDevices) {
   const since = new Date(now.getTime() - 6 * 60 * 60_000).toISOString();
   // select=* supaya tetap jalan sebelum dan sesudah kolom version/hold ditambahkan.
   const tickets = await supabaseRequest("piobot_tickets?select=*&status=in.(awaiting_acc,failed,ditahan_owner)&updated_at=gte." + encodeURIComponent(since) + "&order=updated_at.asc&limit=20") || [];
@@ -108,9 +126,14 @@ async function notifyTickets(subscriptionRows, now) {
     const notice = ticketNotice(ticket);
     const key = `ticket:${ticket.id}:${ticket.status}:${ticket.updated_at}`;
     // Putusan atas tiket yang ditahan hanya urusan Owner.
-    const targets = ticket.status === "ditahan_owner" ? subscriptionRows.filter(row => (row.role || "owner") === "owner") : subscriptionRows;
-    if (!targets.length) continue;
-    if (await sendToOwner(targets, key, "ticket-" + ticket.status, ticket.id, { ...notice, url: "/acc", tag: "piobot-ticket-" + ticket.id })) sent += 1;
+    const ownerOnly = ticket.status === "ditahan_owner";
+    const appSent = await toApp(appDevices, {
+      key, kind: "ticket", priority: ownerOnly ? "owner" : "task", title: notice.title, body: notice.body.replace(/ di ACC Gate/g, ""),
+      ref: ticket.id, version: ticket.version, tag: "ticket-" + ticket.id, summary: ticket.status === "awaiting_acc" ? draftSummary(ticket) : ""
+    }, now);
+    const targets = ownerOnly ? subscriptionRows.filter(row => (row.role || "owner") === "owner") : subscriptionRows;
+    if (!targets.length) { if (appSent) sent += 1; continue; }
+    if (await sendToOwner(targets, key, "ticket-" + ticket.status, ticket.id, { ...notice, url: "/acc", tag: "piobot-ticket-" + ticket.id }) || appSent) sent += 1;
   }
   return sent;
 }
@@ -143,7 +166,12 @@ function complaintPayload(row, reminder) {
   };
 }
 
-async function notifyComplaints(subscriptionRows, now) {
+function complaintAppMessage(row, reminder, key) {
+  const web = complaintPayload(row, reminder);
+  return { key, kind: "complaint", priority: row.priority, title: web.title, body: web.body.replace(/\nBuka Keluhan di ACC Gate\.$/, ""), ref: row.id, tag: "complaint-" + row.id };
+}
+
+async function notifyComplaints(subscriptionRows, now, appDevices) {
   const since = new Date(now.getTime() - 3 * 86400_000).toISOString();
   const hour = Number(jakartaParts(now).hour);
   const daytime = hour >= 8 && hour < 21;
@@ -163,19 +191,24 @@ async function notifyComplaints(subscriptionRows, now) {
   let sent = 0;
   for (const row of rows) {
     const targets = complaintTargets(row.priority, subscriptionRows);
-    if (!targets.length) continue;
+    const phones = appDevices && appDevices.length ? fcm.devicesFor(row.priority, appDevices) : [];
+    if (!targets.length && !phones.length) continue;
     if (!row.notified_at) {
       if (row.priority === "medium" && !daytime) continue;
-      const result = await sendToOwner(targets, `complaint:${row.id}:${row.priority}:${row.escalated_at || "bot"}`, "complaint-" + row.priority, row.id, complaintPayload(row, false));
-      if (result) sent += 1;
-      if (result !== false) await supabaseRequest("piobot_complaints?id=eq." + row.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ notified_at: now.toISOString() }) });
+      const key = `complaint:${row.id}:${row.priority}:${row.escalated_at || "bot"}`;
+      const appSent = phones.length ? await toApp(phones, complaintAppMessage(row, false, key), now) : 0;
+      const result = targets.length ? await sendToOwner(targets, key, "complaint-" + row.priority, row.id, complaintPayload(row, false)) : null;
+      if (result || appSent) sent += 1;
+      if (result !== false || appSent) await supabaseRequest("piobot_complaints?id=eq." + row.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ notified_at: now.toISOString() }) });
       continue;
     }
     const waited = now.getTime() - new Date(row.notified_at).getTime();
     if (row.priority === "urgent" && daytime && !row.seen_at && !row.first_response_at && !row.renotified_at && waited >= 30 * 60_000) {
-      const result = await sendToOwner(targets, `complaint:${row.id}:urgent:reminder:${row.notified_at}`, "complaint-reminder", row.id, complaintPayload(row, true));
-      if (result) sent += 1;
-      if (result !== false) await supabaseRequest("piobot_complaints?id=eq." + row.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ renotified_at: now.toISOString() }) });
+      const key = `complaint:${row.id}:urgent:reminder:${row.notified_at}`;
+      const appSent = phones.length ? await toApp(phones, complaintAppMessage(row, true, key), now) : 0;
+      const result = targets.length ? await sendToOwner(targets, key, "complaint-reminder", row.id, complaintPayload(row, true)) : null;
+      if (result || appSent) sent += 1;
+      if (result !== false || appSent) await supabaseRequest("piobot_complaints?id=eq." + row.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ renotified_at: now.toISOString() }) });
     }
   }
   return sent;
@@ -195,24 +228,38 @@ module.exports = async function handler(req, res) {
   const vapidPublic = String(process.env.VAPID_PUBLIC_KEY || "");
   const vapidPrivate = String(process.env.VAPID_PRIVATE_KEY || "");
   const database = supabaseConfig();
-  if (!database.url || !database.key || !vapidPublic || !vapidPrivate) return res.status(503).json({ ok: false, configured: false, error: "Pengingat belum disetel. Periksa Supabase URL/service role key dan kunci VAPID di Vercel." });
+  const vapid = Boolean(vapidPublic && vapidPrivate);
+  const appReady = fcm.configured();
+  if (!database.url || !database.key || (!vapid && !appReady)) return res.status(503).json({ ok: false, configured: false, error: "Pengingat belum disetel. Periksa Supabase URL/service role key, kunci VAPID, atau FCM_SERVICE_ACCOUNT_B64." });
   try {
-    webpush.setVapidDetails(String(process.env.VAPID_SUBJECT || "mailto:itpio@itpio.id"), vapidPublic, vapidPrivate);
-    const allRows = await supabaseRequest("piobot_push_subscriptions?select=endpoint,subscription,role") || [];
-    if (!allRows.length) {
+    if (vapid) webpush.setVapidDetails(String(process.env.VAPID_SUBJECT || "mailto:itpio@itpio.id"), vapidPublic, vapidPrivate);
+    const now = new Date();
+    const allRows = vapid ? await supabaseRequest("piobot_push_subscriptions?select=endpoint,subscription,role") || [] : [];
+    // HP yang login di aplikasi Android PioBot (supabase/piobot_app.sql).
+    let appDevices = [];
+    if (appReady) {
+      try { appDevices = await fcm.activeDevices(now); }
+      catch (error) { console.error("App devices unavailable", error && error.status || "unknown"); }
+    }
+    // Urgent/Hard yang belum diterima HP 10 menit: kirim ulang.
+    let resent = 0;
+    if (appDevices.length) {
+      try { resent = await fcm.resendPending({ now, devices: appDevices }); }
+      catch (error) { console.error("App resend failed", error && error.status || "unknown"); }
+    }
+    if (!allRows.length && !appDevices.length) {
       await pingHealth(false);
       return res.status(200).json({ ok: true, sent: 0, reason: "Belum ada perangkat pemilik yang berlangganan." });
     }
-    const now = new Date();
     // Kabar tiket dulu, supaya tetap terkirim walau Google Kalender sedang bermasalah.
     let ticketsSent = 0;
     try {
-      ticketsSent = await notifyTickets(allRows, now);
+      ticketsSent = await notifyTickets(allRows, now, appDevices);
     } catch (error) {
       console.error("Ticket notices failed", error && error.status || error && error.name || "unknown");
     }
     try {
-      ticketsSent += await notifyComplaints(allRows, now);
+      ticketsSent += await notifyComplaints(allRows, now, appDevices);
     } catch (error) {
       console.error("Complaint notices failed", error && error.status || error && error.name || "unknown");
     }
@@ -220,7 +267,7 @@ module.exports = async function handler(req, res) {
     const rows = allRows.filter(row => (row.role || "owner") === "owner");
     if (!rows.length) {
       await pingHealth(false);
-      return res.status(200).json({ ok: true, sent: ticketsSent, tickets: ticketsSent });
+      return res.status(200).json({ ok: true, sent: ticketsSent, tickets: ticketsSent, resent });
     }
     const access = await googleAccessToken({ headers: {} }, null);
     const horizon = await getCalendar(access, new Date(now.getTime() - 2 * 60_000), new Date(now.getTime() + 2 * 60 * 60_000));
@@ -262,7 +309,7 @@ module.exports = async function handler(req, res) {
       })) sent += 1;
     }
     await pingHealth(false);
-    return res.status(200).json({ ok: true, sent, tickets: ticketsSent });
+    return res.status(200).json({ ok: true, sent, tickets: ticketsSent, resent });
   } catch (error) {
     console.error("Reminder cron failed", error && error.status || error && error.name || "unknown");
     await pingHealth(true);
