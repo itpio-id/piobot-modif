@@ -196,7 +196,7 @@ test("v2: wanting to buy makes the ticket Urgent while PioBot keeps asking, with
 test("v2: markers are removed, a [BELI] answer turns Urgent, and stray links never reach the customer", async () => {
   reset();
   withModel("Untuk laptop Lenovo, kisaran harganya ada di https://www.itpio.id/pricing.md dan https://www.itpio.id/gadget/laptop-pc. Boleh tulis nomor WhatsApp-mu? [BELI]");
-  const res = await say("Ada laptop Lenovo buat kerja kantor?");
+  const res = await say("Kalau jadi, laptop Lenovo buat kerja kantor ada?");
   assert.doesNotMatch(res.payload.reply, /\[BELI\]|pricing\.md/);
   assert.match(res.payload.reply, /itpio\.id\/gadget\/laptop-pc/);
   assert.equal(db.piobot_complaints[0].priority, "urgent");
@@ -365,4 +365,26 @@ test("v2: an Urgent ticket nobody opened within 30 minutes reminds the Owner onc
   const seen = seedTicket({ priority: "urgent", status: "bot", updated_at: "2026-12-04T03:00:00Z", seen_at: "2026-12-04T03:01:00Z", notified_at: new Date(at(10).getTime() - 40 * 60_000).toISOString() });
   await reminders.notifyComplaints(devices, at(10));
   assert.equal(pushed.filter(p => p.title.includes(seen.code)).length, 0, "sudah dibuka Owner = tidak diingatkan");
+});
+
+test("v2: the model's [BELI] mark alone never pages the Owner when the customer only asked about specs or stock", async () => {
+  reset();
+  withModel("Spek dan stok unit dicek Admin dulu ya. Kamu butuh ukuran layar berapa? [BELI]");
+  const res = await say("Ada laptop Thinkpad second? speknya apa aja?");
+  assert.equal(db.piobot_complaints[0].priority, "low");
+  assert.doesNotMatch(res.payload.reply, /\[BELI\]/);
+});
+
+test("v2: a buyer without WhatsApp stays with PioBot, which asks for the details and the number instead of going silent", async () => {
+  reset();
+  withModel("[ALIHKAN]");
+  const res = await say("Oke saya mau order website toko online, minta penawaran resmi");
+  assert.equal(db.piobot_complaints[0].priority, "urgent");
+  assert.equal(db.piobot_complaints[0].status, "bot");
+  assert.match(res.payload.reply, /nomor WhatsApp/);
+  assert.match(res.payload.reply, /penawaran resmi/);
+});
+
+test("v2: PioBot is told never to claim stock is available", () => {
+  assert.match(help.systemPrompt([], { code: "KLH-2612-ABCD" }), /Jangan pernah bilang stok ada atau habis/);
 });

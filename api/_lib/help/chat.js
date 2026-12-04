@@ -18,6 +18,7 @@ const OPEN_DAYS = 7;
 const VISITOR_COOKIE = "pio_help";
 const PHONE = /(?:\+?62|0)8[\d\s.-]{7,15}\d/;
 const URGENT_PER_DAY = 3;
+const BUY_HINT = /\b(mau|ingin|pengen|pingin|pesan|order|beli|ambil|penawaran|deal|jadi|checkout|bayar|langganan|daftar)\b/i;
 const V2_FIELDS = ["priority", "priority_reason", "notified_at", "renotified_at", "seen_at", "first_response_at", "flagged"];
 
 // Alasan pengalihan dari frasa (Hard atau Medium). Niat beli (Urgent) tidak dialihkan: PioBot tetap menggali kebutuhan.
@@ -147,6 +148,7 @@ function systemPrompt(policyRows, complaint) {
     "Sebut dirimu \"aku\" dan sapa pelanggan \"kamu\". Bahasa Indonesia sederhana, ramah, singkat (maksimal 5 kalimat). Jangan pakai tanda pisah panjang. Jangan sebut nama model AI.",
     "Kamu HANYA boleh memberi informasi yang tertulis di ATURAN TETAP atau DATA KEBIJAKAN di bawah. Jangan mengarang harga, garansi, jadwal, estimasi waktu, alamat, stok, atau janji apa pun.",
     "Jangan pernah menjanjikan refund, retur, diskon, nego harga, atau tanggal kirim/selesai pasti. Untuk itu katakan akan dikonfirmasi Admin.",
+    "Jangan pernah bilang stok ada atau habis, dan jangan menyebut tipe/spek unit yang tidak tertulis di data. Stok dan unit yang tersedia selalu dicek Admin.",
     "Sapaan, ucapan terima kasih, dan pertanyaan lanjutan untuk memahami kebutuhan pelanggan boleh kamu jawab sendiri.",
     "",
     "ATURAN TETAP ITPIO:",
@@ -154,6 +156,7 @@ function systemPrompt(policyRows, complaint) {
     `- Jam layanan Admin: ${rules.STORE_HOURS}. Sebut ini bila pelanggan menunggu balasan Admin.`,
     "- Pembelian/penawaran: tanyakan paling banyak 5 hal, satu atau dua per pesan. Gadget: merek, tipe, spek, jumlah, nomor WhatsApp. Jasa (website, aplikasi/tools AI, pelatihan, marketplace, GEO/SEO, konten AI): tujuan, fitur atau hasil yang diinginkan, contoh/referensi, target waktu, nomor WhatsApp. Saat meminta WhatsApp, sebut alasannya: supaya Admin bisa menindaklanjuti penawaran.",
     "- Kalau pelanggan berhenti membalas atau ragu, cukup minta nomor WhatsApp-nya.",
+    "- Calon pembeli JANGAN di-[ALIHKAN]: terus gali kebutuhannya dan minta nomor WhatsApp. Penawaran resmi disiapkan Admin setelah data lengkap.",
     `- Kalau pelanggan siap bayar, beri link bayar DAN kontak WhatsApp Admin sekaligus. Gadget/aksesori: Shopee ${L.shopee} atau Tokopedia ${L.tokopedia}. Jasa, kelas, produk digital: ${L.lynk}. WhatsApp Admin: ${L.wa}.`,
     "- Harga barang tertentu: sebut kisaran dari DATA KEBIJAKAN bila ada, lalu tawarkan penawaran resmi dari Admin.",
     "- Link: hanya halaman itpio.id (halaman web biasa, bukan file .md/.txt), toko Shopee/Tokopedia ITPIO, lynk.id ITPIO, dan WhatsApp Admin di atas. Jangan menulis link lain.",
@@ -294,6 +297,14 @@ async function handleMessage(req, res, identity) {
     return res.status(503).json({ error: "PioBot sedang lambat menjawab. Kirim ulang pesanmu sebentar lagi." });
   }
   const review = reviewAnswer(answer);
+  // Calon pembeli (Urgent) yang belum memberi WhatsApp tidak dialihkan: PioBot tetap mengumpulkan kebutuhan dan nomornya.
+  if ((review.markers.alihkan || !review.text) && complaint.priority === "urgent" && !complaint.whatsapp) {
+    const reply = "Siap, Admin ITPIO akan menyiapkan penawaran resmi untukmu. Supaya tepat, ceritakan singkat kebutuhannya "
+      + "(barang: merek, tipe, spek, jumlah; jasa: tujuan, fitur yang diinginkan, contoh, target waktu) dan tulis nomor WhatsApp-mu supaya Admin bisa mengirim penawarannya.";
+    await addMessage(complaint.id, "piobot", reply);
+    complaint = await updateComplaint(complaint.id, { bot_failures: 0 }) || complaint;
+    return done(reply);
+  }
   if (review.markers.alihkan || !review.text) {
     const result = await escalate(complaint, "medium", "di luar data kebijakan", policyRows, req);
     complaint = result.complaint;
@@ -315,7 +326,8 @@ async function handleMessage(req, res, identity) {
     complaint = await setPriority(complaint, "urgent", review.promise.reason, req);
     reply = "Soal harga khusus, diskon, atau nego akan dikonfirmasi langsung oleh Admin ITPIO dalam penawaran resmi."
       + (complaint.whatsapp ? " Admin akan menghubungi WhatsApp-mu yang sudah tercatat." : " Boleh tulis nomor WhatsApp-mu supaya Admin bisa mengirim penawarannya?");
-  } else if (review.markers.beli) {
+  } else if (review.markers.beli && BUY_HINT.test(text)) {
+    // Penanda [BELI] dari model hanya dipakai bila pelanggan sendiri menulis kata niat beli.
     complaint = await setPriority(complaint, "urgent", "PioBot: niat beli / minta penawaran", req);
   }
   await addMessage(complaint.id, "piobot", reply);
