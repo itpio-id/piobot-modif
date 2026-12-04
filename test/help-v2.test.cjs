@@ -329,7 +329,7 @@ function capturePush() {
 }
 const devices = [
   { endpoint: "e-owner", role: "owner", subscription: { who: "owner" } },
-  { endpoint: "e-check", role: "staff", subscription: { who: "piocheck" } }
+  { endpoint: "e-check", role: "piocheck", subscription: { who: "piocheck" } }
 ];
 const at = hourWib => new Date(Date.UTC(2026, 11, 4, hourWib - 7, 5));
 

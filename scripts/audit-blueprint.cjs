@@ -226,6 +226,12 @@ async function liveChecks() {
   out.push(check("Server", "X5", "Database keluhan v2 (prioritas Urgent/Hard/Medium/Low) sudah dipasang",
     v2 ? PASS : FAIL, v2 ? "Kolom priority ada" : "supabase/piobot_keluhan_v2.sql belum dijalankan: notifikasi Urgent ke HP belum bisa jalan.",
     "Jalankan supabase/piobot_keluhan_v2.sql di Supabase SQL Editor."));
+  const devices = await supabaseRequest("piobot_push_subscriptions?select=role") || [];
+  const owners = devices.filter(d => (d.role || "owner") === "owner").length;
+  const checkers = devices.length - owners;
+  out.push(check("Server", "X6", "HP Owner terdaftar untuk notifikasi (kabar Urgent hanya ke Owner)",
+    owners ? PASS : FAIL, `HP terdaftar: Owner ${owners}, PioCheck ${checkers}.`,
+    "Login sebagai Owner di pioassist.itpio.id dari HP Owner, lalu aktifkan notifikasi."));
   return out;
 }
 

@@ -112,7 +112,8 @@ const PRIORITY_LABEL = { urgent: "URGENT", hard: "Hard", medium: "Medium" };
 
 function complaintTargets(priority, subscriptionRows) {
   const owners = subscriptionRows.filter(row => (row.role || "owner") === "owner");
-  const checkers = subscriptionRows.filter(row => row.role === "staff");
+  // HP PioCheck disimpan dengan peran "piocheck" (api/_lib/push/subscriptions.js).
+  const checkers = subscriptionRows.filter(row => row.role === "piocheck" || row.role === "staff");
   if (priority === "urgent") return owners;
   if (priority === "hard") return subscriptionRows;
   // Medium untuk PioCheck; bila belum ada HP PioCheck terdaftar, ke Owner supaya tidak hilang.
