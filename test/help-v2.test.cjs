@@ -388,3 +388,7 @@ test("v2: a buyer without WhatsApp stays with PioBot, which asks for the details
 test("v2: PioBot is told never to claim stock is available", () => {
   assert.match(help.systemPrompt([], { code: "KLH-2612-ABCD" }), /Jangan pernah bilang stok ada atau habis/);
 });
+
+test("v2: empty marker brackets left by the model are removed", () => {
+  assert.equal(help.reviewAnswer("Sebutkan jumlah unitnya ya. [ ]").text, "Sebutkan jumlah unitnya ya.");
+});

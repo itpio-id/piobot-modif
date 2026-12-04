@@ -222,7 +222,7 @@ async function escalate(complaint, level, reason, policyRows, req) {
 // Rapikan jawaban model: buang penanda, buang link yang tidak diizinkan, tolak janji terlarang.
 function reviewAnswer(answer) {
   const markers = { beli: /\[BELI\]/i.test(answer), berat: /\[KELUHAN[_ ]BERAT\]/i.test(answer), alihkan: /\[ALIHKAN\]/i.test(answer) };
-  const text = answer.replace(/\[(BELI|KELUHAN[_ ]BERAT|ALIHKAN)\]/gi, "").trim();
+  const text = answer.replace(/\[(BELI|KELUHAN[_ ]BERAT|ALIHKAN)\]/gi, "").replace(/\[\s*\]/g, "").trim();
   const promise = rules.checkPromises(text);
   const cleaned = rules.cleanLinks(text);
   return { markers, promise, text: cleaned.text, linksRemoved: cleaned.removed };
