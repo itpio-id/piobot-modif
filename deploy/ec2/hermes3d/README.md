@@ -136,6 +136,13 @@ bila tugas meminta produksi: carousel `gpt-image-2-6/flare-text-to-image`, video
 (9:16, 10 detik, 720p bawaan). Logo ITPIO asli (`pio-media/scripts/itpio-logo.png`, salinan `assets/logo.png`)
 ditempel otomatis; hasil di `/opt/data/media/pio-media/<tanggal>/`, draf untuk ACC PioCheck, tidak diposting.
 
+## Hasil kantor masuk ACC Gate
+
+Obrolan di kantor tidak dihitung sebagai ACC. PioBot mengajukan hasil akhir dengan
+`python3 /opt/data/scripts/acc_ajukan.py --jenis pgquo --judul "..." --file hasil.md` (webhook n8n `pio-ajukan`,
+RPC `piobot_agent_submit` di `supabase/piobot_blueprint_acc.sql`). Tiketnya langsung menunggu ACC di `/acc`.
+Kewajiban mengajukan masih berupa instruksi agen; yang dikunci sistem adalah ACC tiketnya.
+
 ## Autopilot PioStudio + PioLearn
 
 Tanpa perintah siapa pun, cron Hermes `piobot_autopilot.py` (08.00 WIB) memicu workflow n8n
@@ -155,7 +162,7 @@ Tanpa perintah siapa pun, cron Hermes `piobot_autopilot.py` (08.00 WIB) memicu w
 - Maksimal 2 tiket otomatis per jenis yang belum selesai; selebihnya dilewati sampai Owner/PioCheck memutuskan.
 - Bila ragu, agen menulis bagian "Pertanyaan untuk Owner". Router menyimpannya di `result.questions`, ACC Gate
   menampilkannya di kotak kuning, dan cron pengingat mengirim notifikasi HP dari PioBot ke Owner + PioCheck.
-  Jawaban dikirim lewat tombol Revisi.
+  Jawaban dikirim lewat tombol revisi; jawaban dari PioCheck diteruskan dulu ke Owner untuk ACC.
 - Notifikasi HP diaktifkan sendiri di tiap perangkat: buka `/acc`, tekan **Aktifkan notifikasi HP**. Perangkat
   PioCheck hanya menerima kabar tiket, bukan kalender Owner.
 - Uji manual: POST `http://n8n:5678/webhook/pio-autopilot` dengan body `{"kind":"plmateri"}` atau `{"kind":"psdraft"}`

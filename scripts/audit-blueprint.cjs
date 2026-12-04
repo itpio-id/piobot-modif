@@ -78,13 +78,14 @@ function staticChecks() {
     delegOk ? PASS : FAIL, delegOk ? "Adapter kantor 3D hanya meneruskan @tugas ke bawahan langsung (team.patch)" : "Aturan bawahan langsung tidak ditemukan di team.patch"));
 
   const pb = instr("PioBot");
+  const submit = /acc_ajukan\.py/.test(pb) && Boolean(read("docker/hermes-scripts/acc_ajukan.py")) && Boolean(read("docker/n8n/workflows/pbAccSubmit00001.json"));
   const mediaRule = /gambar, video, dan audio[^.]*PioCheck/i.test(pb);
   const changeRule = /perubahan[^.]*ACC Owner/i.test(pb);
   const askRule = /tanyakan ke pengguna/i.test(pb);
   out.push(check("PioBot", "P1", "PioBot: media → ACC PioCheck, perubahan → ACC Owner, celah → tanya pengguna",
     mediaRule && changeRule && askRule ? WARN : FAIL,
-    `Ada di instruksi PioBot (media ${mediaRule ? "ya" : "tidak"}, perubahan ${changeRule ? "ya" : "tidak"}, tanya ${askRule ? "ya" : "tidak"}). Di kantor 3D ini hanya aturan percakapan: sistem tidak menahan apa pun.`,
-    "Hasil akhir dari kantor 3D dijadikan tiket ACC Gate supaya ACC-nya terkunci dan tercatat."));
+    `Ada di instruksi PioBot (media ${mediaRule ? "ya" : "tidak"}, perubahan ${changeRule ? "ya" : "tidak"}, tanya ${askRule ? "ya" : "tidak"}). ${submit ? "Hasil kantor 3D bisa diajukan jadi tiket ACC Gate (acc_ajukan.py), tetapi kewajiban mengajukannya masih instruksi agen." : "Di kantor 3D ini hanya aturan percakapan: sistem tidak menahan apa pun."}`,
+    submit ? "Uji di kantor 3D bahwa PioBot benar-benar mengajukan hasilnya; ACC tiketnya sudah dikunci server." : "Hasil akhir dari kantor 3D dijadikan tiket ACC Gate supaya ACC-nya terkunci dan tercatat."));
 
   const pgask = instr("PGAsk"), pgriset = instr("PGRiset"), pgquo = instr("PGQuo") + instr("PioSales");
   const salesOk = /satu rangkuman pertanyaan/i.test(pgask) && /Shopee/.test(pgriset) && /Tokopedia/.test(pgriset) && /Facebook Marketplace/.test(pgriset)
@@ -94,34 +95,42 @@ function staticChecks() {
 
   // ---- 2. ACC Gate (yang dijaga sistem) ----
   const tickets = read("api/tickets.js");
-  const kinds = [...((tickets.match(/const KINDS = \{([\s\S]*?)\};/) || [])[1] || "").matchAll(/^\s*(\w+):/gm)].map(m => m[1]);
-  const salesKind = kinds.some(k => /^(pg|sales|quo)/.test(k));
+  const page = read("acc.html");
+  const schema = read("supabase/piobot_blueprint_acc.sql");
+  const router = read("docker/n8n/workflows/pbRouterTiket001.json");
+  // Aturan hak ACC diuji dari fungsinya, bukan hanya dicari teksnya.
+  let accRules = null;
+  try { accRules = require(path.join(ROOT, "api/_lib/acc/rules.js")); } catch { /* belum ada */ }
+  const need = row => accRules ? accRules.approvalPolicy(row).need : "";
+  const enforced = /approvalPolicy/.test(tickets) && /policy\.need === "owner" && actor !== "owner"\) throw fail\(403/.test(tickets);
+
+  const kinds = accRules ? Object.keys(accRules.KINDS) : [];
+  const salesKind = kinds.includes("pgquo") && /'pgquo'/.test(schema) && /piosales-pgquo/.test(router) && Boolean(read("docker/hermes-skills/piobot/piosales-pgquo/SKILL.md"));
   out.push(check("ACC Gate", "A1", "Quotation PioSales menunggu ACC PioCheck (dengan jejak)",
     salesKind ? PASS : FAIL,
-    `Jenis tiket ACC Gate: ${kinds.join(", ")}. ${salesKind ? "" : "Tidak ada jenis tiket PioSales, jadi quotation hanya disetujui di obrolan."}`,
+    salesKind ? "Jenis tiket pgquo di ACC Gate, skill piosales-pgquo di router; barang/jumlah/harga berubah dari versi 1 = ACC Owner." : `Jenis tiket ACC Gate: ${kinds.join(", ") || "-"}. Tidak ada tiket quotation PioSales yang lengkap.`,
     "Tambah jenis tiket pgquo (quotation) di ACC Gate; perubahan item/harga butuh ACC Owner."));
 
-  const roleSplit = /OWNER_ONLY|ownerOnly|kind\s*===\s*["']pspost["'][^\n]*owner|session\.role\s*!==\s*["']owner["'][^\n]*kind/.test(tickets);
+  const roleSplit = enforced && need({ kind: "pspost" }) === "owner" && need({ kind: "psmedia" }) === "any"
+    && need({ kind: "pgquo", version: 2, result: {} }) === "owner" && /usulan/.test(tickets);
   out.push(check("ACC Gate", "A2", "Pembagian hak ACC: perubahan aturan/posting & versi final PioLearn = Owner; media = PioCheck",
     roleSplit ? PASS : FAIL,
-    roleSplit ? "Ada pembatasan jenis tiket untuk Owner" : "Owner dan PioCheck bisa menyetujui semua jenis tiket, termasuk pspost (perubahan aturan posting) yang menurut blueprint harus ACC Owner.",
-    "Batasi tombol Setujui untuk pspost (dan nanti pgquo dengan perubahan harga) hanya untuk Owner."));
+    roleSplit ? "Server menolak (403) PioCheck untuk pspost dan quotation yang berubah; usulan revisi PioCheck ditahan sampai Owner memutuskan; media cukup PioCheck." : "Owner dan PioCheck bisa menyetujui semua jenis tiket, termasuk pspost (perubahan aturan posting) yang menurut blueprint harus ACC Owner.",
+    "Batasi tombol Setujui untuk pspost (dan pgquo dengan perubahan harga) hanya untuk Owner."));
 
-  const logsActor = /logEvent\(id, actor, "acc:"/.test(tickets) && /created_by/.test(tickets);
-  const schema = read("supabase/pioassist_phase1.sql");
-  const hasVersion = /\bversion\b/.test(schema) || /\bversion\b/.test(read("supabase/piobot_autopilot.sql"));
+  const logsActor = /logEvent\(updated\.id, actor, "acc:"/.test(tickets) && /created_by/.test(tickets);
+  const hasVersion = /add column if not exists version/.test(schema) && /'content', merged/.test(schema) && /body\.version/.test(tickets);
   out.push(check("ACC Gate", "A3", "PioBot mencatat siapa memberi arahan, agen tujuan, hasil, dan versi yang ditinjau",
     logsActor ? (hasVersion ? PASS : WARN) : FAIL,
-    `${logsActor ? "Pembuat tiket dan setiap keputusan (owner/piocheck + catatan + jam) tercatat di piobot_ticket_events." : "Keputusan tidak tercatat."} ${hasVersion ? "" : "Nomor versi draf belum ada; draf lama hanya ikut dikirim saat revisi."}`,
+    `${logsActor ? "Pembuat tiket dan setiap keputusan (owner/piocheck + catatan + jam) tercatat di piobot_ticket_events." : "Keputusan tidak tercatat."} ${hasVersion ? "Tiap draf bernomor versi, isinya disimpan di riwayat, dan ACC menyebut versinya." : "Nomor versi draf belum ada."}`,
     "Simpan nomor versi draf (v1, v2, …) di tiap hasil agen agar ACC menunjuk versi yang pasti."));
 
-  const conflict = /bertentangan|konflik/i.test(tickets + read("docker/n8n/workflows/pbRouterTiket001.json") + pb);
+  const held = /ditahan_owner/.test(schema) && /holdForOwner/.test(tickets) && /async function resolveHold/.test(tickets) && /data-a="decide"/.test(page);
   out.push(check("ACC Gate", "A4", "PioBot menahan pekerjaan bila arahan bertentangan; Owner melihat kedua arahan dan memutuskan",
-    conflict ? WARN : FAIL,
-    conflict ? "Hanya disebut di instruksi/percakapan, belum ada status 'ditahan' di tiket." : "Belum ada: tiket tidak punya status ditahan atau pembanding dua arahan.",
+    held ? PASS : FAIL,
+    held ? "Status ditahan_owner: dua keputusan berbeda atas versi yang sama atau arahan baru dari orang lain ditahan; Owner melihat keduanya di /acc, putusannya jadi catatan baru. Pertentangan di obrolan bebas tidak dideteksi otomatis." : "Belum ada: tiket tidak punya status ditahan atau pembanding dua arahan.",
     "Tambah status 'ditahan_owner' di tiket + tampilan dua arahan di /acc."));
 
-  const router = read("docker/n8n/workflows/pbRouterTiket001.json");
   const reviseOk = /Tulis catatan revisi/.test(tickets) && /revision_note/.test(router);
   out.push(check("ACC Gate", "A5", "Revisi: catatan wajib, agen menerima catatan + draf sebelumnya",
     reviseOk ? PASS : FAIL, reviseOk ? "Catatan wajib di /acc dan diteruskan router n8n ke agen" : "Catatan revisi tidak sampai ke agen"));
@@ -130,9 +139,9 @@ function staticChecks() {
   out.push(check("ACC Gate", "A6", "Keputusan hanya untuk tiket yang menunggu ACC, tidak bisa dobel",
     atomic ? PASS : FAIL, atomic ? "Dicek di query database (atomik)" : "Tidak ada penjaga status"));
 
-  const autoNext = /psmedia/.test((router.match(/finaliz[\s\S]{0,4000}/) || [""])[0]) && /create_ticket|piobot_agent_create/.test(router);
+  const autoNext = /async function forwardToMedia/.test(tickets) && /await forwardToMedia\(updated\)/.test(tickets);
   out.push(check("ACC Gate", "A7", "Setelah ACC, PioBot meneruskan ke langkah berikutnya (mis. brief → PSMedia)",
-    autoNext ? PASS : WARN, autoNext ? "Router membuat tiket lanjutan" : "Finalisasi hanya menulis 'langkah berikutnya'; tiket lanjutan masih dibuat manusia.",
+    autoNext ? PASS : WARN, autoNext ? "ACC brief PSDraft otomatis membuat tiket PSMedia (sekali; bisa dimatikan saat ACC)" : "Tiket lanjutan masih dibuat manusia.",
     "Tombol 'Lanjut ke PSMedia' di tiket psdraft yang disetujui."));
 
   const code = ["api", "docker", "deploy"].map(dir => {
@@ -152,20 +161,20 @@ function staticChecks() {
   // ---- 3. Divisi dan jadwal ----
   const learnWf = workflow(bp, "learn");
   const recipients = /penerima/i.test(learnWf);
-  const recipImpl = /penerima|recipient/i.test(read("docker/hermes-skills/piobot/piolearn-materi/SKILL.md") + tickets + instr("PioLearn") + instr("PLNote"));
+  const recipImpl = enforced && need({ kind: "plmateri" }) === "both" && /add column if not exists recipients/.test(schema) && /async function setRecipients/.test(tickets) && /data-f="recipients"/.test(page);
   out.push(check("PioLearn", "L1", "Owner meng-ACC versi final dan daftar penerima sebelum publikasi",
-    !recipients ? PASS : recipImpl ? WARN : FAIL,
-    recipImpl ? "Daftar penerima disebut, tetapi belum dikunci di ACC Gate." : "Tiket plmateri tidak punya daftar penerima dan tidak ada ACC Owner khusus versi final.",
+    !recipients ? PASS : recipImpl ? PASS : FAIL,
+    recipImpl ? "plmateri butuh ACC PioCheck (isi) dan Owner (versi final + daftar akun Google penerima); penerima berubah = ACC Owner ulang. Publikasi ke web member belum ada." : "Tiket plmateri tidak punya daftar penerima dan tidak ada ACC Owner khusus versi final.",
     "Tambah kolom 'penerima' di tiket plmateri; Setujui versi final hanya oleh Owner."));
   const clickup = /ClickUp/.test(instr("PLBuild"));
   out.push(check("PioLearn", "L2", "PLBuild menyusun materi dan latihan di ClickUp", clickup ? PASS : WARN, clickup ? "Ada di instruksi PLBuild" : "ClickUp tidak disebut di instruksi PLBuild"));
 
   const pspostCron = /tgl 28|day.*28|28 \*|"28"/i.test(read("docker/n8n/workflows/pbPSPostCron0001.json")) && Boolean(read("docker/hermes-scripts/piobot_pspost_monthly.py"));
   const pspostSkill = read("docker/hermes-skills/piobot/piostudio-pspost/SKILL.md");
-  const research = /riset|apify_riset|google/i.test(pspostSkill);
+  const research = /apify_riset/.test(pspostSkill) && /rag-web-browser/.test(read("docker/hermes-scripts/apify_riset.py")) && /tanggal pemeriksaan/i.test(pspostSkill);
   out.push(check("PioStudio", "D1", "PSPost riset aturan algoritma tiap tanggal 28, perubahan → ACC Owner",
     pspostCron && research ? (roleSplit ? PASS : WARN) : FAIL,
-    `${pspostCron ? "Cron tgl 28 09.00 aktif di kode" : "Cron tgl 28 tidak ditemukan"}; riset ${research ? "lewat Apify (bukan langsung Google)" : "tidak ada"}. ${roleSplit ? "" : "ACC hasilnya belum dibatasi Owner (lihat A2)."}`));
+    `${pspostCron ? "Cron tgl 28 09.00 aktif di kode" : "Cron tgl 28 tidak ditemukan"}; ${research ? "riset Google lewat Apify, mencatat sumber dan tanggal cek" : "riset Google dengan tanggal cek tidak ditemukan"}. ${roleSplit ? "ACC hasilnya hanya Owner." : "ACC hasilnya belum dibatasi Owner (lihat A2)."}`));
   const psmedia = instr("PSMedia");
   const mediaOk = /logo/i.test(psmedia) && /(tidak|jangan)[^.]*posting|memposting/i.test(psmedia);
   out.push(check("PioStudio", "D2", "PSMedia memakai logo ITPIO asli dan tidak pernah memposting", mediaOk ? PASS : FAIL, mediaOk ? "Ada di instruksi PSMedia" : "Aturan logo/posting tidak ditemukan"));
@@ -173,8 +182,8 @@ function staticChecks() {
   // Hanya kode sungguhan (bukan komentar): fungsi/tabel laporan harian.
   const report = /function\s+\w*(dailyReport|laporanHarian)|def\s+\w*laporan_harian|piobot_daily_reports/i.test(read("api/cron/reminders.js") + read("docker/hermes-scripts/piobot_reminders.py") + code);
   out.push(check("Jadwal", "J1", "Rapat 19.00 dan laporan harian 21.00 ke Owner",
-    report ? PASS : WARN, report ? "Ada laporan harian di kode" : "Baru animasi kantor 3D; laporan sungguhan direncanakan di menu Laporan harian aplikasi Android.",
-    "Tahap 3: menu Laporan harian di aplikasi Android."));
+    WARN, report ? "Laporan harian 21.00 sungguhan ada di menu Laporan harian /acc. Rapat 19.00 masih animasi kantor 3D." : "Baru animasi kantor 3D; laporan sungguhan belum ada.",
+    report ? "Rapat 19.00 sengaja animasi (blueprint hanya meminta ringkasan harian); menu yang sama menyusul di aplikasi Android." : "Buat laporan harian."));
 
   // ---- 4. Chat pelanggan (PioBot di /bantuan) ----
   const chat = read("api/_lib/help/chat.js"), admin = read("api/_lib/help/admin.js"), rules = read("api/_lib/help/rules.js");
@@ -215,7 +224,7 @@ async function liveChecks() {
   const events = await supabaseRequest("piobot_ticket_events?select=action,actor,created_at&action=like.acc:*&order=created_at.desc&limit=200") || [];
   out.push(check("Server", "X2", "Ada keputusan manusia yang tercatat (ACC/revisi/tolak)",
     events.length ? PASS : WARN, events.length ? `${events.length} keputusan, terakhir ${events[0].created_at.slice(0, 16)} oleh ${events[0].actor}` : "Belum pernah ada keputusan ACC sama sekali."));
-  const autoWaiting = waiting.filter(t => !/^(owner|piocheck|staff)$/.test(String(t.created_by || "")));
+  const autoWaiting = waiting.filter(t => t.created_by === "autopilot");
   const capped = ["psdraft", "plmateri"].filter(k => autoWaiting.filter(t => t.kind === k).length >= 2);
   out.push(check("Server", "X3", "Autopilot pagi tidak tertahan batas 2 tiket per jenis",
     capped.length ? WARN : PASS, capped.length ? `Autopilot berhenti membuat tiket ${capped.join(", ")} sampai antrean diputuskan.` : "Autopilot punya ruang membuat tiket baru."));
@@ -232,6 +241,11 @@ async function liveChecks() {
   out.push(check("Server", "X6", "HP Owner terdaftar untuk notifikasi (kabar Urgent hanya ke Owner)",
     owners ? PASS : FAIL, `HP terdaftar: Owner ${owners}, PioCheck ${checkers}.`,
     "Login sebagai Owner di pioassist.itpio.id dari HP Owner, lalu aktifkan notifikasi."));
+  let acc = true;
+  try { await supabaseRequest("piobot_tickets?select=version,hold,recipients&limit=1"); } catch (error) { acc = !(error && error.status === 400); }
+  out.push(check("Server", "X7", "Database ACC Gate blueprint (versi, putusan Owner, penerima, quotation) sudah dipasang",
+    acc ? PASS : FAIL, acc ? "Kolom version, hold, recipients ada" : "supabase/piobot_blueprint_acc.sql belum dijalankan: A1, A3, A4, L1 belum berlaku di server.",
+    "Jalankan supabase/piobot_blueprint_acc.sql di Supabase SQL Editor, lalu pasang web dan workflow baru."));
   return out;
 }
 

@@ -86,10 +86,10 @@ const link = (...targets) => ({ main: targets.map(t => (t ? [].concat(t).map(nod
 
 // ---------------------------------------------------------------- Router tiket
 const PROMPT_JS = String.raw`
-const SKILL = { psdraft: 'piostudio-psdraft', psmedia: 'piostudio-psmedia', pspost: 'piostudio-pspost', plmateri: 'piolearn-materi' };
-// Otak per divisi (keputusan Owner): PioLearn = DeepSeek, PioStudio = otak default Hermes. Cadangan otomatis di config Hermes.
-const MODEL = { plmateri: 'pio-deepseek' };
-const DIVISI = { plmateri: 'PioLearn, divisi materi kelas ITPIO' };
+const SKILL = { pgquo: 'piosales-pgquo', psdraft: 'piostudio-psdraft', psmedia: 'piostudio-psmedia', pspost: 'piostudio-pspost', plmateri: 'piolearn-materi' };
+// Otak per divisi (keputusan Owner): PioLearn dan PioSales = DeepSeek, PioStudio = otak default Hermes. Cadangan otomatis di config Hermes.
+const MODEL = { plmateri: 'pio-deepseek', pgquo: 'pio-deepseek' };
+const DIVISI = { plmateri: 'PioLearn, divisi materi kelas ITPIO', pgquo: 'PioSales, divisi penjualan gadget dan sparepart ITPIO' };
 const HELP_SYSTEM = 'Kamu PioBot, CS ITPIO. Jawab pertanyaan tiket secara singkat, ramah, dan akurat dalam bahasa Indonesia. Sebut dirimu "aku" (bukan "saya"), sapa penanya "kamu" (bukan "Anda"), jangan pakai tanda pisah panjang (— atau –), dan jangan pernah menyebut Surabaya atau Sidoarjo. Jangan menjanjikan harga, stok, atau jadwal pasti; tandai hal yang perlu dikonfirmasi Owner. Jangan sebut nama model AI. Tulis sebagai teks biasa tanpa Markdown (tanpa **, #, tabel) dan tanpa basa-basi pembuka seperti "Tentu saja".';
 return $input.all().map(item => {
   const t = item.json;
@@ -103,11 +103,12 @@ return $input.all().map(item => {
     req.deadline ? 'Tenggat: ' + req.deadline : '',
     req.month ? 'Bulan target: ' + req.month : '',
     req.pillar ? 'Pilar / jalur: ' + req.pillar : '',
+    t.version ? 'Versi draf sekarang: ' + t.version : '',
     req.auto ? 'Mode: AUTOPILOT (tidak ada yang memberi perintah; pilih topik sendiri sesuai skill, lalu tulis bagian "Pertanyaan untuk Owner" bila ada yang ragu).' : ''
   ].filter(Boolean);
   const prev = t.result && t.result.content;
   if (t.revision_note) {
-    lines.push('', 'Catatan revisi dari Owner/PioCheck: ' + t.revision_note);
+    lines.push('', 'Catatan revisi dari ' + (t.revision_by === 'owner' ? 'Owner' : 'Owner/PioCheck') + ': ' + t.revision_note);
     if (prev) lines.push('', 'Draf sebelumnya:', String(prev).slice(0, 6000));
   }
   const useHermes = Boolean(SKILL[t.kind]);
@@ -157,18 +158,26 @@ return { json: {
 
 const FINAL_JS = String.raw`
 const NEXT = {
-  psdraft: 'Draf disetujui. Lanjutkan produksi: buat tiket PSMedia bila butuh aset, atau masukkan ke ClickUp dari Workspace.',
+  pgquo: 'Quotation disetujui. Sampaikan ke customer lewat PioBot; pengiriman tetap dilakukan manusia.',
+  psdraft: 'Draf disetujui. PioBot meneruskan ke PSMedia untuk spesifikasi aset (bila belum, pakai tombol Lanjut ke PSMedia).',
   psmedia: 'Spesifikasi aset disetujui. Siap dikirim ke API media (carousel / video 10 dtk / audio).',
   pspost: 'Rencana posting disetujui. Jadwalkan konten sesuai tabel; tiap konten tetap lewat ACC sebelum tayang.',
   plmateri: 'Materi kelas disetujui. PLNote melengkapi paket kelas (jadwal, biaya, peserta); bagikan hanya ke peserta yang berhak.',
   help: 'Jawaban disetujui dan siap dikirim ke penanya.'
 };
-return $input.all().map(item => ({ json: {
-  p_ticket_id: item.json.id,
-  p_status: 'done',
-  p_result: { finalized_at: new Date().toISOString(), next_step: NEXT[item.json.kind] || 'Selesai.' },
-  p_note: 'Difinalisasi n8n setelah ACC.'
-} }));`;
+return $input.all().map(item => {
+  const t = item.json;
+  const to = Array.isArray(t.recipients) ? t.recipients : [];
+  const next = t.kind === 'plmateri' && to.length
+    ? 'Versi ' + t.version + ' disahkan. Bagikan hanya ke ' + to.length + ' penerima yang disahkan Owner: ' + to.join(', ')
+    : NEXT[t.kind] || 'Selesai.';
+  return { json: {
+    p_ticket_id: t.id,
+    p_status: 'done',
+    p_result: { finalized_at: new Date().toISOString(), next_step: next },
+    p_note: 'Difinalisasi n8n setelah ACC' + (t.version ? ' (versi ' + t.version + ').' : '.')
+  } };
+});`;
 
 const router = {
   id: "pbRouterTiket001",
@@ -300,10 +309,42 @@ const autopilot = {
   pinData: {}
 };
 
+// ---------------------------------------------------------------- Hasil kantor 3D → tiket ACC Gate
+// Dipanggil docker/hermes-scripts/acc_ajukan.py. Isian diperiksa lagi oleh RPC piobot_agent_submit.
+const AJUKAN_JS = String.raw`
+const b = ($json.body && typeof $json.body === 'object') ? $json.body : {};
+const kind = String(b.kind || '');
+const title = String(b.title || '').trim().slice(0, 200);
+const content = String(b.content || '').trim().slice(0, 40000);
+if (!['pgquo', 'psdraft', 'psmedia', 'pspost', 'plmateri'].includes(kind) || !title || !content) throw new Error('isian pengajuan tidak lengkap');
+return { json: { p_kind: kind, p_title: title, p_content: content, p_request: { brief: String(b.brief || '').slice(0, 4000) } } };`;
+
+const ajukanHook = webhook("Kantor 3D · ajukan ACC", [0, 300], "pio-ajukan", "7b2f4c18-93ad-4e07-a1c5-5d8e6f0b2a04");
+ajukanHook.parameters.responseMode = "lastNode";
+const ajukan = {
+  id: "pbAccSubmit00001",
+  name: "PioBot · Ajukan Hasil Kantor ke ACC Gate",
+  active: true,
+  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all" },
+  nodes: [
+    ajukanHook,
+    code("Periksa isian", [240, 300], AJUKAN_JS, "runOnceForEachItem"),
+    http(`Buat tiket menunggu ACC (${DB})`, [480, 300], {
+      url: SUPABASE + "piobot_agent_submit", cred: "agent", headers: supaHeaders,
+      jsonBody: "={{ JSON.stringify($json) }}"
+    })
+  ],
+  connections: {
+    "Kantor 3D · ajukan ACC": link("Periksa isian"),
+    "Periksa isian": link(`Buat tiket menunggu ACC (${DB})`)
+  },
+  pinData: {}
+};
+
 const outArg = process.argv.indexOf("--out");
 const out = outArg > 1 && process.argv[outArg + 1] ? path.resolve(process.argv[outArg + 1]) : path.join(__dirname, "workflows");
 fs.mkdirSync(out, { recursive: true });
-for (const wf of [router, pspost, autopilot]) {
+for (const wf of [router, pspost, autopilot, ajukan]) {
   const file = path.join(out, wf.id + ".json");
   fs.writeFileSync(file, JSON.stringify(wf, null, 2) + "\n");
   console.log("wrote", path.relative(process.cwd(), file));

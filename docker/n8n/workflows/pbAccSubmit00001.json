@@ -1,0 +1,118 @@
+{
+  "id": "pbAccSubmit00001",
+  "name": "PioBot · Ajukan Hasil Kantor ke ACC Gate",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all"
+  },
+  "nodes": [
+    {
+      "id": "kantor-3d-ajukan-acc",
+      "name": "Kantor 3D · ajukan ACC",
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "7b2f4c18-93ad-4e07-a1c5-5d8e6f0b2a04",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pio-ajukan",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pbWebhookSecret1",
+          "name": "PioBot Webhook Secret (cron Hermes)"
+        }
+      }
+    },
+    {
+      "id": "periksa-isian",
+      "name": "Periksa isian",
+      "position": [
+        240,
+        300
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst b = ($json.body && typeof $json.body === 'object') ? $json.body : {};\nconst kind = String(b.kind || '');\nconst title = String(b.title || '').trim().slice(0, 200);\nconst content = String(b.content || '').trim().slice(0, 40000);\nif (!['pgquo', 'psdraft', 'psmedia', 'pspost', 'plmateri'].includes(kind) || !title || !content) throw new Error('isian pengajuan tidak lengkap');\nreturn { json: { p_kind: kind, p_title: title, p_content: content, p_request: { brief: String(b.brief || '').slice(0, 4000) } } };"
+      }
+    },
+    {
+      "id": "buat-tiket-menunggu-acc-db-lokal-",
+      "name": "Buat tiket menunggu ACC (DB lokal)",
+      "position": [
+        480,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://piobot-rest:3000/rpc/piobot_agent_submit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pbAgentSecret001",
+          "name": "PioBot Agent Secret (Supabase RPC)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Kantor 3D · ajukan ACC": {
+      "main": [
+        [
+          {
+            "node": "Periksa isian",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Periksa isian": {
+      "main": [
+        [
+          {
+            "node": "Buat tiket menunggu ACC (DB lokal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}

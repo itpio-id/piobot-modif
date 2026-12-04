@@ -62,7 +62,8 @@ dijalankan otomatis berurutan:
 3. `piosales-app/supabase/piosales_auth.sql`
 4. `supabase/piobot_unified_workspace.sql`
 5. `supabase/pioassist_phase1.sql` – tiket, ACC, RPC agen
-6. `postgres/90-agent-secret.sh` – daftarkan hash `PIOBOT_AGENT_SECRET`
+6. `supabase/piobot_blueprint_acc.sql` – versi draf, putusan Owner, penerima, quotation PioSales
+7. `postgres/90-agent-secret.sh` – daftarkan hash `PIOBOT_AGENT_SECRET`
 
 Migrasi baru untuk database yang sudah ada: jalankan manual, mis.
 `docker exec -i piobot-db psql -U postgres -d piobot < supabase/<file>.sql`.

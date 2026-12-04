@@ -226,7 +226,7 @@ test.describe("agent RPC in Supabase", () => {
   });
 
   test("every agent RPC runs the check before doing anything", () => {
-    for (const name of ["piobot_agent_claim", "piobot_agent_report", "piobot_agent_create"]) {
+    for (const name of ["piobot_agent_claim", "piobot_agent_report", "piobot_agent_create", "piobot_agent_submit"]) {
       const body = fn(name);
       assert.match(body, /security definer/i, name);
       const declare = /\bdeclare\b([\s\S]*?)\bbegin\b/i.exec(body);
@@ -234,10 +234,10 @@ test.describe("agent RPC in Supabase", () => {
     }
   });
 
-  test("anon (the publishable key) can execute only the four secret-checked agent RPCs", () => {
+  test("anon (the publishable key) can execute only the five secret-checked agent RPCs", () => {
     const grantedToAnon = [...all.matchAll(/grant\s+execute\s+on\s+function\s+public\.(\w+)\([^)]*\)\s+to\s+([^;]+);/gi)]
       .filter(([, , roles]) => /\banon\b|\bpublic\b|\bauthenticated\b/i.test(roles)).map(([, name]) => name).filter((name, i, list) => list.indexOf(name) === i).sort();
-    assert.deepEqual(grantedToAnon, ["piobot_agent_autopilot", "piobot_agent_claim", "piobot_agent_create", "piobot_agent_report"]);
+    assert.deepEqual(grantedToAnon, ["piobot_agent_autopilot", "piobot_agent_claim", "piobot_agent_create", "piobot_agent_report", "piobot_agent_submit"]);
     // Autopilot juga wajib memeriksa secret agen sebelum membuat tiket.
     assert.match(all, /function public\.piobot_agent_autopilot[\s\S]*?agent_name text := public\.piobot_agent_check\(\);/);
     assert.match(all, /revoke all on function public\.piobot_agent_check\(\) from public, anon, authenticated;/);

@@ -1,5 +1,6 @@
 const webpush = require("web-push");
 const { googleAccessToken, supabaseConfig, supabaseRequest } = require("../_lib/integrations");
+const { approvalPolicy } = require("../_lib/acc/rules");
 
 const CALENDAR = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 const TZ = "Asia/Jakarta";
@@ -80,6 +81,11 @@ function ticketNotice(ticket) {
     return { title: `PioBot · tugas ${divisi} gagal`, body: `${ticket.title}
 Cek tiketnya di ACC Gate; bisa dibuat ulang bila perlu.` };
   }
+  if (ticket.status === "ditahan_owner") {
+    const type = ticket.hold && ticket.hold.type === "konflik" ? "dua arahan bertentangan" : "usulan perubahan dari PioCheck";
+    return { title: "PioBot · butuh putusan Owner", body: `${ticket.title}
+Ada ${type}. Pekerjaan ditahan sampai diputuskan di ACC Gate.` };
+  }
   const questions = Array.isArray(result.questions) ? result.questions.filter(q => typeof q === "string" && q.trim()) : [];
   if (questions.length) {
     const more = questions.length > 1 ? `
@@ -88,17 +94,23 @@ Cek tiketnya di ACC Gate; bisa dibuat ulang bila perlu.` };
 ❓ ${questions[0].slice(0, 200)}${more}
 Jawab lewat tombol Revisi di ACC Gate.` };
   }
-  return { title: `PioBot · draf ${divisi} siap ACC`, body: `${auto ? "Dibuat otomatis: " : ""}${ticket.title}` };
+  const need = approvalPolicy(ticket).need;
+  const who = need === "owner" ? "\nHanya Owner yang bisa meng-ACC." : need === "both" ? "\nPerlu PioCheck (isi) dan Owner (versi final + penerima)." : "";
+  return { title: `PioBot · draf ${divisi} siap ACC`, body: `${auto ? "Dibuat otomatis: " : ""}${ticket.title}${who}` };
 }
 
 async function notifyTickets(subscriptionRows, now) {
   const since = new Date(now.getTime() - 6 * 60 * 60_000).toISOString();
-  const tickets = await supabaseRequest("piobot_tickets?select=id,agent,kind,title,request,status,result,updated_at&status=in.(awaiting_acc,failed)&updated_at=gte." + encodeURIComponent(since) + "&order=updated_at.asc&limit=20") || [];
+  // select=* supaya tetap jalan sebelum dan sesudah kolom version/hold ditambahkan.
+  const tickets = await supabaseRequest("piobot_tickets?select=*&status=in.(awaiting_acc,failed,ditahan_owner)&updated_at=gte." + encodeURIComponent(since) + "&order=updated_at.asc&limit=20") || [];
   let sent = 0;
   for (const ticket of tickets) {
     const notice = ticketNotice(ticket);
     const key = `ticket:${ticket.id}:${ticket.status}:${ticket.updated_at}`;
-    if (await sendToOwner(subscriptionRows, key, "ticket-" + ticket.status, ticket.id, { ...notice, url: "/acc", tag: "piobot-ticket-" + ticket.id })) sent += 1;
+    // Putusan atas tiket yang ditahan hanya urusan Owner.
+    const targets = ticket.status === "ditahan_owner" ? subscriptionRows.filter(row => (row.role || "owner") === "owner") : subscriptionRows;
+    if (!targets.length) continue;
+    if (await sendToOwner(targets, key, "ticket-" + ticket.status, ticket.id, { ...notice, url: "/acc", tag: "piobot-ticket-" + ticket.id })) sent += 1;
   }
   return sent;
 }
@@ -259,3 +271,4 @@ module.exports = async function handler(req, res) {
 };
 
 module.exports.notifyComplaints = notifyComplaints;
+module.exports.notifyTickets = notifyTickets;

@@ -93,6 +93,7 @@ services:
       - ../supabase/piobot_unified_workspace.sql:/docker-entrypoint-initdb.d/03-piobot-unified-workspace.sql:ro
       - ../supabase/pioassist_phase1.sql:/docker-entrypoint-initdb.d/04-pioassist-phase1.sql:ro
       - ../supabase/piobot_named_accounts.sql:/docker-entrypoint-initdb.d/05-piobot-named-accounts.sql:ro
+      - ../supabase/piobot_blueprint_acc.sql:/docker-entrypoint-initdb.d/06-piobot-blueprint-acc.sql:ro
       - ./postgres/90-agent-secret.sh:/docker-entrypoint-initdb.d/90-agent-secret.sh:ro
     # Untuk alat DB di laptop (psql, DBeaver): localhost:54329, user postgres.
     ports:

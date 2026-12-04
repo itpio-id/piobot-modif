@@ -16,6 +16,8 @@ test("audit: every check has a known status, and the parts already built pass", 
   assert.ok(rows.length >= 20);
   for (const r of rows) assert.ok([audit.PASS, audit.WARN, audit.FAIL].includes(r.status), r.id);
   const byId = Object.fromEntries(rows.map(r => [r.id, r.status]));
-  for (const id of ["T1", "T2", "A5", "A6", "A8", "C1", "C2", "C3", "K1"]) assert.equal(byId[id], audit.PASS, id);
+  for (const id of ["T1", "T2", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "L1", "D1", "C1", "C2", "C3", "K1"]) assert.equal(byId[id], audit.PASS, id);
+  // Yang memang belum penuh tidak boleh diam-diam dianggap lulus.
+  for (const id of ["P1", "J1"]) assert.equal(byId[id], audit.WARN, id);
   assert.match(audit.toMarkdown(rows), /\| T1 \| Tim \|/);
 });

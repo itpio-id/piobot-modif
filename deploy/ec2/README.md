@@ -69,6 +69,19 @@ Editor n8n / dashboard 9Router / dashboard Hermes lewat SSH tunnel (IP tetap di 
 ssh -L 5678:172.30.10.10:5678 -L 20128:172.30.10.11:20128 -L 9119:172.30.10.12:9119 ubuntu@<server>
 ```
 
+## Pembaruan ACC Gate sesuai blueprint
+
+Urutannya penting. Sebelum langkah 1, web lama tetap jalan; web baru tanpa langkah 1 hanya menolak fitur barunya.
+
+1. Supabase SQL Editor: jalankan `supabase/piobot_keluhan_v2.sql` (bila belum), lalu
+   `supabase/piobot_blueprint_acc.sql`. Keduanya hanya menambah dan aman diulang.
+2. Di server: ambil kode terbaru, lalu `cd ~/pioassist/deploy/ec2 && docker compose up -d --build`
+   dan `docker compose restart hermes-agent` (skill `piosales-pgquo` dan skrip `acc_ajukan.py`).
+3. `./n8n-workflows.sh` (router baru + workflow `pbAccSubmit00001`).
+4. Salin `deploy/ec2/hermes3d/tim-pio.json` ke `/opt/hermes3d-kit/`, lalu
+   `sudo bash /opt/hermes3d-kit/pasang-ulang.sh` (instruksi PioBot mengajukan hasil kantor ke ACC Gate).
+5. Cek: `node scripts/audit-blueprint.cjs --live --json` di kontainer web.
+
 ## Cek kesehatan
 
 ```bash

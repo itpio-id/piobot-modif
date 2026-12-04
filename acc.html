@@ -5,11 +5,12 @@
 <meta name="theme-color" content="#0c1115">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/piobot-32.png">
 <title>ACC Gate PioAssist</title>
-<meta name="description" content="Tiket PioAssist: draf PioStudio dan PioLearn dari Hermes menunggu ACC Owner atau PioCheck.">
+<meta name="description" content="Tiket PioAssist: draf PioSales, PioStudio, dan PioLearn menunggu ACC Owner atau PioCheck.">
 <style>
 :root{--bg:#0b1014;--surface:#11191f;--surface2:#172229;--line:#25343c;--ink:#eef4f4;--muted:#96a9ae;--mint:#75efc0;--blue:#82b9ff;--gold:#e2b47a;--danger:#ff8b83;--input-bg:#0b1216;--soft-border:#304149;--radius:16px}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f2f6f7;--surface:#fff;--surface2:#f3f7f8;--line:#d5e0e3;--ink:#182b32;--muted:#4d626a;--mint:#087f66;--blue:#347ac4;--gold:#835710;--danger:#b73530;--input-bg:#fbfcfd;--soft-border:#c7d5d9}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif}
 button,input,textarea,select{font:inherit;color:inherit}
 a{color:var(--mint)}
@@ -46,6 +47,19 @@ textarea{min-height:84px;resize:vertical}
 .pill.done,.pill.approved,.pill.finalizing{border-color:var(--mint);color:var(--mint)}
 .pill.failed,.pill.rejected{border-color:var(--danger);color:var(--danger)}
 .pill.processing,.pill.new,.pill.revision{border-color:var(--blue);color:var(--blue)}
+.pill.ditahan_owner{border-color:var(--danger);color:var(--danger)}
+.dirs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:8px}
+.dir{border:1px solid var(--soft-border);border-radius:10px;padding:10px;background:var(--surface2);display:grid;gap:6px;align-content:start}
+.dir p{margin:0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rule{margin-top:8px;font-size:13px;color:var(--gold)}
+.box{margin-top:10px;display:grid;gap:6px}
+.box textarea{min-height:44px}
+.check{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.check input{width:auto}
+.dot{display:inline-block;width:8px;height:8px;border-radius:99px;background:var(--danger);margin-left:6px;vertical-align:middle}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.report h3{font-size:13px;margin:14px 0 4px}
+.report ul{margin:0;padding-left:18px;font-size:13px;overflow-wrap:anywhere}
 .meta{font-size:12px;color:var(--muted)}
 .result{white-space:pre-wrap;margin:10px 0 0;padding:12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:14px;max-height:420px;overflow:auto}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:flex-start}
@@ -65,11 +79,12 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
 <div class="wrap">
   <header>
     <div>
-      <div class="eyebrow">PioAssist · PioBot + PioStudio + PioLearn</div>
+      <div class="eyebrow">PioAssist · PioBot + PioSales + PioStudio + PioLearn</div>
       <h1>ACC Gate</h1>
     </div>
     <span class="sp"></span>
     <a href="/" class="btn">← Workspace</a>
+    <button class="btn" id="report-open" type="button" hidden>Laporan harian<span class="dot" id="report-dot" hidden></span></button>
     <button class="btn" id="notify" type="button" hidden>Aktifkan notifikasi HP</button>
     <button class="btn" id="refresh" type="button">Muat ulang</button>
   </header>
@@ -79,19 +94,27 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     <p class="meta">Halaman ini hanya untuk Owner dan PioCheck. Masuk di <a href="/">Workspace PioBot</a>, lalu kembali ke sini.</p>
   </section>
 
+  <section class="card report" id="report-card" hidden>
+    <h2>Laporan harian</h2>
+    <p class="meta">Ringkasan PioBot untuk Owner dan PioCheck, ditutup tiap pukul 21.00 WIB. Tidak ada notifikasi berbunyi; titik merah berarti ada laporan baru.</p>
+    <label>Tanggal laporan <select id="report-day"></select></label>
+    <div id="report-body"></div>
+  </section>
+
   <section class="card" id="create-card" hidden>
     <h2>Tiket baru untuk agen</h2>
     <form id="create" class="grid">
       <label>Jenis
         <select name="kind" required>
-          <option value="psdraft">PSDraft · brief & ide konten</option>
+          <option value="pgquo">PGQuo · quotation PioSales</option>
+          <option value="psdraft" selected>PSDraft · brief & ide konten</option>
           <option value="psmedia">PSMedia · aset visual / video 10 dtk / audio</option>
           <option value="pspost">PSPost · rencana posting bulanan</option>
           <option value="plmateri">PioLearn · materi kelas / pelatihan</option>
           <option value="help">PioBot · pertanyaan / bantuan</option>
         </select>
       </label>
-      <label>Kanal
+      <label id="f-channel">Kanal
         <input name="channel" value="TikTok + YouTube Shorts" maxlength="60">
       </label>
       <label class="full">Judul
@@ -99,6 +122,9 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
       </label>
       <label class="full">Brief
         <textarea name="brief" maxlength="4000" placeholder="Tujuan, produk/layanan, gaya bahasa, hal yang wajib/terlarang…"></textarea>
+      </label>
+      <label class="full" id="f-recipients" hidden>Akun Google penerima materi (boleh diisi nanti)
+        <textarea name="recipients" maxlength="20000" placeholder="peserta1@gmail.com, peserta2@gmail.com"></textarea>
       </label>
       <label>Target audiens
         <input name="audience" maxlength="200" placeholder="UMKM lokal">
@@ -113,6 +139,7 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
 
   <section class="card" id="list-card" hidden>
     <h2>Tiket</h2>
+    <p class="meta">Hak ACC: PioCheck cukup untuk media, brief, jawaban, dan quotation. Rencana posting, quotation yang barang/jumlah/harganya berubah, dan usulan perubahan menunggu Owner. Materi PioLearn perlu keduanya.</p>
     <p class="meta">Autopilot: PioStudio menyiapkan draf konten tiap Senin, Rabu, Jumat dan PioLearn menyiapkan materi kelas tiap Selasa, Kamis (08.00 WIB). Kalau agen ragu, pertanyaannya muncul di kotak kuning; jawab di kolom catatan lalu tekan Revisi.</p>
     <div class="tabs" id="tabs">
       <button type="button" data-f="awaiting_acc" class="on">Menunggu ACC</button>
@@ -150,8 +177,12 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
 (() => {
   const $ = s => document.querySelector(s);
   const ACTIVE = ["new", "processing", "revision", "approved", "finalizing"];
+  const HUMAN = ["awaiting_acc", "ditahan_owner"];
   const CLOSED = ["done", "rejected", "failed"];
-  const LABEL = { new: "baru", processing: "diproses agen", awaiting_acc: "menunggu ACC", revision: "revisi", approved: "di-ACC", finalizing: "finalisasi", done: "selesai", rejected: "ditolak", failed: "gagal" };
+  const LABEL = { new: "baru", processing: "diproses agen", awaiting_acc: "menunggu ACC", revision: "revisi", approved: "di-ACC", finalizing: "finalisasi", done: "selesai", rejected: "ditolak", failed: "gagal", ditahan_owner: "menunggu putusan Owner" };
+  const WHO = { owner: "Owner", piocheck: "PioCheck", piobot: "PioBot" };
+  const ACT = { create: "arahan awal", approve: "ACC", revise: "minta revisi", reject: "tolak", arahan: "arahan baru" };
+  let me = "";
   let items = [];
   let filter = "awaiting_acc";
   try { filter = localStorage.getItem("acc-filter") || filter; } catch {}
@@ -183,39 +214,80 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     return q.filter(x => typeof x === "string" && x.trim());
   }
 
+  const short = v => v.length > 600 ? v.slice(0, 600) + "…" : v;
+
+  // Tiket yang ditahan: Owner melihat tiap arahan dan memutuskan.
+  function holdBox(t) {
+    const hold = t.status === "ditahan_owner" && t.hold;
+    if (!hold) return "";
+    const owner = me === "owner";
+    const clash = hold.type === "konflik";
+    return `<div class="ask"><strong>${clash ? "Ditahan: dua arahan bertentangan" : "Usulan perubahan dari PioCheck"}</strong>
+      <div class="dirs">${hold.items.map((i, n) => `<div class="dir"><div class="meta">${esc(WHO[i.actor] || i.actor)} · ${esc(ACT[i.action] || i.action)} · ${esc(when(i.at))}</div><p>${esc(short(i.text || "(tanpa catatan)"))}</p>${owner ? `<div><button class="btn primary" data-a="decide" data-pick="${n}" type="button">${clash ? "Pakai arahan ini" : "Setujui usulan"}</button></div>` : ""}</div>`).join("")}</div>
+      ${owner ? `<div class="box"><textarea data-f="decide" placeholder="Koreksi atau tambahan Owner" maxlength="2000"></textarea><div class="actions"><button class="btn warn" data-a="decide" data-pick="koreksi" type="button">Kirim koreksi saya</button><button class="btn danger" data-a="decide" data-pick="batal" type="button">${clash ? "Batalkan arahan baru" : "Tolak usulan"}</button></div></div>` : '<div class="meta">Pekerjaan ditahan sampai Owner memutuskan.</div>'}
+    </div>`;
+  }
+
+  function recipientBox(t) {
+    if (t.kind !== "plmateri") return "";
+    const editable = !["finalizing", "rejected", "failed", "ditahan_owner"].includes(t.status);
+    const marks = t.status === "awaiting_acc" ? `<div class="meta">Isi diperiksa PioCheck: ${t.approvals.piocheck ? "sudah ✓" : "belum"} · Versi final + penerima disahkan Owner: ${t.approvals.owner ? "sudah ✓" : "belum"}</div>` : "";
+    if (!editable) return t.recipients.length ? `<div class="meta">Penerima (${t.recipients.length}): ${esc(t.recipients.join(", "))}</div>` : "";
+    return `${marks}<div class="box"><label>Akun Google penerima (${t.recipients.length})<textarea data-f="recipients" maxlength="20000" placeholder="peserta1@gmail.com, peserta2@gmail.com">${esc(t.recipients.join("\n"))}</textarea></label><div><button class="btn" data-a="recipients" type="button">Simpan penerima</button></div></div>`;
+  }
+
+  function decisionBox(t) {
+    const material = t.kind === "plmateri";
+    const done = material && t.approvals[me];
+    const label = material ? (me === "owner" ? "Sahkan versi final + penerima" : "ACC isi materi") : "ACC";
+    return `${t.policy.reason ? `<div class="rule">${esc(t.policy.reason)}</div>` : ""}
+      ${t.kind === "psdraft" ? '<label class="check"><input type="checkbox" data-f="forward" checked> Setelah ACC, teruskan ke PSMedia</label>' : ""}
+      <div class="actions">
+        <textarea data-f="note" placeholder="${questionsOf(t).length ? "Jawab pertanyaan agen di sini, lalu tekan tombol revisi" : "Catatan (wajib untuk revisi)"}" maxlength="2000"></textarea>
+        <button class="btn primary" data-a="approve" type="button"${t.canApprove && !done ? "" : " disabled"}>${done ? "Sudah kamu ACC ✓" : label}</button>
+        <button class="btn warn" data-a="revise" type="button">${me === "owner" ? "Revisi" : "Usulkan revisi ke Owner"}</button>
+        <button class="btn danger" data-a="reject" type="button">Tolak</button>
+      </div>`;
+  }
+
   function render() {
     for (const b of document.querySelectorAll("#tabs button")) b.classList.toggle("on", b.dataset.f === filter);
-    const shown = items.filter(t => filter === "all" || (filter === "active" ? ACTIVE.includes(t.status) : filter === "closed" ? CLOSED.includes(t.status) : t.status === filter));
+    const shown = items.filter(t => filter === "all" || (filter === "active" ? ACTIVE.includes(t.status) : filter === "closed" ? CLOSED.includes(t.status) : HUMAN.includes(t.status)));
     if (!shown.length) { $("#list").innerHTML = '<div class="empty">Tidak ada tiket di sini.</div>'; return; }
     $("#list").innerHTML = shown.map(t => `
-      <article class="ticket" data-id="${esc(t.id)}">
-        <div class="top"><strong>${esc(t.title)}</strong><span class="pill ${esc(t.status)}">${esc(LABEL[t.status] || t.status)}</span>${t.request && t.request.auto ? '<span class="pill auto">otomatis</span>' : ""}</div>
-        <div class="meta">${esc(t.kindLabel)} · oleh ${esc(t.createdBy)} · diperbarui ${esc(when(t.updatedAt))}</div>
-        ${t.request && t.request.brief ? `<div class="meta">Brief: ${esc(t.request.brief)}</div>` : ""}
+      <article class="ticket" data-id="${esc(t.id)}" data-version="${esc(t.version)}">
+        <div class="top"><strong>${esc(t.title)}</strong><span class="pill ${esc(t.status)}">${esc(LABEL[t.status] || t.status)}</span>${t.version ? `<span class="pill">v${esc(t.version)}</span>` : ""}${t.request && t.request.auto ? '<span class="pill auto">otomatis</span>' : ""}</div>
+        <div class="meta">${esc(t.kindLabel)} · oleh ${esc(WHO[t.createdBy] || t.createdBy)} · diperbarui ${esc(when(t.updatedAt))}</div>
+        ${t.request && t.request.brief ? `<div class="meta">Brief: ${esc(short(t.request.brief))}</div>` : ""}
         ${t.revisionNote ? `<div class="meta">Catatan revisi: ${esc(t.revisionNote)}</div>` : ""}
+        ${holdBox(t)}
         ${questionsOf(t).length ? `<div class="ask"><strong>Pertanyaan agen untukmu</strong><ol>${questionsOf(t).map(q => `<li>${esc(q)}</li>`).join("")}</ol></div>` : ""}
         ${t.result ? `<div class="result">${renderBotText(resultText(t.result))}</div>` : ""}
-        ${t.status === "awaiting_acc" ? `
-          <div class="actions">
-            <textarea placeholder="${questionsOf(t).length ? "Jawab pertanyaan agen di sini, lalu tekan Revisi" : "Catatan (wajib untuk revisi)"}" maxlength="2000"></textarea>
-            <button class="btn primary" data-a="approve" type="button">ACC</button>
-            <button class="btn warn" data-a="revise" type="button">Revisi</button>
-            <button class="btn danger" data-a="reject" type="button">Tolak</button>
-          </div>` : ""}
-        ${t.events && t.events.length ? `<details><summary>Riwayat (${t.events.length})</summary><ul class="log">${t.events.map(e => `<li>${esc(when(e.at))} · ${esc(e.actor)} · ${esc(e.action)}${e.note ? " — " + esc(e.note) : ""}</li>`).join("")}</ul></details>` : ""}
+        ${t.result && t.result.next_step ? `<div class="meta">Langkah berikutnya: ${esc(t.result.next_step)}</div>` : ""}
+        ${recipientBox(t)}
+        ${t.status === "awaiting_acc" ? decisionBox(t) : ""}
+        ${t.kind === "psdraft" && ["approved", "finalizing", "done"].includes(t.status) && !t.forwarded ? '<div class="actions"><button class="btn primary" data-a="forward" type="button">Lanjut ke PSMedia</button></div>' : ""}
+        ${["new", "processing", "revision", "approved"].includes(t.status) ? `<details><summary>Beri arahan lain</summary><div class="box"><textarea data-f="arahan" placeholder="Arahan baru. Bila berbeda dengan arahan orang lain, tiket ditahan untuk putusan Owner." maxlength="2000"></textarea><div><button class="btn warn" data-a="arahan" type="button">Kirim arahan</button></div></div></details>` : ""}
+        ${t.events && t.events.length ? `<details><summary>Riwayat (${t.events.length})</summary><ul class="log">${t.events.map(e => `<li>${esc(when(e.at))} · ${esc(WHO[e.actor] || e.actor)} · ${esc(e.action)}${e.version ? " · v" + esc(e.version) : ""}${e.note ? " — " + esc(e.note) : ""}</li>`).join("")}</ul></details>` : ""}
         <div class="status" role="status"></div>
       </article>`).join("");
   }
 
-  async function load() {
+  // Jangan menimpa catatan atau daftar penerima yang sedang diketik.
+  const dirty = () => [...document.querySelectorAll("#list textarea")].some(x => x === document.activeElement || x.value !== x.defaultValue);
+
+  async function load(force) {
     try {
       const data = await api("GET");
+      if (!force && dirty()) return;
       items = data.items || [];
+      me = data.me || "";
       $("#login-card").hidden = true;
       $("#create-card").hidden = false;
       $("#list-card").hidden = false;
       render();
       syncNotify();
+      loadReport();
     } catch (e) {
       if (e.status === 401 || e.status === 403) { $("#login-card").hidden = false; return; }
       $("#list-card").hidden = false;
@@ -231,20 +303,83 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     render();
   });
 
+  // Menu Laporan harian.
+  let report = null;
+  const seenKey = "acc-report-seen";
+  const seen = () => { try { return localStorage.getItem(seenKey) || ""; } catch { return ""; } };
+  const listOf = (title, rows) => rows.length ? `<h3>${esc(title)} (${rows.length})</h3><ul>${rows.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : "";
+  function renderReport() {
+    const day = report.reports.find(r => r.id === $("#report-day").value) || report.reports[0];
+    const c = day.complaints;
+    const prio = Object.entries(c.byPriority).map(([k, n]) => k + " " + n).join(", ");
+    $("#report-body").innerHTML = `
+      <div class="meta">${esc(when(day.from))} sampai ${esc(when(day.to))}</div>
+      <div class="stats"><span class="pill">${day.created.length} tugas baru</span><span class="pill">${day.drafted.length} draf</span><span class="pill done">${day.done.length} selesai</span><span class="pill ${day.failed.length ? "failed" : ""}">${day.failed.length} gagal</span><span class="pill">${c.total} chat pelanggan${prio ? " (" + esc(prio) + ")" : ""}</span></div>
+      ${listOf("Keputusan dan arahan", day.decisions.map(d => (WHO[d.actor] || d.actor) + " " + d.text + ": " + d.title + (d.note ? " (" + short(d.note) + ")" : "")))}
+      ${listOf("Draf baru dari agen", day.drafted)}
+      ${listOf("Selesai", day.done)}
+      ${listOf("Gagal", day.failed)}
+      ${listOf("Saat ini menunggu putusan Owner", report.held.map(t => t.title + " · " + t.hours + " jam"))}
+      ${listOf("Saat ini menunggu ACC", report.waiting.map(t => t.title + " · " + t.hours + " jam"))}
+      ${!day.decisions.length && !day.drafted.length && !day.done.length ? '<div class="empty">Tidak ada kegiatan tiket pada periode ini.</div>' : ""}`;
+  }
+  async function loadReport() {
+    try {
+      const res = await fetch("/api/tickets?report=harian", { credentials: "same-origin" });
+      if (!res.ok) return;
+      report = await res.json();
+      if (!report.reports || !report.reports.length) return;
+      const select = $("#report-day"), keep = select.value;
+      select.innerHTML = report.reports.map(r => `<option value="${esc(r.id)}">${esc(new Date(r.id + "T12:00:00+07:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" }))}</option>`).join("");
+      if (report.reports.some(r => r.id === keep)) select.value = keep;
+      $("#report-open").hidden = false;
+      $("#report-dot").hidden = seen() === report.reports[0].id || !$("#report-card").hidden;
+      renderReport();
+    } catch {}
+  }
+  $("#report-day").addEventListener("change", renderReport);
+  $("#report-open").addEventListener("click", () => {
+    const card = $("#report-card");
+    card.hidden = !card.hidden;
+    if (!card.hidden) {
+      try { localStorage.setItem(seenKey, report.reports[0].id); } catch {}
+      $("#report-dot").hidden = true;
+      card.scrollIntoView({ behavior: "smooth" });
+    }
+  });
+  $("#create").kind.addEventListener("change", syncForm);
+  function syncForm() {
+    const kind = $("#create").kind.value;
+    $("#f-channel").hidden = kind === "pgquo" || kind === "plmateri";
+    $("#f-recipients").hidden = kind !== "plmateri";
+    $("#create").brief.placeholder = kind === "pgquo" ? "Identitas customer, barang dan spesifikasi, jumlah, anggaran…" : "Tujuan, produk/layanan, gaya bahasa, hal yang wajib/terlarang…";
+  }
+
   $("#list").addEventListener("click", async e => {
     const b = e.target.closest("button[data-a]");
     if (!b) return;
     const card = b.closest(".ticket");
-    const note = card.querySelector("textarea").value.trim();
+    const action = b.dataset.a;
+    const field = name => card.querySelector(`[data-f="${name}"]`);
+    const text = name => field(name) ? field(name).value.trim() : "";
     const status = card.querySelector(".status");
-    card.querySelectorAll("button").forEach(x => x.disabled = true);
+    const body = { action, id: card.dataset.id };
+    if (["approve", "revise", "reject"].includes(action)) {
+      body.note = text("note");
+      body.version = Number(card.dataset.version);
+      if (field("forward")) body.forward = field("forward").checked;
+    } else if (action === "arahan") body.note = text("arahan");
+    else if (action === "decide") { body.pick = b.dataset.pick; body.note = text("decide"); }
+    else if (action === "recipients") body.recipients = text("recipients");
+    const buttons = [...card.querySelectorAll("button")], was = buttons.map(x => x.disabled);
+    buttons.forEach(x => x.disabled = true);
     try {
-      await api("POST", { action: b.dataset.a, id: card.dataset.id, note });
-      status.textContent = b.dataset.a === "approve" ? "Di-ACC. Agen akan memfinalisasi." : b.dataset.a === "revise" ? "Dikirim balik ke agen untuk revisi." : "Tiket ditolak.";
-      setTimeout(load, 700);
+      const data = await api("POST", body);
+      status.textContent = data.message || (action === "approve" ? "Di-ACC. Agen akan memfinalisasi." : action === "revise" ? "Dikirim balik ke agen untuk revisi." : action === "reject" ? "Tiket ditolak." : "Tersimpan.");
+      setTimeout(() => load(true), 1500);
     } catch (err) {
       status.textContent = err.message;
-      card.querySelectorAll("button").forEach(x => x.disabled = false);
+      buttons.forEach((x, n) => x.disabled = was[n]);
     }
   });
 
@@ -256,8 +391,8 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     try {
       await api("POST", { action: "create", ...Object.fromEntries(f) });
       st.textContent = "Tiket terkirim. Agen mengambilnya dalam ±1 menit.";
-      e.target.reset();
-      filter = "active"; load();
+      e.target.reset(); syncForm();
+      filter = "active"; load(true);
     } catch (err) { st.textContent = err.message; }
   });
 
@@ -310,9 +445,9 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     finally { b.disabled = false; syncNotify(); }
   });
 
-  $("#refresh").addEventListener("click", load);
+  $("#refresh").addEventListener("click", () => load(true));
   setInterval(() => { if (!document.hidden) load(); }, 30000);
-  load();
+  load(true);
 })();
 </script>
 <script>
