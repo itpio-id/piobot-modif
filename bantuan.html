@@ -49,19 +49,19 @@ button:disabled{opacity:.6;cursor:wait}
 <main>
   <div class="ticket" id="ticket" role="status"></div>
   <div id="log" aria-live="polite">
-    <p class="hello" id="hello">Halo! Aku PioBot dari ITPIO. Tulis pertanyaan atau keluhanmu, aku jawab langsung. Kalau perlu ditangani Admin, aku teruskan ke tim ITPIO.</p>
+    <p class="hello" id="hello">Halo Kak! Kami PioBot dari ITPIO. Silakan tulis pertanyaan atau keluhannya, kami bantu jawab langsung. Kalau perlu ditangani Admin, kami teruskan ke tim ITPIO.</p>
   </div>
   <p class="err" id="err" hidden></p>
   <form id="form">
     <label for="input" hidden>Pesan</label>
-    <textarea id="input" maxlength="1500" placeholder="Tulis pesanmu…" required></textarea>
+    <textarea id="input" maxlength="1500" placeholder="Tulis pesan Kakak…" required></textarea>
     <button id="send" type="submit">Kirim</button>
   </form>
 </main>
 <script>
 const qs = s => document.querySelector(s);
 const log = qs("#log"), input = qs("#input"), send = qs("#send"), err = qs("#err");
-const LABEL = { pelanggan: "Kamu", piobot: "PioBot", admin: "Admin ITPIO" };
+const LABEL = { pelanggan: "Kakak", piobot: "PioBot", admin: "Admin ITPIO" };
 let extra = {}, status = "", poll = null;
 
 function bubble(role, text) {

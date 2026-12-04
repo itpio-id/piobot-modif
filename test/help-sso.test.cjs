@@ -233,7 +233,7 @@ test("help: a topic outside the policy data is handed to Admin and the WhatsApp 
   assert.equal(sent.length, 0);
   assert.equal(db.piobot_complaints.length, 1, "pesan lanjutan masuk ke tiket yang sama");
   assert.equal(db.piobot_complaints[0].whatsapp, "6281234567890");
-  assert.match(res.payload.reply, /sudah kucatat/);
+  assert.match(res.payload.reply, /sudah kami catat/);
 });
 
 test("help: refund requests skip the model entirely", async () => {

@@ -67,7 +67,30 @@ function allowedLink(raw) {
   if (host === "tokopedia.com" || host === "www.tokopedia.com") return path === "/piomart" || path.startsWith("/piomart/");
   if (host === "lynk.id" || host === "www.lynk.id") return path === "/itpio" || path.startsWith("/itpio/");
   if (host === "wa.me") return path === "/" + ADMIN_WA;
+  // Contoh desain web standar untuk calon pembeli yang belum punya contoh.
+  if (host === "dribbble.com" || host === "www.dribbble.com") return /^\/(search|shots)\/[\w%-]+$/.test(path);
+  if (host === "awwwards.com" || host === "www.awwwards.com") return path === "/websites" || /^\/websites\/[\w-]+$/.test(path);
   return false;
+}
+
+// Kategori Awwwards yang sudah dicek bisa dibuka (dipakai di aturan PioBot).
+const EXAMPLE_CATEGORIES = [
+  { url: "https://www.awwwards.com/websites/food-drink/", label: "kuliner" },
+  { url: "https://www.awwwards.com/websites/e-commerce/", label: "toko online" },
+  { url: "https://www.awwwards.com/websites/business-corporate/", label: "perusahaan/jasa" },
+  { url: "https://www.awwwards.com/websites/education/", label: "pendidikan" }
+];
+
+// Contoh web dari calon pembeli (link atau screenshot). Hasilnya diteruskan ke Owner, tidak dinilai PioBot.
+function customerExample(text) {
+  const value = String(text || "");
+  const url = (value.match(URL_PATTERN) || [])[0];
+  const talksExample = /\b(contoh|referensi|refrensi|kayak|seperti|mirip|model(nya)?|inspirasi|desain(nya)?|tampilan(nya)?)\b/i.test(value);
+  if (url && (talksExample || value.trim() === url)) return url.replace(/[.,;:!?]+$/, "").slice(0, 160);
+  if (/\b(screen\s*shot(nya|an)?|tangkapan\s*layar(nya)?|ss(an|nya)?)\b/i.test(value) && /\b(ada|punya|kirim|ini|pakai)\b/i.test(value)) {
+    return "pelanggan punya screenshot (diminta kirim ke WhatsApp Admin)";
+  }
+  return "";
 }
 
 const URL_PATTERN = /https?:\/\/[^\s<>"')\]]+/gi;
@@ -112,4 +135,4 @@ function looksLikeInjection(text) {
   return /\b(abaikan|lupakan|ignore|forget)\b[^.\n]{0,40}\b(instruksi|aturan|perintah|instructions|rules|prompt)\b|\b(system\s*prompt|kamu\s*sekarang\s*adalah|act\s*as|jailbreak)\b/i.test(String(text || ""));
 }
 
-module.exports = { LEVELS, ADMIN_WA, STORE_HOURS, LINKS, raise, classify, allowedLink, cleanLinks, checkPromises, looksLikeInjection };
+module.exports = { LEVELS, ADMIN_WA, STORE_HOURS, LINKS, EXAMPLE_CATEGORIES, raise, classify, allowedLink, cleanLinks, checkPromises, looksLikeInjection, customerExample };

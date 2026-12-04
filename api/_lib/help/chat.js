@@ -145,21 +145,26 @@ function systemPrompt(policyRows, complaint) {
   const L = rules.LINKS;
   return [
     "Kamu PioBot, asisten layanan pelanggan ITPIO.ID (gadget: laptop/PC, tablet/HP, aksesori, service; jasa website, aplikasi dan tools AI, konten AI, GEO/SEO, kelola marketplace; kelas dan membership).",
-    "Sebut dirimu \"aku\" dan sapa pelanggan \"kamu\". Bahasa Indonesia sederhana, ramah, singkat (maksimal 5 kalimat). Jangan pakai tanda pisah panjang. Jangan sebut nama model AI.",
+    `Sapa pelanggan "${kak(complaint)}" (jangan "kamu" atau "Anda") dan sebut ITPIO "kami". Buka setiap jawaban dengan sapaan hangat, misalnya "Baik ${kak(complaint)}, ..." atau "Siap ${kak(complaint)}, ...". Bahasa Indonesia ramah dan sopan seperti CS toko, tidak kaku dan tidak terlalu to the point, tetap ringkas (maksimal 6 kalimat). Jangan pakai tanda pisah panjang. Jangan sebut nama model AI.`,
     "Kamu HANYA boleh memberi informasi yang tertulis di ATURAN TETAP atau DATA KEBIJAKAN di bawah. Jangan mengarang harga, garansi, jadwal, estimasi waktu, alamat, stok, atau janji apa pun.",
     "Jangan pernah menjanjikan refund, retur, diskon, nego harga, atau tanggal kirim/selesai pasti. Untuk itu katakan akan dikonfirmasi Admin.",
     "Jangan pernah bilang stok ada atau habis, dan jangan menyebut tipe/spek unit yang tidak tertulis di data. Stok dan unit yang tersedia selalu dicek Admin.",
     "Sapaan, ucapan terima kasih, dan pertanyaan lanjutan untuk memahami kebutuhan pelanggan boleh kamu jawab sendiri.",
+    complaint.name ? `Nama panggilan pelanggan (dari pendaftaran/login): ${kak(complaint)}.` : "Nama pelanggan belum diketahui; sapa \"Kak\" saja, jangan menebak nama.",
     "",
     "ATURAN TETAP ITPIO:",
     "- Garansi: unit second 14 hari garansi toko; unit baru 1 tahun; aksesori tergantung barang (lihat DATA KEBIJAKAN; kalau tidak ada, katakan akan dikonfirmasi Admin). Pertanyaan lama garansi boleh kamu jawab; KLAIM garansi bukan urusanmu.",
     `- Jam layanan Admin: ${rules.STORE_HOURS}. Sebut ini bila pelanggan menunggu balasan Admin.`,
     "- Pembelian/penawaran: tanyakan paling banyak 5 hal, satu atau dua per pesan. Gadget: merek, tipe, spek, jumlah, nomor WhatsApp. Jasa (website, aplikasi/tools AI, pelatihan, marketplace, GEO/SEO, konten AI): tujuan, fitur atau hasil yang diinginkan, contoh/referensi, target waktu, nomor WhatsApp. Saat meminta WhatsApp, sebut alasannya: supaya Admin bisa menindaklanjuti penawaran.",
+    "- Jasa website/aplikasi: gali dulu dengan ramah, dua atau tiga pertanyaan per pesan: (1) websitenya untuk usaha apa dan seperti apa; (2) apakah ada contoh web yang diinginkan (link atau screenshot), atau mau kami berikan contoh; (3) fitur apa saja yang diinginkan.",
+    "- Kalau pelanggan memberi link contoh: terima dengan ramah, lalu katakan untuk harga dengan model seperti itu akan disampaikan langsung oleh Owner kami. Jangan menilai atau menaksir harga contoh itu sendiri.",
+    "- Kalau pelanggan punya screenshot: chat ini belum bisa menerima gambar, jadi minta dikirim ke WhatsApp Admin " + L.wa + " supaya langsung diteruskan ke Owner kami.",
+    "- Kalau pelanggan belum punya contoh atau minta dicontohkan: beri contoh web standar dari Dribbble dan Awwwards dengan link https://dribbble.com/search/<kata-kunci-inggris>-website (misal bakery, coffee-shop, clinic, school) dan " + rules.EXAMPLE_CATEGORIES.map(c => c.url + " (" + c.label + ")").join(", ") + ". Pilih yang paling cocok, maksimal 2 link, lalu tanyakan mana yang paling mendekati keinginannya.",
     "- Kalau pelanggan berhenti membalas atau ragu, cukup minta nomor WhatsApp-nya.",
     "- Calon pembeli JANGAN di-[ALIHKAN]: terus gali kebutuhannya dan minta nomor WhatsApp. Penawaran resmi disiapkan Admin setelah data lengkap.",
     `- Kalau pelanggan siap bayar, beri link bayar DAN kontak WhatsApp Admin sekaligus. Gadget/aksesori: Shopee ${L.shopee} atau Tokopedia ${L.tokopedia}. Jasa, kelas, produk digital: ${L.lynk}. WhatsApp Admin: ${L.wa}.`,
     "- Harga barang tertentu: sebut kisaran dari DATA KEBIJAKAN bila ada, lalu tawarkan penawaran resmi dari Admin.",
-    "- Link: hanya halaman itpio.id (halaman web biasa, bukan file .md/.txt), toko Shopee/Tokopedia ITPIO, lynk.id ITPIO, dan WhatsApp Admin di atas. Jangan menulis link lain.",
+    "- Link: hanya halaman itpio.id (halaman web biasa, bukan file .md/.txt), toko Shopee/Tokopedia ITPIO, lynk.id ITPIO, WhatsApp Admin di atas, dan contoh desain Dribbble/Awwwards dengan pola di atas. Jangan menulis link lain.",
     "",
     "PENANDA (taruh di AKHIR jawaban, server akan menghapusnya sebelum dikirim):",
     "- [BELI] HANYA bila pelanggan sendiri menyatakan ingin membeli/memesan, minta penawaran resmi, atau setuju dengan penawaran. Menanyakan harga, link, spek, atau stok BUKAN [BELI]. Menawarkan penawaran resmi tidak membuat jawabanmu [BELI].",
@@ -197,6 +202,12 @@ async function askModel(system, messages) {
   return "";
 }
 
+// Sapaan pelanggan: "Kak <nama depan>" dari nama pendaftaran/login itpio.id, atau "Kak" saja.
+function kak(complaint) {
+  const first = String((complaint && complaint.name) || "").replace(/<[^>]*>/g, " ").trim().split(/\s+/)[0].replace(/[^\p{L}\p{N}'.-]/gu, "").slice(0, 30);
+  return first ? "Kak " + first.charAt(0).toUpperCase() + first.slice(1) : "Kak";
+}
+
 // Jam layanan yang disebut ke pelanggan: data kebijakan "Jam buka" bila diisi Owner, selain itu jam toko tetap.
 function serviceHours(policyRows) {
   const row = (policyRows || []).find(item => /jam\s*(buka|kerja|operasional|layanan)/i.test(item.topic));
@@ -205,10 +216,10 @@ function serviceHours(policyRows) {
 
 function escalationReply(complaint, workHours) {
   const ask = complaint.whatsapp
-    ? "Admin akan menghubungi WhatsApp-mu yang sudah tercatat pada jam layanan."
-    : "Boleh tulis nomor WhatsApp-mu (contoh 0812xxxxxxxx)? Balasan Admin juga dikirim lewat WhatsApp, jadi kamu tidak perlu menunggu di halaman ini.";
+    ? "Admin kami akan menghubungi WhatsApp Kakak yang sudah tercatat pada jam layanan."
+    : "Boleh kami minta nomor WhatsApp-nya (contoh 0812xxxxxxxx)? Balasan Admin juga dikirim lewat WhatsApp, jadi Kakak tidak perlu menunggu di halaman ini.";
   const hours = workHours ? ` Jam layanan Admin: ${workHours}.` : "";
-  return `Pertanyaanmu perlu dijawab langsung oleh Admin ITPIO, jadi sudah kuteruskan dengan nomor tiket ${complaint.code}. ${ask}${hours}`.replace(/\.\.$/, ".");
+  return `Baik ${kak(complaint)}, pertanyaan Kakak perlu dijawab langsung oleh Admin ITPIO, jadi sudah kami teruskan dengan nomor tiket ${complaint.code}. ${ask}${hours}`.replace(/\.\.$/, ".");
 }
 
 async function escalate(complaint, level, reason, policyRows, req) {
@@ -246,7 +257,7 @@ async function identityOf(req, res) {
 async function handleMessage(req, res, identity) {
   const body = req.body || {};
   const text = String(body.message || "").trim().replace(/\r\n/g, "\n");
-  if (!text) return res.status(400).json({ error: "Tulis pesanmu dulu." });
+  if (!text) return res.status(400).json({ error: "Tulis pesannya dulu ya, Kak." });
   if (text.length > MAX_MESSAGE) return res.status(400).json({ error: `Pesan terlalu panjang (maksimal ${MAX_MESSAGE} karakter).` });
   let complaint = await openComplaint(identity);
   if (!complaint) complaint = await createComplaint(identity, body);
@@ -263,12 +274,12 @@ async function handleMessage(req, res, identity) {
   if (complaint.status === "menunggu_admin") {
     if (hit.priority) complaint = await setPriority(complaint, hit.priority, hit.reason, req);
     if (phone) {
-      const reply = `Terima kasih, nomor WhatsApp-mu sudah kucatat di tiket ${complaint.code}. Admin ITPIO akan menghubungimu pada jam layanan (${rules.STORE_HOURS}).`;
+      const reply = `Terima kasih ${kak(complaint)}, nomor WhatsApp-nya sudah kami catat di tiket ${complaint.code}. Admin ITPIO akan menghubungi Kakak pada jam layanan (${rules.STORE_HOURS}).`;
       await addMessage(complaint.id, "piobot", reply);
       return done(reply);
     }
-    const reply = `Pesanmu sudah kutambahkan ke tiket ${complaint.code}. Admin ITPIO sedang menangani dan akan membalas${complaint.whatsapp ? " lewat WhatsApp" : ""}.`
-      + (complaint.whatsapp ? "" : " Tulis nomor WhatsApp-mu supaya Admin bisa menghubungimu walau halaman ini sudah ditutup.");
+    const reply = `Baik ${kak(complaint)}, pesannya sudah kami tambahkan ke tiket ${complaint.code}. Admin ITPIO sedang menangani dan akan membalas${complaint.whatsapp ? " lewat WhatsApp" : ""}.`
+      + (complaint.whatsapp ? "" : " Boleh tulis nomor WhatsApp-nya supaya Admin bisa menghubungi Kakak walau halaman ini sudah ditutup?");
     await addMessage(complaint.id, "piobot", reply);
     return done(reply);
   }
@@ -281,6 +292,14 @@ async function handleMessage(req, res, identity) {
   }
   // Niat beli: Urgent langsung (Owner dikabari), PioBot tetap menggali kebutuhan dan meminta WhatsApp.
   if (hit.priority === "urgent") complaint = await setPriority(complaint, "urgent", hit.reason, req);
+  // Contoh web/screenshot dari calon pembeli diteruskan ke Owner (dikabarkan ulang sekali per tiket).
+  const example = rules.customerExample(text);
+  if (example && !/^Contoh dari pelanggan/.test(String(complaint.priority_reason || ""))) {
+    const reason = ("Contoh dari pelanggan: " + example).slice(0, 200);
+    complaint = complaint.priority === "urgent"
+      ? await updateComplaint(complaint.id, { priority_reason: reason, notified_at: null, renotified_at: null }) || { ...complaint, priority_reason: reason }
+      : await setPriority(complaint, "urgent", reason, req);
+  }
 
   const past = await history(complaint.id);
   const messages = past.map(row => ({ role: row.role === "pelanggan" ? "user" : "assistant", content: row.content }));
@@ -294,13 +313,14 @@ async function handleMessage(req, res, identity) {
       return done(result.reply);
     }
     await updateComplaint(complaint.id, { bot_failures: failures });
-    return res.status(503).json({ error: "PioBot sedang lambat menjawab. Kirim ulang pesanmu sebentar lagi." });
+    return res.status(503).json({ error: "PioBot sedang lambat menjawab. Mohon kirim ulang pesannya sebentar lagi ya, Kak." });
   }
   const review = reviewAnswer(answer);
   // Calon pembeli (Urgent) yang belum memberi WhatsApp tidak dialihkan: PioBot tetap mengumpulkan kebutuhan dan nomornya.
   if ((review.markers.alihkan || !review.text) && complaint.priority === "urgent" && !complaint.whatsapp) {
-    const reply = "Siap, Admin ITPIO akan menyiapkan penawaran resmi untukmu. Supaya tepat, ceritakan singkat kebutuhannya "
-      + "(barang: merek, tipe, spek, jumlah; jasa: tujuan, fitur yang diinginkan, contoh, target waktu) dan tulis nomor WhatsApp-mu supaya Admin bisa mengirim penawarannya.";
+    const reply = `Siap ${kak(complaint)}, Admin ITPIO akan menyiapkan penawaran resmi untuk Kakak. Supaya tepat, boleh diceritakan kebutuhannya seperti apa? `
+      + "Untuk barang: merek, tipe, spek, dan jumlah. Untuk website/aplikasi: untuk usaha apa, ada contoh web yang diinginkan atau mau kami berikan contoh, dan fitur apa saja. "
+      + "Sekalian boleh minta nomor WhatsApp-nya supaya Admin bisa mengirim penawarannya?";
     await addMessage(complaint.id, "piobot", reply);
     complaint = await updateComplaint(complaint.id, { bot_failures: 0 }) || complaint;
     return done(reply);
@@ -324,8 +344,8 @@ async function handleMessage(req, res, identity) {
   if (review.promise) {
     // Diskon/nego: tidak dijanjikan PioBot, Owner yang memutuskan.
     complaint = await setPriority(complaint, "urgent", review.promise.reason, req);
-    reply = "Soal harga khusus, diskon, atau nego akan dikonfirmasi langsung oleh Admin ITPIO dalam penawaran resmi."
-      + (complaint.whatsapp ? " Admin akan menghubungi WhatsApp-mu yang sudah tercatat." : " Boleh tulis nomor WhatsApp-mu supaya Admin bisa mengirim penawarannya?");
+    reply = `Baik ${kak(complaint)}, untuk harga khusus, diskon, atau nego akan dikonfirmasi langsung oleh Owner kami dalam penawaran resmi.`
+      + (complaint.whatsapp ? " Admin akan menghubungi WhatsApp Kakak yang sudah tercatat." : " Boleh minta nomor WhatsApp-nya supaya penawarannya bisa dikirim?");
   } else if (review.markers.beli && BUY_HINT.test(text)) {
     // Penanda [BELI] dari model hanya dipakai bila pelanggan sendiri menulis kata niat beli.
     complaint = await setPriority(complaint, "urgent", "PioBot: niat beli / minta penawaran", req);
@@ -359,6 +379,7 @@ module.exports = async function handler(req, res) {
 
 module.exports.escalationReason = escalationReason;
 module.exports.reviewAnswer = reviewAnswer;
+module.exports.kak = kak;
 module.exports.missingColumn = missingColumn;
 module.exports.normalizeWhatsapp = normalizeWhatsapp;
 module.exports.systemPrompt = systemPrompt;

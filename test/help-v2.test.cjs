@@ -392,3 +392,77 @@ test("v2: PioBot is told never to claim stock is available", () => {
 test("v2: empty marker brackets left by the model are removed", () => {
   assert.equal(help.reviewAnswer("Sebutkan jumlah unitnya ya. [ ]").text, "Sebutkan jumlah unitnya ya.");
 });
+
+// ---- Gaya sapaan dan contoh web (permintaan Owner 4 Des 2026) ----
+test("v3: Dribbble/Awwwards examples may be linked, other design sites may not", () => {
+  for (const ok of ["https://dribbble.com/search/bakery-website", "https://dribbble.com/shots/12345-Cake-Shop", "https://www.awwwards.com/websites/food-drink/", "https://www.awwwards.com/websites"]) {
+    assert.equal(rules.allowedLink(ok), true, ok);
+  }
+  for (const bad of ["https://dribbble.com/", "https://dribbble.com/account/settings", "https://www.awwwards.com/login", "https://behance.net/search", "https://dribbble.com.evil.io/search/x"]) {
+    assert.equal(rules.allowedLink(bad), false, bad);
+  }
+  for (const c of rules.EXAMPLE_CATEGORIES) assert.equal(rules.allowedLink(c.url), true, c.url);
+});
+
+test("v3: a customer's example link or screenshot is recognised, a random link is not", () => {
+  assert.equal(rules.customerExample("Ada kak, contohnya seperti https://www.tokokue.com/menu ya"), "https://www.tokokue.com/menu");
+  assert.equal(rules.customerExample("https://cakeshop.example.com"), "https://cakeshop.example.com");
+  assert.match(rules.customerExample("Saya ada screenshotnya kak"), /screenshot/);
+  assert.equal(rules.customerExample("Laptop ini ready? https://shopee.co.id/itpio/123"), "");
+  assert.equal(rules.customerExample("Belum ada contoh kak"), "");
+});
+
+test("v3: PioBot greets with the customer's name from registration and asks the website questions", async () => {
+  reset();
+  const sent = withModel("Baik Kak Sari, website kuenya untuk jualan online atau profil toko?");
+  const { req, res } = fakeReqRes({ message: "Saya mau bikin website toko kue", name: "Sari Dewi" });
+  await help(req, res);
+  const system = sent[0].body.system;
+  assert.match(system, /Kak Sari/);
+  assert.doesNotMatch(system, /sapa pelanggan "kamu"/);
+  assert.match(system, /contoh web yang diinginkan/);
+  assert.match(system, /fitur apa saja/);
+  assert.match(system, /dribbble\.com\/search/);
+  assert.match(system, /awwwards\.com\/websites\/food-drink/);
+  assert.match(system, /disampaikan langsung oleh Owner/);
+  assert.match(res.payload.reply, /^Baik Kak Sari/);
+  assert.equal(db.piobot_complaints[0].priority, "urgent");
+});
+
+test("v3: an example link from the customer goes to the Owner once, and PioBot's Dribbble links survive", async () => {
+  reset();
+  withModel("Baik Kak, website toko kuenya ingin seperti apa? Ada contoh webnya?");
+  const first = await say("Saya mau bikin website toko kue");
+  const cookie = cookieOf(first);
+  db.piobot_complaints[0].notified_at = new Date().toISOString();
+  withModel("Baik Kak, ini contoh webnya ya. Untuk harga model seperti itu akan disampaikan langsung oleh Owner kami.");
+  await say("Ada kak, contohnya seperti https://www.tokokue.com/menu", cookie);
+  const row = db.piobot_complaints[0];
+  assert.equal(row.priority_reason, "Contoh dari pelanggan: https://www.tokokue.com/menu");
+  assert.equal(row.notified_at, null, "Owner dikabari ulang dengan contohnya");
+  row.notified_at = new Date().toISOString();
+  withModel("Baik Kak, kami catat ya.");
+  await say("Atau seperti https://www.lain.com juga boleh", cookie);
+  assert.notEqual(db.piobot_complaints[0].notified_at, null, "tidak dikabari berulang-ulang");
+
+  reset();
+  withModel("Siap Kak, ini contoh web kue: https://dribbble.com/search/bakery-website dan https://www.awwwards.com/websites/food-drink/ . Mana yang paling mendekati?");
+  const res = await say("Belum ada contoh kak, kasih contoh dong");
+  assert.match(res.payload.reply, /dribbble\.com\/search\/bakery-website/);
+  assert.match(res.payload.reply, /awwwards\.com\/websites\/food-drink/);
+});
+
+test("v3: a screenshot is sent to the Owner through WhatsApp Admin, and fixed replies say Kak", async () => {
+  reset();
+  const sent = withModel("Baik Kak, silakan kirim screenshotnya ke WhatsApp Admin https://wa.me/6283125299879 ya.");
+  await say("Saya mau bikin website, saya punya screenshot contohnya");
+  assert.match(sent[0].body.system, /screenshot.*WhatsApp Admin/);
+  assert.match(db.piobot_complaints[0].priority_reason, /screenshot/);
+  assert.equal(db.piobot_complaints[0].priority, "urgent");
+
+  reset();
+  withModel("x");
+  const res = await say("Minta refund dong");
+  assert.match(res.payload.reply, /^Baik Kak/);
+  assert.doesNotMatch(res.payload.reply, /\bkamu\b|-mu\b|WhatsApp-mu/);
+});
