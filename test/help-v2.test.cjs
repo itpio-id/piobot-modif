@@ -466,3 +466,8 @@ test("v3: a screenshot is sent to the Owner through WhatsApp Admin, and fixed re
   assert.match(res.payload.reply, /^Baik Kak/);
   assert.doesNotMatch(res.payload.reply, /\bkamu\b|-mu\b|WhatsApp-mu/);
 });
+
+test("v3: stray words in another script from the model are removed, emoji and Indonesian stay", () => {
+  const out = help.reviewAnswer("Baik Kak, silakan kirim ke WhatsApp Admin ya 🙏 เงินไทยฟรี 你好");
+  assert.equal(out.text, "Baik Kak, silakan kirim ke WhatsApp Admin ya 🙏");
+});
