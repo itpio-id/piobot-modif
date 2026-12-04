@@ -1,0 +1,128 @@
+# Membangun APK aplikasi Android PioBot (spec-v2-prioritas-apk.md bagian 6).
+# Rahasia hanya dari GitHub secret (repo ini publik): tidak pernah di-commit, tidak pernah dicetak ke log.
+#   GOOGLE_SERVICES_JSON_B64   isi google-services.json dari Firebase, di-base64 satu baris
+#   ANDROID_KEYSTORE_B64       file kunci tanda tangan (.jks), di-base64 satu baris
+#   ANDROID_KEYSTORE_PASSWORD  sandi file kunci
+#   ANDROID_KEY_ALIAS          nama kunci di dalam file (mis. piobot)
+#   ANDROID_KEY_PASSWORD       sandi kunci (boleh sama dengan sandi file)
+# Tanpa kunci tanda tangan, workflow tetap membuat APK uji (debug) supaya build bisa dicek,
+# tetapi APK itu jangan dipasang permanen: versi berikutnya tidak bisa menimpanya.
+name: APK Android PioBot
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/android-apk.yml"
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Runner ubuntu-latest sudah membawa Android SDK ($ANDROID_HOME). Tidak memakai
+      # android-actions/setup-android: paket bawaannya "tools" sudah dihapus Google dan membuat sdkmanager gagal.
+      - name: Pasang paket Android SDK yang dipakai build
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKM" || SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platform-tools" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" > /dev/null
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Pasang konfigurasi Firebase dari secret
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json
+            python3 -c "import json,sys; d=json.load(open('android/app/google-services.json')); assert any(c['client_info']['android_client_info']['package_name']=='id.itpio.piobot' for c in d['client']), 'package id.itpio.piobot tidak ada di google-services.json'"
+            echo "Firebase: ada"
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON_B64 belum diisi. APK jadi, tetapi notifikasi HP (FCM) mati."
+          fi
+
+      - name: Pasang kunci tanda tangan dari secret
+        id: signing
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          umask 077
+          if [ -n "$ANDROID_KEYSTORE_B64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/piobot.jks"
+            {
+              echo "storeFile=$RUNNER_TEMP/piobot.jks"
+              echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+              echo "keyAlias=$ANDROID_KEY_ALIAS"
+              echo "keyPassword=${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+            } > android/keystore.properties
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Kunci tanda tangan belum diisi. Yang dibuat APK uji (debug), jangan dipasang permanen."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK
+        run: |
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            gradle -p android assembleRelease --no-daemon --stacktrace
+          else
+            gradle -p android assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Periksa tanda tangan dan siapkan berkas
+        id: apk
+        run: |
+          set -e
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            SRC=android/app/build/outputs/apk/release/app-release.apk; KIND=rilis
+          else
+            SRC=android/app/build/outputs/apk/debug/app-debug.apk; KIND=uji-debug
+          fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$SRC" | grep -E "SHA-256|SHA-1" | tee signing.txt
+          NAME="PioBot-1.0.${{ github.run_number }}-$KIND.apk"
+          mkdir -p dist && cp "$SRC" "dist/$NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          {
+            echo "### APK PioBot ($KIND)"
+            echo "Sidik jari sertifikat (untuk klien OAuth Android di Google Cloud, bukan rahasia):"
+            echo '```'; cat signing.txt; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: dist/${{ steps.apk.outputs.name }}
+          retention-days: 30
+
+      - name: Hapus rahasia dari runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/piobot.jks" android/keystore.properties android/app/google-services.json

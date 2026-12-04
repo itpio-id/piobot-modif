@@ -1,0 +1,109 @@
+package id.itpio.piobot
+
+import android.content.Context
+import android.os.Build
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+class ApiException(val status: Int, message: String, val code: String? = null) : Exception(message)
+
+/**
+ * Satu-satunya jalur ke server: API PioAssist /api/app/... (HTTPS). Token gateway Hermes dan kunci server
+ * tidak pernah ada di HP; HP hanya memegang token sesinya sendiri.
+ */
+class Api(private val context: Context) {
+    private val store = SecureStore(context)
+
+    fun signedIn() = store.token != null
+
+    private fun request(method: String, path: String, body: JSONObject? = null, auth: Boolean = true): JSONObject {
+        val connection = URL(BuildConfig.API_BASE + "/api/app/" + path).openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = method
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 30_000
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("User-Agent", "PioBot-Android/" + BuildConfig.VERSION_NAME)
+            if (auth) store.token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
+            if (body != null) {
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+            val json = try { JSONObject(text.ifBlank { "{}" }) } catch (e: Exception) { JSONObject() }
+            if (status !in 200..299) {
+                val code = json.optString("code").ifBlank { null }
+                if (status == 401 && code == "signed_out" && auth) {
+                    store.signOut()
+                    signedOut.tryEmit(json.optString("error", "Sesi berakhir. Masuk lagi."))
+                }
+                throw ApiException(status, json.optString("error", "Server menjawab $status."), code)
+            }
+            return json
+        } catch (e: ApiException) {
+            throw e
+        } catch (e: Exception) {
+            throw ApiException(0, "Tidak tersambung ke server PioBot. Periksa internet.")
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    suspend fun get(path: String) = withContext(Dispatchers.IO) { request("GET", path) }
+    suspend fun post(path: String, body: JSONObject) = withContext(Dispatchers.IO) { request("POST", path, body) }
+
+    // Dipanggil dari layanan notifikasi (sudah di thread latar).
+    fun postBlocking(path: String, body: JSONObject) = request("POST", path, body)
+
+    private fun deviceInfo() = JSONObject()
+        .put("name", (Build.MANUFACTURER.replaceFirstChar { it.uppercase() } + " " + Build.MODEL).take(60))
+        .put("appVersion", BuildConfig.VERSION_NAME)
+        .put("fcmToken", store.pendingFcmToken ?: JSONObject.NULL)
+
+    suspend fun config() = withContext(Dispatchers.IO) { request("GET", "config", auth = false) }
+
+    suspend fun loginGoogle(idToken: String) = withContext(Dispatchers.IO) {
+        saveSession(request("POST", "login-google", JSONObject().put("idToken", idToken).put("device", deviceInfo()), auth = false))
+    }
+
+    suspend fun loginChecker(username: String, password: String) = withContext(Dispatchers.IO) {
+        saveSession(request("POST", "login", JSONObject().put("username", username).put("password", password).put("device", deviceInfo()), auth = false))
+    }
+
+    private fun saveSession(json: JSONObject): JSONObject {
+        store.token = json.getString("token")
+        store.role = json.optString("role")
+        store.displayName = json.optString("name")
+        return json
+    }
+
+    suspend fun logout() {
+        try { post("logout", JSONObject()) } catch (_: Exception) { }
+        store.signOut()
+    }
+
+    suspend fun complaints(status: String, priority: String?): JSONArray {
+        val query = "?status=" + enc(status) + (priority?.let { "&priority=" + enc(it) } ?: "")
+        return get("complaints$query").optJSONArray("complaints") ?: JSONArray()
+    }
+
+    suspend fun tickets(status: String?): JSONObject = get("tickets" + (status?.let { "?status=" + enc(it) } ?: ""))
+
+    private fun enc(value: String) = URLEncoder.encode(value, "UTF-8")
+
+    companion object {
+        /** Server mencabut sesi (HP dicabut dari web, sandi diganti, atau kedaluwarsa). */
+        val signedOut = MutableSharedFlow<String>(extraBufferCapacity = 1)
+        val signedOutEvents = signedOut.asSharedFlow()
+    }
+}

@@ -43,6 +43,11 @@ async function listComplaints(params) {
 async function complaints(req, res) {
   const session = await requireRole(req, res, ["owner", "staff"]);
   if (!session) return;
+  return handleComplaints(session, req, res);
+}
+
+// Dipakai juga oleh aplikasi Android (api/_lib/app/router.js) dengan sesi dari token HP.
+async function handleComplaints(session, req, res) {
   const owner = session.role === "owner";
   if (req.method === "GET") {
     const query = new URL(req.url, "http://localhost").searchParams;
@@ -75,7 +80,7 @@ async function complaints(req, res) {
   const id = String(body.id || "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: "Tiket tidak valid." });
   const action = String(body.action || "");
-  const by = owner ? "Owner" : "PioCheck " + session.username;
+  const by = (owner ? "Owner" : "PioCheck " + session.username) + (session.device ? " · HP " + session.device.name : "");
   const found = (await listComplaints({ id: "eq." + id, limit: "1" }))[0];
   if (!found) return res.status(404).json({ error: "Tiket tidak ditemukan." });
   if (!owner && found.priority === "urgent") return res.status(403).json({ error: "Tiket Urgent hanya bisa ditangani Owner." });
@@ -143,4 +148,4 @@ function wrap(fn) {
   };
 }
 
-module.exports = { complaints: wrap(complaints), policies: wrap(policies) };
+module.exports = { complaints: wrap(complaints), policies: wrap(policies), handleComplaints: (session, req, res) => wrap((rq, rs) => handleComplaints(session, rq, rs))(req, res) };

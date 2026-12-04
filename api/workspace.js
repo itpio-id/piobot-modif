@@ -19,11 +19,18 @@ const routes = new Map([
   ["/api/push/subscriptions", require("./_lib/push/subscriptions")],
   ["/api/push/vapid", require("./_lib/push/vapid")],
 ]);
+// Aplikasi Android PioBot: semua /api/app/<aksi> ditangani satu router (api/_lib/app/router.js).
+const appRouter = require("./_lib/app/router");
 
 module.exports = function workspace(req, res) {
   const pathname = new URL(req.url, "http://localhost").pathname.replace(/\/+$/, "");
   const routedPath = req.query && req.query.__pioWorkspaceRoute;
-  const handler = routes.get(pathname === "/api/workspace" ? routedPath : pathname);
+  const path = pathname === "/api/workspace" ? String(routedPath || "") : pathname;
+  if (/^\/api\/app\/[a-z-]+$/.test(path)) {
+    req.query = { ...(req.query || {}), __appRoute: path.slice("/api/app/".length) };
+    return appRouter(req, res);
+  }
+  const handler = routes.get(path);
   if (!handler) return res.status(404).json({ error: "API route tidak ditemukan." });
   return handler(req, res);
 };

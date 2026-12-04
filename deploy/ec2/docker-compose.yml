@@ -81,6 +81,9 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      # Aplikasi Android PioBot (FCM). Kosong = notifikasi aplikasi mati.
+      FCM_SERVICE_ACCOUNT_B64: ${FCM_SERVICE_ACCOUNT_B64:-}
+      APP_GOOGLE_CLIENT_IDS: ${APP_GOOGLE_CLIENT_IDS:-}
       # Otak chat web: GPT lewat 9Router (login ChatGPT/Codex di dashboard 9Router), format /v1/messages.
       # Sengaja TIDAK lewat Hermes: agen Hermes punya akses terminal server, chat publik tidak boleh menyentuhnya.
       PIOBOT_CHAT_URL: http://9router:20128/v1/messages

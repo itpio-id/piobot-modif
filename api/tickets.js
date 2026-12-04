@@ -356,6 +356,13 @@ module.exports = async function handler(req, res) {
   if (!["GET", "POST"].includes(req.method)) return res.status(405).json({ error: "Method tidak didukung." });
   const session = await requireRole(req, res, ["owner", "staff"]);
   if (!session) return;
+  return handle(session, req, res);
+};
+
+// Dipakai juga oleh aplikasi Android (api/_lib/app/router.js): aturan ACC yang sama, ditegakkan server.
+async function handle(session, req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (!["GET", "POST"].includes(req.method)) return res.status(405).json({ error: "Method tidak didukung." });
   const actor = actorOf(session);
 
   try {
@@ -396,4 +403,7 @@ module.exports = async function handler(req, res) {
     if (error && error.status === 404) return res.status(503).json({ error: "Migrasi supabase/pioassist_phase1.sql belum dijalankan." });
     return res.status(503).json({ error: "Pengajuan belum tersambung ke database server." });
   }
-};
+}
+
+module.exports.handle = handle;
+module.exports.report = report;
