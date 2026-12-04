@@ -189,6 +189,7 @@ test("v2: wanting to buy makes the ticket Urgent while PioBot keeps asking, with
   assert.equal(db.piobot_complaints[0].notified_at, null, "siap dikabarkan ke Owner");
   assert.match(sent[0].body.system, /lynk\.id\/itpio/);
   assert.match(sent[0].body.system, /wa\.me\/6283125299879/);
+  assert.match(sent[0].body.system, /Menanyakan harga, link, spek, atau stok BUKAN \[BELI\]/, "tanya harga tidak boleh jadi Urgent");
   assert.match(res.payload.reply, /fitur apa saja/);
 });
 
