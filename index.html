@@ -260,7 +260,6 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
                   </div>
                 </div>
                 <button type="button" class="chat-high-toggle" id="chatHighToggle" aria-pressed="false" title="Mode High: jawaban lebih teliti, sedikit lebih lambat">High</button>
-                <small id="apiStatus" role="status">Menghubungkan…</small>
                 <button id="sendButton" type="submit" aria-label="Kirim pesan" title="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
               </form>
             </div>
@@ -418,7 +417,7 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
 </div>
 <script>
 const qs=function(s){return document.querySelector(s)};
-const messages=qs("#messages"),chatInput=qs("#chatInput"),sendButton=qs("#sendButton"),apiStatus=qs("#apiStatus"),toast=qs("#toast");
+const messages=qs("#messages"),chatInput=qs("#chatInput"),sendButton=qs("#sendButton"),toast=qs("#toast");
 // Tombol High: mode biasa memakai GPT-5.6 Luna, mode High memakai GPT-6.1 Sol. Pilihan diingat di perangkat ini.
 let chatHighMode=false;try{chatHighMode=localStorage.getItem("piobot-chat-high")==="1"}catch{}
 const chatHighToggle=qs("#chatHighToggle");
@@ -554,6 +553,8 @@ qs("#ownerAccessBack").addEventListener("click",closeAuthFlow);
 document.addEventListener("keydown",function(event){if(event.key==="Escape"&&!qs("#authFlow").hidden)closeAuthFlow()});
 function notify(text){toast.textContent=text;toast.classList.add("show");setTimeout(function(){toast.classList.remove("show")},3400)}
 function safeDate(value){if(!value)return "Waktu belum tersedia";const d=new Date(value);return isNaN(d)?value:d.toLocaleString("id-ID",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+let chatOfflineWarned=false;
+function warnChatOffline(text){if(chatOfflineWarned)return;chatOfflineWarned=true;addBubble("assistant",text)}
 function addBubble(role,text){const el=document.createElement("div");el.className="bubble "+(role==="user"?"user":"bot");el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el}
 function setBusy(v){busy=v;sendButton.disabled=v;chatInput.disabled=v;qs("#chatFile").disabled=v;qs("#chatPlusButton").disabled=v;if(v)closeChatActionPopover();const label=v?"PioBot sedang menjawab":"Kirim pesan";sendButton.setAttribute("aria-label",label);sendButton.title=label}
 async function api(url,options){let response;try{response=await fetch(url,options||{})}catch(error){throw new Error("Koneksi ke PioBot terputus. Pesan masih tersimpan di kolom chat; periksa jaringan lalu coba lagi.")}const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{}if(!response.ok){if(data.error)throw Object.assign(new Error(data.error),{actions:data.actions,code:data.code,status:response.status});if(response.status===413)throw new Error("Lampiran terlalu besar untuk dikirim ke server. Kompres gambar atau kirim tanpa lampiran.");if(response.status===504)throw new Error("PioBot terlalu lama memproses pesan. Pesan dan lampiran tetap tersedia; coba kirim lagi.");throw new Error("Server PioBot gagal memproses permintaan (HTTP "+response.status+"). Pesan dan lampiran tetap tersedia; coba lagi sebentar.")}return data}
@@ -712,7 +713,7 @@ function remindGuestToLogin(session) {
   } catch {}
   openAuthPage("loginChoicePage");
 }
-async function loadIntegrations({ remindLogin = false } = {}){try{const session=await api("/api/auth/session");applyAuthState(session);if(remindLogin)remindGuestToLogin(session);const data=await api("/api/integrations");googleConnected=data.google.connected;clickupConnected=data.clickup.connected;googleConfigured=data.google.configured;clickupConfigured=data.clickup.configured;syncChatActionLabels(data.google,data.clickup);api("/api/chat").then(function(x){apiStatus.textContent=x.configured?"Ready":"⚠️ Otak chat belum disetel"}).catch(function(){apiStatus.textContent="AI belum tersedia"});if(googleConnected&&accessRole==="owner")loadWeeklySummary();if(qs("#screen-calendar.active"))loadCalendar();if(qs("#screen-clickup.active")){loadDrive();if(clickupConnected)loadLists()}syncPushState()}catch(e){googleConnected=clickupConnected=googleConfigured=clickupConfigured=false;syncChatActionLabels();apiStatus.textContent="API belum siap"}}
+async function loadIntegrations({ remindLogin = false } = {}){try{const session=await api("/api/auth/session");applyAuthState(session);if(remindLogin)remindGuestToLogin(session);const data=await api("/api/integrations");googleConnected=data.google.connected;clickupConnected=data.clickup.connected;googleConfigured=data.google.configured;clickupConfigured=data.clickup.configured;syncChatActionLabels(data.google,data.clickup);api("/api/chat").then(function(x){if(!x.configured)warnChatOffline("⚠️ PioBot belum tersambung ke otaknya (pengaturan server belum lengkap). Kabari Admin ITPIO.")}).catch(function(){warnChatOffline("⚠️ PioBot sedang tidak tersambung ke server. Muat ulang halaman sebentar lagi; kalau tetap gagal, kabari Admin ITPIO.")});if(googleConnected&&accessRole==="owner")loadWeeklySummary();if(qs("#screen-calendar.active"))loadCalendar();if(qs("#screen-clickup.active")){loadDrive();if(clickupConnected)loadLists()}syncPushState()}catch(e){googleConnected=clickupConnected=googleConfigured=clickupConfigured=false;syncChatActionLabels();warnChatOffline("⚠️ PioBot sedang tidak tersambung ke server. Muat ulang halaman sebentar lagi; kalau tetap gagal, kabari Admin ITPIO.")}}
 function connect(service){const ready=service==="google"?googleConfigured:clickupConfigured;if(!ready){notify(service==="google"?"Setup Vercel: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, INTEGRATION_SECRET.":"Setup Vercel: CLICKUP_CLIENT_ID, CLICKUP_CLIENT_SECRET, INTEGRATION_SECRET.");return}location.href="/api/"+service+"/auth"+(service==="google"?"?connect=1":"")}
 async function disconnect(service){try{await api("/api/"+service+"/disconnect",{method:"POST"});notify("Koneksi "+service+" diputus.");await loadIntegrations()}catch(e){notify(e.message)}}
 qs("#googleDisconnect").addEventListener("click",function(){disconnect("google")});qs("#clickupDisconnect").addEventListener("click",function(){disconnect("clickup")});

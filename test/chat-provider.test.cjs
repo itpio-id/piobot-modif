@@ -117,6 +117,8 @@ test("the High toggle is in the chat box and sent with each message", () => {
   assert.match(html, /effort:chatHighMode\?"high":"normal"/);
   assert.match(html, /tag\.className="bubble-model";tag\.textContent=result\.mode/, "Medium/High tampil di bawah jawaban");
   assert.doesNotMatch(html, /chatModels|showChatModel/, "nama model tidak ditampilkan di samping tombol kirim");
+  assert.doesNotMatch(html, /apiStatus|"Ready"/, "tidak ada tulisan status di samping tombol kirim");
+  assert.match(html, /function warnChatOffline\(text\)\{if\(chatOfflineWarned\)return;chatOfflineWarned=true;addBubble\("assistant",text\)\}/, "gangguan dikabarkan sekali di chat");
 });
 
 test("model ids become readable names", () => {
