@@ -170,7 +170,8 @@ test("itpio.id: an unverified email, an expired token, or a missing setup never 
 
 test("help: refund, warranty, anger and asking for a person are recognised", () => {
   assert.ok(help.escalationReason("saya mau refund uang saya"));
-  assert.ok(help.escalationReason("Laptop masih garansi kan?"));
+  assert.equal(help.escalationReason("Laptop masih garansi kan?"), "", "pertanyaan garansi dijawab PioBot, bukan dialihkan");
+  assert.ok(help.escalationReason("Saya mau klaim garansi, laptopnya mati"));
   assert.ok(help.escalationReason("dasar penipu"));
   assert.ok(help.escalationReason("bisa bicara dengan admin?"));
   assert.equal(help.escalationReason("Halo, laptop saya tidak mau menyala setelah update"), "");
@@ -242,7 +243,8 @@ test("help: refund requests skip the model entirely", async () => {
   await help(req, res);
   assert.equal(sent.length, 0);
   assert.equal(res.payload.ticket.status, "menunggu_admin");
-  assert.equal(db.piobot_complaints[0].escalation_reason, "minta refund");
+  assert.equal(db.piobot_complaints[0].escalation_reason, "minta refund / retur");
+  assert.equal(db.piobot_complaints[0].priority, "hard");
 });
 
 test("help: two failed model answers hand the ticket to Admin", async () => {

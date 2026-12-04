@@ -39,6 +39,10 @@ textarea{min-height:84px;resize:vertical}
 .ticket strong{font-size:14px}
 .pill{font:11px ui-monospace,monospace;border-radius:99px;padding:2px 8px;border:1px solid var(--soft-border);color:var(--muted)}
 .pill.awaiting_acc{border-color:var(--gold);color:var(--gold)}
+.pill.p-urgent{border-color:var(--danger);color:#fff;background:var(--danger)}
+.pill.p-hard{border-color:var(--danger);color:var(--danger)}
+.pill.p-medium{border-color:var(--gold);color:var(--gold)}
+.pill.p-low{border-color:var(--soft-border);color:var(--muted)}
 .pill.done,.pill.approved,.pill.finalizing{border-color:var(--mint);color:var(--mint)}
 .pill.failed,.pill.rejected{border-color:var(--danger);color:var(--danger)}
 .pill.processing,.pill.new,.pill.revision{border-color:var(--blue);color:var(--blue)}
@@ -121,9 +125,9 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
 
   <section class="card" id="keluhan" hidden>
     <h2>Keluhan pelanggan</h2>
-    <p class="meta">Chat di <a href="/bantuan" target="_blank" rel="noopener">/bantuan</a> dijawab PioBot langsung. Yang di luar jawaban standar (refund, garansi, pelanggan marah, minta bicara dengan orang, topik tanpa data kebijakan, atau PioBot gagal 2 kali) dialihkan ke sini dan dikabarkan ke HP. Selama dialihkan, PioBot diam.</p>
+    <p class="meta">Chat di <a href="/bantuan" target="_blank" rel="noopener">/bantuan</a> dijawab PioBot langsung. <strong>Urgent</strong> (calon pembeli) hanya untuk Owner. <strong>Hard</strong> (klaim garansi, rusak, refund, marah, bayar bermasalah) ke Owner + PioCheck. <strong>Medium</strong> (di luar data kebijakan, PioBot gagal 2 kali, minta bicara dengan orang) ke PioCheck jam 08.00–21.00. <strong>Low</strong> dijawab PioBot sendiri.</p>
     <div class="tabs" id="ktabs">
-      <button type="button" data-k="menunggu_admin" class="on">Butuh Admin</button>
+      <button type="button" data-k="perlu" class="on">Perlu ditangani</button>
       <button type="button" data-k="bot">Dijawab PioBot</button>
       <button type="button" data-k="selesai">Selesai</button>
     </div>
@@ -318,7 +322,8 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
   const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const when = v => v ? new Date(v).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "";
   const WHO = { pelanggan: "Pelanggan", piobot: "PioBot", admin: "Admin" };
-  let kfilter = "menunggu_admin";
+  let kfilter = "perlu";
+  const LEVEL = { urgent: "Urgent", hard: "Hard", medium: "Medium", low: "Low" };
   async function call(url, body) {
     const res = await fetch(url, { method: body ? "POST" : "GET", credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
     const data = await res.json().catch(() => ({}));
@@ -333,15 +338,16 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
       const rows = data.complaints || [];
       $("#klist").innerHTML = rows.length ? rows.map(c => `
         <article class="ticket" data-id="${esc(c.id)}">
-          <div class="top"><strong>${esc(c.code)}</strong><span class="pill ${c.status === "menunggu_admin" ? "awaiting_acc" : c.status === "selesai" ? "done" : "processing"}">${esc(c.status === "menunggu_admin" ? "butuh Admin" : c.status === "selesai" ? "selesai" : "PioBot")}</span></div>
-          <div class="meta">${esc(c.name || (c.customer_username ? "@" + c.customer_username : "Pengunjung"))}${c.service ? " · " + esc(c.service) : ""} · ${c.whatsapp ? `<a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${esc(c.whatsapp)}</a>` : "WhatsApp belum diberikan"} · ${esc(when(c.updated_at))}</div>
-          ${c.escalation_reason ? `<div class="ask"><strong>Alasan dialihkan:</strong> ${esc(c.escalation_reason)}</div>` : ""}
+          <div class="top"><strong>${esc(c.code)}</strong><span><span class="pill p-${esc(c.priority || "low")}">${esc(LEVEL[c.priority] || "Low")}</span> <span class="pill ${c.status === "menunggu_admin" ? "awaiting_acc" : c.status === "selesai" ? "done" : "processing"}">${esc(c.status === "menunggu_admin" ? "butuh Admin" : c.status === "selesai" ? "selesai" : "PioBot")}</span>${c.flagged ? ' <span class="pill p-medium">perlu dicek</span>' : ""}</span></div>
+          <div class="meta">${esc(c.name || (c.customer_username ? "@" + c.customer_username : "Pengunjung"))}${c.service ? " · " + esc(c.service) : ""} · ${c.whatsapp ? `<a class="btn" href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">Buka WA pelanggan</a>` : "WhatsApp belum diberikan"} · ${esc(when(c.updated_at))}</div>
+          ${c.priority_reason || c.escalation_reason ? `<div class="ask"><strong>Alasan:</strong> ${esc(c.priority_reason || c.escalation_reason)}</div>` : ""}
           <div class="result">${(c.messages || []).map(m => `<strong>${esc(WHO[m.role] || m.role)}:</strong> ${esc(m.content)}`).join("\n")}</div>
           ${c.status !== "selesai" ? `<div class="actions">
             <textarea placeholder="Balasan Admin (tampil di chat pelanggan)" maxlength="2000"></textarea>
             <button class="btn primary" data-k="balas" type="button">Kirim balasan</button>
             <button class="btn" data-k="selesai" type="button">Tandai selesai</button>
             ${c.status === "menunggu_admin" ? '<button class="btn" data-k="kembalikan" type="button">Kembalikan ke PioBot</button>' : ""}
+            <label>Prioritas <select data-prio>${["urgent", "hard", "medium", "low"].map(l => `<option value="${l}"${(c.priority || "low") === l ? " selected" : ""}>${LEVEL[l]}</option>`).join("")}</select></label>
           </div>` : ""}
           <div class="status" role="status"></div>
         </article>`).join("") : '<div class="empty">Tidak ada keluhan di sini.</div>';
@@ -362,6 +368,13 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     } catch (e) { /* bukan Owner/PioCheck */ }
   }
   $("#ktabs").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; kfilter = b.dataset.k; loadComplaints(); });
+  $("#klist").addEventListener("change", async e => {
+    const sel = e.target.closest("select[data-prio]"); if (!sel) return;
+    const card = sel.closest(".ticket"), st = card.querySelector(".status");
+    sel.disabled = true;
+    try { await call("/api/help/complaints", { id: card.dataset.id, action: "prioritas", priority: sel.value }); st.textContent = "Prioritas diubah."; setTimeout(loadComplaints, 500); }
+    catch (err) { st.textContent = err.message; sel.disabled = false; }
+  });
   $("#klist").addEventListener("click", async e => {
     const b = e.target.closest("button[data-k]"); if (!b) return;
     const card = b.closest(".ticket"), st = card.querySelector(".status");

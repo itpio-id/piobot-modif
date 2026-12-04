@@ -51,7 +51,7 @@ async function removeNotice(key) {
 
 async function sendToOwner(subscriptionRows, key, kind, eventId, payload) {
   const reserved = await reserveNotice(key, kind, eventId);
-  if (!reserved) return false;
+  if (!reserved) return null; // sudah pernah dikirim (null = bukan gagal)
   let sent = false;
   for (const row of subscriptionRows) {
     try {
@@ -103,17 +103,67 @@ async function notifyTickets(subscriptionRows, now) {
   return sent;
 }
 
-// Keluhan pelanggan yang dialihkan PioBot ke Admin: kabar ke Owner + PioCheck, sekali per alihan.
+// Tiket keluhan v2 (spec-v2-prioritas-apk.md):
+//   Urgent → Owner saja, kapan saja; belum dibuka 30 menit (jam 08–21) → diingatkan ulang sekali.
+//   Hard   → Owner + PioCheck, kapan saja.
+//   Medium → PioCheck, 08.00–21.00 WIB; di luar jam itu ditahan sampai 08.00 (notified_at tetap kosong).
+//   Low    → tidak dikabarkan (masuk laporan harian).
+const PRIORITY_LABEL = { urgent: "URGENT", hard: "Hard", medium: "Medium" };
+
+function complaintTargets(priority, subscriptionRows) {
+  const owners = subscriptionRows.filter(row => (row.role || "owner") === "owner");
+  const checkers = subscriptionRows.filter(row => row.role === "staff");
+  if (priority === "urgent") return owners;
+  if (priority === "hard") return subscriptionRows;
+  // Medium untuk PioCheck; bila belum ada HP PioCheck terdaftar, ke Owner supaya tidak hilang.
+  return checkers.length ? checkers : owners;
+}
+
+function complaintPayload(row, reminder) {
+  const who = row.name ? row.name + (row.service ? " · " + row.service : "") : (row.service || "Pengunjung");
+  const level = PRIORITY_LABEL[row.priority] || "Medium";
+  const why = row.priority_reason || row.escalation_reason || "dialihkan";
+  return {
+    title: `${reminder ? "Pengingat · " : ""}PioBot · ${level} ${row.code}`,
+    body: [who, `${row.priority === "urgent" ? "Calon pembeli" : "Alasan"}: ${why}`, row.whatsapp ? "WA tercatat" : "", "Buka Keluhan di ACC Gate."].filter(Boolean).join("\n"),
+    url: "/acc#keluhan", tag: "piobot-keluhan-" + row.id
+  };
+}
+
 async function notifyComplaints(subscriptionRows, now) {
-  const since = new Date(now.getTime() - 6 * 60 * 60_000).toISOString();
-  const rows = await supabaseRequest("piobot_complaints?select=id,code,name,service,escalation_reason,escalated_at&status=eq.menunggu_admin&escalated_at=gte." + encodeURIComponent(since) + "&order=escalated_at.asc&limit=20") || [];
+  const since = new Date(now.getTime() - 3 * 86400_000).toISOString();
+  const hour = Number(jakartaParts(now).hour);
+  const daytime = hour >= 8 && hour < 21;
+  let rows;
+  try {
+    rows = await supabaseRequest("piobot_complaints?select=id,code,name,service,whatsapp,status,priority,priority_reason,escalation_reason,escalated_at,notified_at,renotified_at,seen_at,first_response_at&status=in.(bot,menunggu_admin)&priority=in.(urgent,hard,medium)&updated_at=gte." + encodeURIComponent(since) + "&order=updated_at.asc&limit=50") || [];
+  } catch (error) {
+    if (!(error?.status === 400 && /column/i.test(String(error.message || "")))) throw error;
+    // Kolom prioritas belum dibuat (piobot_keluhan_v2.sql belum dijalankan): cara lama, semua alihan = Hard.
+    const old = await supabaseRequest("piobot_complaints?select=id,code,name,service,whatsapp,escalation_reason,escalated_at&status=eq.menunggu_admin&escalated_at=gte." + encodeURIComponent(new Date(now.getTime() - 6 * 3600_000).toISOString()) + "&order=escalated_at.asc&limit=20") || [];
+    let sent = 0;
+    for (const row of old) {
+      if (await sendToOwner(subscriptionRows, `complaint:${row.id}:${row.escalated_at}`, "complaint", row.id, complaintPayload({ ...row, priority: "hard" }, false))) sent += 1;
+    }
+    return sent;
+  }
   let sent = 0;
   for (const row of rows) {
-    const who = row.name ? row.name + (row.service ? " · " + row.service : "") : (row.service || "Pengunjung");
-    const payload = { title: `PioBot · keluhan ${row.code} butuh Admin`, body: `${who}
-Alasan: ${row.escalation_reason || "dialihkan"}
-Buka Keluhan di ACC Gate untuk membalas.`, url: "/acc#keluhan", tag: "piobot-keluhan-" + row.id };
-    if (await sendToOwner(subscriptionRows, `complaint:${row.id}:${row.escalated_at}`, "complaint", row.id, payload)) sent += 1;
+    const targets = complaintTargets(row.priority, subscriptionRows);
+    if (!targets.length) continue;
+    if (!row.notified_at) {
+      if (row.priority === "medium" && !daytime) continue;
+      const result = await sendToOwner(targets, `complaint:${row.id}:${row.priority}:${row.escalated_at || "bot"}`, "complaint-" + row.priority, row.id, complaintPayload(row, false));
+      if (result) sent += 1;
+      if (result !== false) await supabaseRequest("piobot_complaints?id=eq." + row.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ notified_at: now.toISOString() }) });
+      continue;
+    }
+    const waited = now.getTime() - new Date(row.notified_at).getTime();
+    if (row.priority === "urgent" && daytime && !row.seen_at && !row.first_response_at && !row.renotified_at && waited >= 30 * 60_000) {
+      const result = await sendToOwner(targets, `complaint:${row.id}:urgent:reminder:${row.notified_at}`, "complaint-reminder", row.id, complaintPayload(row, true));
+      if (result) sent += 1;
+      if (result !== false) await supabaseRequest("piobot_complaints?id=eq." + row.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ renotified_at: now.toISOString() }) });
+    }
   }
   return sent;
 }
@@ -206,3 +256,5 @@ module.exports = async function handler(req, res) {
     return res.status(503).json({ error: "Pengingat belum dapat diproses. Periksa koneksi Google dan setup server." });
   }
 };
+
+module.exports.notifyComplaints = notifyComplaints;
