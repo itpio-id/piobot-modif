@@ -2,6 +2,8 @@
 //   GET  config            Client ID Google untuk tombol masuk (publik, bukan rahasia)
 //   POST login-google      { idToken, device }          Owner: Google ID token → token sesi HP 30 hari
 //   POST login             { username, password, device } PioCheck: username + sandi (dibatasi percobaan salah)
+//   POST login-email       { email, password, device }  Owner, cadangan bila Google gagal: email Owner + sandi aplikasi
+//   GET/POST owner-password { password }                Owner (web atau HP): status / buat / ganti sandi aplikasi
 //   POST logout                                         HP ini keluar (token dicabut)
 //   GET  me                                             siapa yang login di HP ini
 //   POST fcm               { fcmToken }                 simpan/ganti token FCM HP ini
@@ -60,6 +62,58 @@ async function loginGoogle(req, res, body) {
   const created = await devices.createDevice({ role: "owner", email: google.email }, body.device || {});
   await audit({ device_id: created.deviceId, actor: "Owner " + google.email, route: "login-google", action: "login", status: 200 });
   return res.status(200).json({ token: created.token, expiresAt: created.expiresAt, deviceId: created.deviceId, role: "owner", name: google.name || "Owner", email: google.email });
+}
+
+// ---- Login email Owner (cadangan login Google) ----
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
+const OWNER_PASSWORD_SQL = "Jalankan supabase/piobot_owner_app_password.sql di Supabase SQL Editor dulu.";
+
+function ownerPasswordTableError(error) {
+  return /app_password/i.test(String(error && error.message || "")) || (error && error.status === 400)
+    ? fail(503, OWNER_PASSWORD_SQL) : error;
+}
+
+async function ownerRow(email) {
+  const params = new URLSearchParams({ email: "eq." + email, active: "eq.true", select: "email,app_password_hash,app_password_updated_at", limit: "1" });
+  try { return (await integrations.supabaseRequest("piobot_owners?" + params))?.[0] || null; }
+  catch (error) { throw ownerPasswordTableError(error); }
+}
+
+async function loginEmail(req, res, body) {
+  const email = String(body.email || "").trim().toLowerCase();
+  const ipLimited = await rateLimit.isLimited("app-login:" + rateLimit.clientIp(req), { limit: LOGIN_LIMIT, windowMs: LOGIN_WINDOW_MS });
+  const emailLimited = EMAIL.test(email) && await rateLimit.isLimited("app-login-email:" + email, { limit: LOGIN_LIMIT, windowMs: LOGIN_WINDOW_MS });
+  if (ipLimited || emailLimited) throw fail(429, "Terlalu banyak percobaan masuk. Coba lagi 15 menit.");
+  const password = String(body.password || "");
+  if (!EMAIL.test(email) || !password || password.length > 128) throw fail(400, "Isi email Owner dan sandi aplikasi.");
+  const row = await ownerRow(email);
+  // Selalu hitung hash supaya email Owner tidak bisa ditebak dari waktu respons.
+  const valid = await staff.verifyPassword(password, row && row.app_password_hash || await staff.dummyPasswordHash());
+  if (!row || !row.app_password_hash || !valid) throw fail(401, "Email atau sandi aplikasi salah. Sandi aplikasi dibuat Owner di PioAssist web.");
+  const created = await devices.createDevice({ role: "owner", email }, body.device || {});
+  await audit({ device_id: created.deviceId, actor: "Owner " + email, route: "login-email", action: "login", status: 200 });
+  return res.status(200).json({ token: created.token, expiresAt: created.expiresAt, deviceId: created.deviceId, role: "owner", name: "Owner", email });
+}
+
+async function ownerPasswordRoute(req, res, body) {
+  const session = await eitherSession(req);
+  if (!session || session.role !== "owner") throw fail(403, "Hanya Owner yang bisa mengatur sandi aplikasi.");
+  const email = String(session.email || "").trim().toLowerCase();
+  if (req.method === "GET") {
+    const row = await ownerRow(email);
+    return res.status(200).json({ set: Boolean(row && row.app_password_hash), updatedAt: row && row.app_password_updated_at || null, email });
+  }
+  const password = String(body.password || "");
+  if (password.length < 12 || password.length > 128) throw fail(400, "Sandi aplikasi minimal 12 karakter.");
+  const now = new Date().toISOString();
+  try {
+    await integrations.supabaseRequest("piobot_owners?" + new URLSearchParams({ email: "eq." + email }), {
+      method: "PATCH", headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ app_password_hash: await staff.hashPassword(password), app_password_updated_at: now })
+    });
+  } catch (error) { throw ownerPasswordTableError(error); }
+  await audit({ device_id: session.device ? session.device.id : null, actor: "Owner " + email + (session.device ? " · HP " + session.device.name : " · web"), route: "owner-password", action: "set", status: 200 });
+  return res.status(200).json({ ok: true, updatedAt: now, message: "Sandi aplikasi disimpan. Di aplikasi: Masuk dengan email → " + email + " + sandi ini." });
 }
 
 async function loginChecker(req, res, body) {
@@ -171,13 +225,15 @@ module.exports = async function appHandler(req, res) {
   const url = new URL(req.url, "http://localhost");
   const action = String(req.query && req.query.__appRoute || url.pathname.replace(/^\/api\/app\/?/, "")).replace(/\/+$/, "");
   const body = req.body && typeof req.body === "object" ? req.body : {};
-  const allowed = { config: ["GET"], "login-google": ["POST"], login: ["POST"], logout: ["POST"], me: ["GET"], fcm: ["POST"], heartbeat: ["POST"], receipt: ["POST"], devices: ["GET", "POST"], complaints: ["GET", "POST"], tickets: ["GET", "POST"], report: ["GET"], chat: ["POST"] };
+  const allowed = { config: ["GET"], "login-google": ["POST"], login: ["POST"], logout: ["POST"], me: ["GET"], fcm: ["POST"], heartbeat: ["POST"], receipt: ["POST"], devices: ["GET", "POST"], complaints: ["GET", "POST"], tickets: ["GET", "POST"], report: ["GET"], chat: ["POST"], "login-email": ["POST"], "owner-password": ["GET", "POST"] };
   if (!Object.prototype.hasOwnProperty.call(allowed, action)) return res.status(404).json({ error: "API aplikasi tidak ditemukan." });
   if (!allowed[action].includes(req.method)) return res.status(405).json({ error: "Method tidak didukung." });
   try {
     if (action === "config") return res.status(200).json({ googleClientId: audiences()[0] || "" });
     if (action === "login-google") return await loginGoogle(req, res, body);
     if (action === "login") return await loginChecker(req, res, body);
+    if (action === "login-email") return await loginEmail(req, res, body);
+    if (action === "owner-password") return await ownerPasswordRoute(req, res, body);
     if (action === "devices") return await devicesRoute(req, res, body);
     return await appRoute(action, req, res, body);
   } catch (error) {

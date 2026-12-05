@@ -76,6 +76,11 @@ class Api(private val context: Context) {
         saveSession(request("POST", "login-google", JSONObject().put("idToken", idToken).put("device", deviceInfo()), auth = false))
     }
 
+    /** Owner, cadangan login Google: email Owner + sandi aplikasi yang dibuat di PioAssist web. */
+    suspend fun loginEmail(email: String, password: String) = withContext(Dispatchers.IO) {
+        saveSession(request("POST", "login-email", JSONObject().put("email", email).put("password", password).put("device", deviceInfo()), auth = false))
+    }
+
     suspend fun loginChecker(username: String, password: String) = withContext(Dispatchers.IO) {
         saveSession(request("POST", "login", JSONObject().put("username", username).put("password", password).put("device", deviceInfo()), auth = false))
     }

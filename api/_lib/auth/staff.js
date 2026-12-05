@@ -216,3 +216,4 @@ module.exports = async function handler(req, res) {
 module.exports.normalizeWhatsapp = normalizeWhatsapp;
 module.exports.verifyPassword = verifyPassword;
 module.exports.dummyPasswordHash = dummyPasswordHash;
+module.exports.hashPassword = hashPassword;

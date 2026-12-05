@@ -410,6 +410,13 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
           </table>
         </div>
         <details><summary>Riwayat status</summary><ul id="checkerHistory"></ul></details>
+        <form id="ownerAppPasswordForm" class="auth-flow-form">
+          <h2>Sandi aplikasi HP</h2>
+          <p>Cadangan bila login Google di aplikasi PioBotAssist tidak bisa: di aplikasi pilih <b>Masuk dengan email</b>, isi email Owner dan sandi ini. Gunakan sandi yang berbeda dari sandi Google.</p>
+          <label for="ownerAppPassword">Sandi aplikasi baru (minimal 12 karakter)</label><input id="ownerAppPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+          <button type="submit" class="btn primary">Simpan sandi aplikasi</button>
+          <div class="statusline" id="ownerAppPasswordStatus" aria-live="polite"></div>
+        </form>
         <button type="button" class="auth-flow-back" id="ownerAccessBack">Kembali ke workspace</button>
       </div>
     </section>
@@ -548,7 +555,9 @@ qs("#guideBackToLogin").addEventListener("click",function(){closeAuthFlow()});
 qs("#guideBlueprintButton").addEventListener("click",function(){closeAuthFlow();activateView("blueprint");if(location.pathname!=="/blueprint")history.pushState(null,"","/blueprint")});
 qs("#adminPasswordButton").addEventListener("click",function(){openAuthPage("adminPasswordPage")});
 qs("#passwordPageBack").addEventListener("click",closeAuthFlow);
-qs("#ownerAccessButton").addEventListener("click",function(){openAuthPage("ownerAccessPage");loadCheckers()});
+qs("#ownerAccessButton").addEventListener("click",function(){openAuthPage("ownerAccessPage");loadCheckers();loadOwnerAppPassword()});
+async function loadOwnerAppPassword(){try{const data=await api("/api/app/owner-password");status("ownerAppPasswordStatus",data.set?"Sandi aplikasi sudah dibuat"+(data.updatedAt?" ("+new Date(data.updatedAt).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})+")":"")+". Simpan lagi untuk menggantinya.":"Sandi aplikasi belum dibuat.")}catch(error){status("ownerAppPasswordStatus",error.message,"error")}}
+qs("#ownerAppPasswordForm").addEventListener("submit",async function(event){event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{const data=await api("/api/app/owner-password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:qs("#ownerAppPassword").value})});qs("#ownerAppPassword").value="";status("ownerAppPasswordStatus",data.message||"Sandi aplikasi disimpan.","ok")}catch(error){status("ownerAppPasswordStatus",error.message,"error")}finally{button.disabled=false}});
 qs("#ownerAccessBack").addEventListener("click",closeAuthFlow);
 document.addEventListener("keydown",function(event){if(event.key==="Escape"&&!qs("#authFlow").hidden)closeAuthFlow()});
 function notify(text){toast.textContent=text;toast.classList.add("show");setTimeout(function(){toast.classList.remove("show")},3400)}

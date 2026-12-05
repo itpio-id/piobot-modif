@@ -576,3 +576,51 @@ test("handleAs memakai sesi yang diberikan, bukan cookie, dan memeriksa format p
   assert.equal(res.statusCode, 400, "percakapan kosong ditolak seperti di web");
   assert.doesNotMatch(JSON.stringify(res.payload), /Harap .Login/, "sesi HP dianggap sudah masuk");
 });
+
+// ================= Login email Owner (cadangan Google) =================
+test("Owner membuat sandi aplikasi di web, lalu bisa masuk di HP dengan email + sandi itu", async () => {
+  reset();
+  db.piobot_owners = [{ email: "owner@contoh.id", active: true, app_password_hash: null, app_password_updated_at: null }];
+  try {
+    const before = await call("/api/app/login-email", { body: { email: "owner@contoh.id", password: "apa-saja-123456", device: DEVICE } });
+    assert.equal(before.statusCode, 401, "belum ada sandi aplikasi = tidak bisa masuk");
+
+    webSession = { role: "staff", username: "cek" };
+    assert.equal((await call("/api/app/owner-password", { body: { password: "sandi-aplikasi-owner" } })).statusCode, 403, "PioCheck tidak boleh");
+    webSession = { role: "owner", email: "owner@contoh.id" };
+    assert.equal((await call("/api/app/owner-password", { body: { password: "pendek" } })).statusCode, 400);
+    const set = await call("/api/app/owner-password", { body: { password: "sandi-aplikasi-owner" } });
+    assert.equal(set.statusCode, 200, JSON.stringify(set.payload));
+    assert.match(db.piobot_owners[0].app_password_hash, /^pbkdf2\$/, "hanya hash yang disimpan");
+    assert.equal((await call("/api/app/owner-password", {})).payload.set, true);
+    webSession = null;
+
+    const wrong = await call("/api/app/login-email", { body: { email: "owner@contoh.id", password: "sandi-salah-sekali", device: DEVICE } });
+    assert.equal(wrong.statusCode, 401);
+    const other = await call("/api/app/login-email", { body: { email: "orang@lain.id", password: "sandi-aplikasi-owner", device: DEVICE } });
+    assert.equal(other.statusCode, 401, "email bukan Owner ditolak dengan pesan yang sama");
+    assert.equal(other.payload.error, wrong.payload.error);
+
+    const ok = await call("/api/app/login-email", { body: { email: " Owner@Contoh.id ", password: "sandi-aplikasi-owner", device: DEVICE } });
+    assert.equal(ok.statusCode, 200, JSON.stringify(ok.payload));
+    assert.equal(ok.payload.role, "owner");
+    const me = await call("/api/app/me", { token: ok.payload.token });
+    assert.equal(me.payload.role, "owner");
+    assert.equal(me.payload.email, "owner@contoh.id");
+    assert.ok(db.piobot_app_actions.some(a => a.route === "login-email" && a.status === 200));
+  } finally {
+    delete db.piobot_owners;
+  }
+});
+
+test("login email dibatasi percobaan salah per email walau IP berganti", async () => {
+  reset();
+  db.piobot_owners = [{ email: "owner@contoh.id", active: true, app_password_hash: passwordHash("sandi-aplikasi-owner") }];
+  try {
+    let last;
+    for (let i = 0; i < 9; i++) last = await call("/api/app/login-email", { body: { email: "owner@contoh.id", password: "salah-" + i + "-xxxxxxxx", device: DEVICE } });
+    assert.equal(last.statusCode, 429);
+  } finally {
+    delete db.piobot_owners;
+  }
+});

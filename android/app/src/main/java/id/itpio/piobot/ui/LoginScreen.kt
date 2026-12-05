@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +44,10 @@ import id.itpio.piobot.ApiException
 import id.itpio.piobot.R
 import kotlinx.coroutines.launch
 
-/** Owner: Google (ID token diperiksa server). PioCheck: username + sandi (dibatasi percobaan salah di server). */
+/**
+ * Owner: Google (utama, ID token diperiksa server); email + sandi aplikasi sebagai cadangan bila Google gagal
+ * (sandi aplikasi dibuat Owner di PioAssist web). PioCheck: username + sandi. Percobaan salah dibatasi di server.
+ */
 @Composable
 fun LoginScreen(api: Api, onSignedIn: () -> Unit) {
     val context = LocalContext.current
@@ -51,6 +55,9 @@ fun LoginScreen(api: Api, onSignedIn: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var showEmail by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var appPassword by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
 
     fun googleSignIn() {
@@ -66,16 +73,33 @@ fun LoginScreen(api: Api, onSignedIn: () -> Unit) {
                 api.loginGoogle(idToken)
                 onSignedIn()
             } catch (e: GetCredentialCancellationException) {
+                showEmail = true
                 // Klien OAuth Android yang salah setel (SHA-1/package tidak cocok) juga berakhir di sini,
                 // jadi tetap beri tahu, jangan diam.
                 error = "Login Google tidak selesai" + (e.message?.let { ": $it" } ?: ".") +
                     " Kalau Anda tidak membatalkan, kemungkinan klien OAuth Android belum cocok dengan APK ini."
             } catch (e: GetCredentialException) {
+                showEmail = true
                 error = "Login Google gagal: " + (e.message ?: e.type)
             } catch (e: ApiException) {
                 error = e.message ?: "Login gagal."
             } catch (e: Exception) {
                 error = "Login Google gagal (" + e.javaClass.simpleName + "). Coba lagi."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun emailSignIn() {
+        busy = true; error = ""
+        scope.launch {
+            try {
+                api.loginEmail(email.trim().lowercase(), appPassword)
+                appPassword = ""
+                onSignedIn()
+            } catch (e: ApiException) {
+                error = e.message ?: "Login gagal."
             } finally {
                 busy = false
             }
@@ -111,6 +135,30 @@ fun LoginScreen(api: Api, onSignedIn: () -> Unit) {
         Text("Owner", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
         Button(onClick = { googleSignIn() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Masuk dengan Google") }
+        if (!showEmail) {
+            TextButton(onClick = { showEmail = true }, modifier = Modifier.fillMaxWidth()) { Text("Login Google tidak bisa? Masuk dengan email") }
+        } else {
+            Spacer(Modifier.height(12.dp))
+            Text("Cadangan: email Owner + sandi aplikasi. Sandi aplikasi dibuat di PioAssist web → Kelola PioChecker → Sandi aplikasi HP.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                email, { email = it }, label = { Text("Email Owner") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                appPassword, { appPassword = it }, label = { Text("Sandi aplikasi") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = { emailSignIn() }, enabled = !busy && email.isNotBlank() && appPassword.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                Text("Masuk dengan email")
+            }
+        }
 
         Spacer(Modifier.height(24.dp))
         HorizontalDivider()
