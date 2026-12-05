@@ -1,5 +1,6 @@
 // API aplikasi Android PioBot: /api/app/<aksi> (spec-v2-prioritas-apk.md bagian 6).
 //   GET  config            Client ID Google untuk tombol masuk (publik, bukan rahasia)
+//   GET  release           APK terbaru untuk halaman unduhan /app (publik; dari GitHub Releases)
 //   POST login-google      { idToken, device }          Owner: Google ID token → token sesi HP 30 hari
 //   POST login             { username, password, device } PioCheck: username + sandi (dibatasi percobaan salah)
 //   POST login-email       { email, password, device }  Owner, cadangan bila Google gagal: email Owner + sandi aplikasi
@@ -22,6 +23,7 @@ const rateLimit = require("../rate-limit");
 const integrations = require("../integrations");
 const devices = require("./devices");
 const { verifyGoogleIdToken, audiences } = require("./google-id");
+const release = require("./release");
 const { handleComplaints } = require("../help/admin");
 const tickets = require("../../tickets");
 const chat = require("../../chat");
@@ -225,11 +227,16 @@ module.exports = async function appHandler(req, res) {
   const url = new URL(req.url, "http://localhost");
   const action = String(req.query && req.query.__appRoute || url.pathname.replace(/^\/api\/app\/?/, "")).replace(/\/+$/, "");
   const body = req.body && typeof req.body === "object" ? req.body : {};
-  const allowed = { config: ["GET"], "login-google": ["POST"], login: ["POST"], logout: ["POST"], me: ["GET"], fcm: ["POST"], heartbeat: ["POST"], receipt: ["POST"], devices: ["GET", "POST"], complaints: ["GET", "POST"], tickets: ["GET", "POST"], report: ["GET"], chat: ["POST"], "login-email": ["POST"], "owner-password": ["GET", "POST"] };
+  const allowed = { config: ["GET"], "login-google": ["POST"], login: ["POST"], logout: ["POST"], me: ["GET"], fcm: ["POST"], heartbeat: ["POST"], receipt: ["POST"], devices: ["GET", "POST"], complaints: ["GET", "POST"], tickets: ["GET", "POST"], report: ["GET"], chat: ["POST"], "login-email": ["POST"], "owner-password": ["GET", "POST"], release: ["GET"] };
   if (!Object.prototype.hasOwnProperty.call(allowed, action)) return res.status(404).json({ error: "API aplikasi tidak ditemukan." });
   if (!allowed[action].includes(req.method)) return res.status(405).json({ error: "Method tidak didukung." });
   try {
     if (action === "config") return res.status(200).json({ googleClientId: audiences()[0] || "" });
+    if (action === "release") {
+      const latest = await release.latestRelease();
+      if (!latest) return res.status(404).json({ error: "Belum ada APK yang dirilis." });
+      return res.status(200).json(latest);
+    }
     if (action === "login-google") return await loginGoogle(req, res, body);
     if (action === "login") return await loginChecker(req, res, body);
     if (action === "login-email") return await loginEmail(req, res, body);

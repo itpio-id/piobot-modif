@@ -32,6 +32,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    outputs:
+      name: ${{ steps.apk.outputs.name }}
+      version: ${{ steps.apk.outputs.version }}
+      signed: ${{ steps.signing.outputs.signed }}
     steps:
       - uses: actions/checkout@v4
 
@@ -114,6 +118,8 @@ jobs:
           NAME="PioBotAssist-$VERSION$SUFFIX.apk"
           mkdir -p dist && cp "$SRC" "dist/$NAME"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          cp signing.txt dist/sidik-jari.txt
           {
             echo "### $NAME ($KIND)"
             echo "Sidik jari sertifikat (untuk klien OAuth Android di Google Cloud, bukan rahasia):"
@@ -126,6 +132,51 @@ jobs:
           path: dist/${{ steps.apk.outputs.name }}
           retention-days: 30
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sidik-jari
+          path: dist/sidik-jari.txt
+          retention-days: 30
+
       - name: Hapus rahasia dari runner
         if: always()
         run: rm -f "$RUNNER_TEMP/piobot.jks" android/keystore.properties android/app/google-services.json
+
+  # Halaman unduhan resmi (https://pioassist.itpio.id/app) mengambil APK dari GitHub Releases.
+  # Satu rilis per versi: tag apk-v<MAJOR.MINOR.PATCH>. Versi yang sudah dirilis tidak ditimpa;
+  # naikkan VERSION di android/version.properties untuk rilis baru. Hanya APK bertanda tangan (bukan uji-debug),
+  # dan tidak pernah dari PR fork. Job ini satu-satunya yang boleh menulis (membuat rilis).
+  release:
+    needs: build
+    if: needs.build.outputs.signed == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: sidik-jari
+          path: dist
+      - name: Terbitkan rilis APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          NAME: ${{ needs.build.outputs.name }}
+          TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          TAG="apk-v$VERSION"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Rilis $TAG sudah ada, tidak ditimpa. Naikkan VERSION di android/version.properties untuk rilis baru."
+            exit 0
+          fi
+          {
+            echo "APK PioBotAssist $VERSION untuk Android 8 ke atas. Unduh lewat https://pioassist.itpio.id/app"
+            echo
+            echo "Sidik jari sertifikat tanda tangan (bukan rahasia; harus sama di setiap versi):"
+            echo '```'; cat dist/sidik-jari.txt; echo '```'
+          } > notes.md
+          gh release create "$TAG" "dist/$NAME" --repo "$GITHUB_REPOSITORY" --target "$TARGET"             --title "PioBotAssist $VERSION" --notes-file notes.md --latest

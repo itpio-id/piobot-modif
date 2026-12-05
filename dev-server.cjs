@@ -129,7 +129,7 @@ function apiFileFor(pathname) {
 }
 
 // Hanya file aplikasi yang boleh dibuka publik. Semua file lain di repo (catatan, SQL, skrip, node_modules) dijawab 404.
-const PUBLIC_FILES = new Set(["index.html", "demo.html", "acc.html", "bantuan.html", "manifest.webmanifest", "service-worker.js"]);
+const PUBLIC_FILES = new Set(["index.html", "demo.html", "acc.html", "bantuan.html", "unduh.html", "manifest.webmanifest", "service-worker.js"]);
 const PUBLIC_DIRS = ["assets", "icons", "piosales"];
 
 function isPublicStatic(relativePath) {

@@ -45,6 +45,14 @@
       "destination": "/acc.html"
     },
     {
+      "source": "/app",
+      "destination": "/unduh.html"
+    },
+    {
+      "source": "/app/",
+      "destination": "/unduh.html"
+    },
+    {
       "source": "/api/health",
       "destination": "/api/workspace?__pioWorkspaceRoute=/api/health"
     },
