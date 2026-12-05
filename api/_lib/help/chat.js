@@ -245,6 +245,8 @@ function publicView(complaint, messages) {
   return complaint ? {
     code: complaint.code,
     status: complaint.status,
+    // Nama pelanggan pemilik tiket ini sendiri (dari pendaftaran/login itpio.id), untuk label gelembungnya.
+    name: String(complaint.name || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || null,
     hasWhatsapp: Boolean(complaint.whatsapp),
     messages: (messages || []).map(row => ({ role: row.role, content: row.content, at: row.created_at }))
   } : null;
@@ -382,6 +384,7 @@ module.exports = async function handler(req, res) {
 module.exports.escalationReason = escalationReason;
 module.exports.reviewAnswer = reviewAnswer;
 module.exports.kak = kak;
+module.exports.publicView = publicView;
 module.exports.missingColumn = missingColumn;
 module.exports.normalizeWhatsapp = normalizeWhatsapp;
 module.exports.systemPrompt = systemPrompt;

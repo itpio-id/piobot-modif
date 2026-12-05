@@ -284,9 +284,10 @@ function materialAccessResponse(auth, text) {
   };
 }
 
-async function handler(req, res) {
+// options.auth: sesi yang sudah diperiksa pemanggil (mis. token HP aplikasi Android), dipakai sebagai ganti cookie web.
+async function handler(req, res, options = {}) {
   res.setHeader("Cache-Control", "no-store");
-  const auth = req.method === "POST" ? await verifyAuth(req) : null;
+  const auth = req.method === "POST" ? (options.auth || await verifyAuth(req)) : null;
   if (req.method === "POST" && !auth) return res.status(200).json({ reply: "Harap “Login” terlebih dahulu agar PioBot dapat mengakses PioAssistant dengan maksimal.", sources: [], actions: [] });
   if (req.method === "POST" && auth.force_change) return res.status(401).json({error:"Login PioAssistant diperlukan."});
 
@@ -540,6 +541,12 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
+// Chat dari aplikasi Android: sesi HP (bentuk sesi web) + percakapan teks; tanpa lampiran dan tanpa mode riset.
+module.exports.handleAs = function handleAs(auth, body, res) {
+  const req = { method: "POST", url: "/api/chat", query: {}, headers: { accept: "application/json" },
+    body: { messages: body && body.messages, effort: body && body.effort === "high" ? "high" : "normal" } };
+  return handler(req, res, { auth });
+};
 module.exports.toolsForMessage = toolsForMessage;
 module.exports.pioLearnStage = pioLearnStage;
 module.exports.pioLearnDraft = pioLearnDraft;

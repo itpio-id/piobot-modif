@@ -534,3 +534,38 @@ test("rute /api/app lewat vercel.json dan workspace", () => {
   const config = require("../vercel.json");
   assert.ok(config.rewrites.some(r => r.source.includes("|app)/:action")));
 });
+
+// ================= Chat =================
+test("chat di aplikasi memakai otak chat web dengan sesi HP, dan butuh token HP", async () => {
+  reset();
+  const chat = require("../api/chat");
+  const original = chat.handleAs;
+  const seen = [];
+  chat.handleAs = async (session, body, res) => { seen.push({ session, body }); return res.status(200).json({ reply: "Halo Owner", sources: [], actions: [] }); };
+  try {
+    const anon = await call("/api/app/chat", { body: { messages: [{ role: "user", content: "halo" }] } });
+    assert.equal(anon.statusCode, 401);
+    assert.equal(seen.length, 0, "tanpa token HP tidak sampai ke model");
+
+    const token = await loginOwner();
+    const res = await call("/api/app/chat", { body: { messages: [{ role: "user", content: "jadwal besok apa?" }], effort: "high" }, token });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.reply, "Halo Owner");
+    assert.equal(seen[0].session.role, "owner");
+    assert.equal(seen[0].session.email, "owner@contoh.id");
+    assert.ok(db.piobot_app_actions.some(a => a.route === "chat" && a.status === 200), "tiap pesan tercatat");
+
+    const get = await call("/api/app/chat", { method: "GET", token });
+    assert.equal(get.statusCode, 405);
+  } finally {
+    chat.handleAs = original;
+  }
+});
+
+test("handleAs memakai sesi yang diberikan, bukan cookie, dan memeriksa format percakapan yang sama", async () => {
+  const chat = require("../api/chat");
+  const res = { statusCode: 200, payload: null, headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.statusCode = c; return this; }, json(v) { this.payload = v; return this; } };
+  await chat.handleAs({ role: "owner", email: "owner@contoh.id" }, { messages: [] }, res);
+  assert.equal(res.statusCode, 400, "percakapan kosong ditolak seperti di web");
+  assert.doesNotMatch(JSON.stringify(res.payload), /Harap .Login/, "sesi HP dianggap sudah masuk");
+});

@@ -23,12 +23,12 @@ class Api(private val context: Context) {
 
     fun signedIn() = store.token != null
 
-    private fun request(method: String, path: String, body: JSONObject? = null, auth: Boolean = true): JSONObject {
+    private fun request(method: String, path: String, body: JSONObject? = null, auth: Boolean = true, readTimeoutMs: Int = 30_000): JSONObject {
         val connection = URL(BuildConfig.API_BASE + "/api/app/" + path).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
             connection.connectTimeout = 15_000
-            connection.readTimeout = 30_000
+            connection.readTimeout = readTimeoutMs
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("User-Agent", "PioBot-Android/" + BuildConfig.VERSION_NAME)
             if (auth) store.token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
@@ -98,6 +98,11 @@ class Api(private val context: Context) {
     }
 
     suspend fun tickets(status: String?): JSONObject = get("tickets" + (status?.let { "?status=" + enc(it) } ?: ""))
+
+    /** Chat dengan PioBot: otak yang sama dengan chat PioAssist web. Model bisa butuh hingga ±1 menit. */
+    suspend fun chat(messages: JSONArray, high: Boolean): JSONObject = withContext(Dispatchers.IO) {
+        request("POST", "chat", JSONObject().put("messages", messages).put("effort", if (high) "high" else "normal"), readTimeoutMs = 90_000)
+    }
 
     private fun enc(value: String) = URLEncoder.encode(value, "UTF-8")
 

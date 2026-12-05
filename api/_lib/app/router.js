@@ -11,6 +11,7 @@
 //   GET/POST complaints    sama dengan /api/help/complaints (api/_lib/help/admin.js)
 //   GET/POST tickets       sama dengan /api/tickets (ACC Gate, aturan api/_lib/acc/rules.js)
 //   GET  report            laporan harian (api/_lib/acc/report.js)
+//   POST chat              { messages, effort }         chat teks dengan PioBot, otak yang sama dengan chat PioAssist web
 // Hak ditegakkan di server: sesi HP diubah ke bentuk sesi web, lalu ditangani kode yang sama dengan web.
 // Token gateway Hermes dan kunci server tidak pernah dikirim ke HP.
 const auth = require("../auth");
@@ -21,6 +22,7 @@ const devices = require("./devices");
 const { verifyGoogleIdToken, audiences } = require("./google-id");
 const { handleComplaints } = require("../help/admin");
 const tickets = require("../../tickets");
+const chat = require("../../chat");
 
 const LOGIN_WINDOW_MS = 15 * 60_000;
 const LOGIN_LIMIT = 8;
@@ -146,6 +148,12 @@ async function appRoute(action, req, res, body) {
     if (req.method !== "GET") throw fail(405, "Method tidak didukung.");
     return res.status(200).json(await tickets.report(session));
   }
+  if (action === "chat") {
+    recordStatus(res);
+    const result = await chat.handleAs(session, body, res);
+    await audit({ device_id: device.id, actor: who, route: "chat", action: "message", status: res.auditStatus || res.statusCode || 200 });
+    return result;
+  }
   if (action === "complaints" || action === "tickets") {
     if (req.method === "POST") await checkNotificationAction(body, device);
     recordStatus(res);
@@ -163,7 +171,7 @@ module.exports = async function appHandler(req, res) {
   const url = new URL(req.url, "http://localhost");
   const action = String(req.query && req.query.__appRoute || url.pathname.replace(/^\/api\/app\/?/, "")).replace(/\/+$/, "");
   const body = req.body && typeof req.body === "object" ? req.body : {};
-  const allowed = { config: ["GET"], "login-google": ["POST"], login: ["POST"], logout: ["POST"], me: ["GET"], fcm: ["POST"], heartbeat: ["POST"], receipt: ["POST"], devices: ["GET", "POST"], complaints: ["GET", "POST"], tickets: ["GET", "POST"], report: ["GET"] };
+  const allowed = { config: ["GET"], "login-google": ["POST"], login: ["POST"], logout: ["POST"], me: ["GET"], fcm: ["POST"], heartbeat: ["POST"], receipt: ["POST"], devices: ["GET", "POST"], complaints: ["GET", "POST"], tickets: ["GET", "POST"], report: ["GET"], chat: ["POST"] };
   if (!Object.prototype.hasOwnProperty.call(allowed, action)) return res.status(404).json({ error: "API aplikasi tidak ditemukan." });
   if (!allowed[action].includes(req.method)) return res.status(405).json({ error: "Method tidak didukung." });
   try {

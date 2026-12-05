@@ -471,3 +471,9 @@ test("v3: stray words in another script from the model are removed, emoji and In
   const out = help.reviewAnswer("Baik Kak, silakan kirim ke WhatsApp Admin ya 🙏 เงินไทยฟรี 你好");
   assert.equal(out.text, "Baik Kak, silakan kirim ke WhatsApp Admin ya 🙏");
 });
+
+test("v2: the customer's own ticket carries their name so the chat labels their bubbles with it", () => {
+  const view = help.publicView({ code: "KLH-1", status: "menunggu_admin", name: "  Mici <b>Pio</b> ", whatsapp: "" }, []);
+  assert.equal(view.name, "Mici Pio");
+  assert.equal(help.publicView({ code: "KLH-2", status: "dijawab_bot", name: null }, []).name, null);
+});

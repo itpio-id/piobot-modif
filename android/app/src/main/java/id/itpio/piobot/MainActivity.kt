@@ -19,12 +19,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Summarize
@@ -43,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,6 +60,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import id.itpio.piobot.ui.AccountScreen
 import id.itpio.piobot.ui.BatteryGuide
+import id.itpio.piobot.ui.ChatMessage
+import id.itpio.piobot.ui.ChatScreen
 import id.itpio.piobot.ui.ComplaintsScreen
 import id.itpio.piobot.ui.LoginScreen
 import id.itpio.piobot.ui.PioTheme
@@ -81,6 +86,8 @@ class MainActivity : FragmentActivity() {
     private var openKind by mutableStateOf<String?>(null)
     private var openRef by mutableStateOf<String?>(null)
     private var reportDot by mutableStateOf(false)
+    // Riwayat chat tetap ada selama aplikasi terbuka, walau pindah menu.
+    private val chatMessages = mutableStateListOf<ChatMessage>()
     private var stoppedAt = 0L
     private var authInProgress = false
 
@@ -97,7 +104,7 @@ class MainActivity : FragmentActivity() {
         signedIn = api.signedIn()
         themeMode = store.themeMode
         readOpen(intent)
-        lifecycleScope.launch { Api.signedOutEvents.collect { signedIn = false } }
+        lifecycleScope.launch { Api.signedOutEvents.collect { signedIn = false; chatMessages.clear() } }
         // Tanda aktif tiap 1 menit selama aplikasi terlihat: kabar Medium/tugas agen tampil di dalam aplikasi.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -225,7 +232,8 @@ class MainActivity : FragmentActivity() {
 
     @Composable
     private fun Home() {
-        val tabs = listOf("Keluhan", "Tugas agen", "Laporan", "HP & Akun")
+        // Urutan menu bawah. Indeks dipakai di bawah: 0 Keluhan, 1 Tugas agen, 2 Chat, 3 Laporan, 4 HP & Akun.
+        val tabs = listOf("Keluhan", "Tugas agen", "Chat", "Laporan", "HP & Akun")
         var tab by remember { mutableStateOf(0) }
         val snackbar = remember { SnackbarHostState() }
         LaunchedEffect(Unit) { PioApp.inAppNotices.collect { snackbar.showSnackbar(it) } }
@@ -245,9 +253,9 @@ class MainActivity : FragmentActivity() {
                             onClick = { tab = i },
                             label = { Text(label) },
                             icon = {
-                                val icon = when (i) { 0 -> Icons.Filled.Inbox; 1 -> Icons.Filled.Assignment; 2 -> Icons.Filled.Summarize; else -> Icons.Filled.Person }
+                                val icon = when (i) { 0 -> Icons.Filled.Inbox; 1 -> Icons.Filled.Assignment; 2 -> Icons.Filled.Forum; 3 -> Icons.Filled.Summarize; else -> Icons.Filled.Person }
                                 // Laporan harian: tanpa bunyi, cukup tanda titik.
-                                if (i == 2 && reportDot) BadgedBox(badge = { Badge() }) { Icon(icon, contentDescription = label) }
+                                if (i == 3 && reportDot) BadgedBox(badge = { Badge() }) { Icon(icon, contentDescription = label) }
                                 else Icon(icon, contentDescription = label)
                             }
                         )
@@ -255,17 +263,18 @@ class MainActivity : FragmentActivity() {
                 }
             }
         ) { padding ->
-            Box(Modifier.padding(padding)) {
+            Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
                 val owner = store.role == "owner"
                 when (tab) {
                     0 -> ComplaintsScreen(api, owner, if (openKind == "complaint") openRef else null) { openKind = null; openRef = null }
                     1 -> TicketsScreen(api, if (openKind == "ticket") openRef else null) { openKind = null; openRef = null }
-                    2 -> ReportScreen(api) { id -> store.seenReport = id; reportDot = false }
+                    2 -> ChatScreen(api, chatMessages)
+                    3 -> ReportScreen(api) { id -> store.seenReport = id; reportDot = false }
                     else -> AccountScreen(
                         api, themeMode,
                         onTheme = { themeMode = it; store.themeMode = it },
                         onGuide = { showGuide = true },
-                        onSignOut = { signedIn = false }
+                        onSignOut = { signedIn = false; chatMessages.clear() }
                     )
                 }
             }
