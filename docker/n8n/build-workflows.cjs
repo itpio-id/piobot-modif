@@ -82,14 +82,143 @@ function webhook(name, position, pathName, webhookId) {
   };
 }
 
+const hermes = (name, position, timeout) => http(name, position, {
+  url: "http://hermes-agent:8642/v1/chat/completions", cred: "hermes", timeout,
+  headers: [{ name: "Content-Type", value: "application/json" }],
+  jsonBody: "={{ JSON.stringify($json.body) }}"
+});
+
 const link = (...targets) => ({ main: targets.map(t => (t ? [].concat(t).map(node => ({ node, type: "main", index: 0 })) : [])) });
 
 // ---------------------------------------------------------------- Router tiket
-const PROMPT_JS = String.raw`
-const SKILL = { pgquo: 'piosales-pgquo', psdraft: 'piostudio-psdraft', psmedia: 'piostudio-psmedia', pspost: 'piostudio-pspost', plmateri: 'piolearn-materi' };
+// PioLearn tidak berdiri sendiri (Blueprint): PioBot meneruskan pengajuan plmateri ke PioLearn, PioLearn memberi arahan
+// kerja ke tiga stafnya, staf mengerjakan berurutan, lalu PioLearn memeriksa sebelum masuk ACC:
+// PioLearn (arahan) → PLScan (asesmen) → PLBuild (riset, materi, latihan) → PLNote (paket kelas) → PioLearn (periksa).
+// Tiap tahap satu panggilan Hermes dengan skill sendiri; batas waktu total 13 menit, di bawah klaim ulang tiket 15 menit.
+const PL_COMMON = String.raw`
+const PL = {
+  arahan: { name: 'PioLearn', agent: 'piolearn', title: 'PioLearn · Arahan kerja', skill: 'piolearn-arahan', task: 'arahan kerja untuk PLScan, PLBuild, dan PLNote' },
+  plscan: { name: 'PLScan', agent: 'plscan', title: 'PLScan · Asesmen kebutuhan', skill: 'piolearn-plscan', task: 'asesmen kebutuhan kelas' },
+  plbuild: { name: 'PLBuild', agent: 'plbuild', title: 'PLBuild · Materi & latihan', skill: 'piolearn-plbuild', task: 'riset sumber, materi, dan latihan' },
+  plnote: { name: 'PLNote', agent: 'plnote', title: 'PLNote · Paket kelas', skill: 'piolearn-plnote', task: 'paket kelas: rundown, referensi, jadwal, biaya, informasi peserta' },
+  piolearn: { name: 'PioLearn', agent: 'piolearn', title: 'PioLearn · Catatan pemeriksaan', skill: 'piolearn-periksa', task: 'pemeriksaan kepala divisi' }
+};
+const PL_ORDER = ['arahan', 'plscan', 'plbuild', 'plnote', 'piolearn'];
+const PL_STAFF = ['plscan', 'plbuild', 'plnote'];
+function plBody(stage, ctx, stages) {
+  const s = PL[stage];
+  const head = s.agent === 'piolearn';
+  const role = head ? 'PioLearn, kepala divisi materi kelas ITPIO' : s.name + ', staf divisi PioLearn ITPIO';
+  const from = stage === 'arahan' ? ' PioBot meneruskan pengajuan di bawah ke divisimu.'
+    : head ? '' : ' Kepala divisi PioLearn sudah memberi tugas di bagian "Arahan PioLearn"; kerjakan arahan untuk ' + s.name + '.';
+  const prior = PL_ORDER.filter(k => stages[k]).map(k => (k === 'arahan' ? '## Arahan PioLearn' : '## Hasil ' + PL[k].name) + '\n' + String(stages[k]).slice(0, 9000));
+  return { model: 'pio-deepseek', stream: false, messages: [
+    { role: 'system', content: 'Kamu dipanggil oleh n8n PioAssist (ACC Gate itpio.id) sebagai ' + role + '.' + from + ' Muat dan ikuti skill ' + s.skill + ' lalu kerjakan bagianmu (' + s.task + ') untuk pengajuan di bawah. Jawab hanya dengan hasil bagianmu dalam Markdown.' },
+    { role: 'user', content: [ctx].concat(prior).join('\n\n') }
+  ] };
+}
+// Ambil bagian "Arahan untuk <staf>" dari arahan PioLearn, untuk catatan tugas di laporan harian.
+function arahanFor(md, name) {
+  const out = [];
+  let on = false;
+  for (const line of String(md || '').split('\n')) {
+    if (/^\s{0,3}#{1,6}\s/.test(line) || /^\s*\*\*[^*]+\*\*\s*:?\s*$/.test(line)) { on = new RegExp('arahan untuk ' + name, 'i').test(line); continue; }
+    if (on && line.trim()) out.push(line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ''));
+  }
+  return out.join('; ').replace(/[#*_\x60>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+}
+function replyOf(r) {
+  const choice = r && r.choices && r.choices[0];
+  const content = choice && choice.message && choice.message.content;
+  if (typeof content === 'string' && content.trim()) return { content: content.trim() };
+  const err = (r && r.error && (r.error.message || r.error)) || (r && r.message) || 'tidak ada jawaban';
+  return { error: String(typeof err === 'string' ? err : JSON.stringify(err)).slice(0, 500) };
+}`;
+
+// Dipakai empat kali (setelah arahan PioLearn, PLScan, PLBuild, PLNote): simpan hasil tahap ini, siapkan tahap berikutnya.
+const plStep = prevNode => PL_COMMON + String.raw`
+const prev = $('${prevNode}').item.json;
+const reply = replyOf($json);
+if (!reply.content) return { json: { ...prev, failed: prev.stage, error: reply.error } };
+const stages = { ...prev.stages, [prev.stage]: reply.content };
+const next = PL_ORDER[PL_ORDER.indexOf(prev.stage) + 1];
+return { json: { ...prev, stages, stage: next, failed: '', error: '', body: plBody(next, prev.ctx, stages) } };`;
+
+const PL_PACKAGE_JS = PL_COMMON + String.raw`
+// Masuk dari "PioLearn · periksa" (normal) atau dari cabang gagal salah satu staf.
+let base, review = '', reviewError = '';
+if ($json && $json.engine === 'piolearn' && $json.failed) {
+  base = $json;
+} else {
+  base = $('Lanjut ke pemeriksaan').item.json;
+  const reply = replyOf($json);
+  if (reply.content) review = reply.content; else reviewError = reply.error;
+}
+const stages = base.stages || {};
+const ref = String(base.ticket_id);
+const title = String(base.title || '').slice(0, 120);
+const summary = md => String(md || '').replace(/[#*_\x60>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+// Rantai perintah: PioBot → PioLearn → tiap staf (catatan tugas = arahan PioLearn untuk staf itu) → laporan staf.
+const items = [{ agent: 'piobot', action: 'tugas', peer: 'piolearn', title: 'Pengajuan materi kelas · ' + title,
+  note: 'Diteruskan ke divisi PioLearn untuk dikerjakan PLScan, PLBuild, dan PLNote.', ref }];
+for (const k of stages.arahan ? PL_STAFF : []) {
+  if (!stages[k] && base.failed !== k) break;
+  items.push({ agent: 'piolearn', action: 'tugas', peer: k, title: PL[k].title + ' · ' + title, note: arahanFor(stages.arahan, PL[k].name) || PL[k].task, ref });
+  if (stages[k]) items.push({ agent: k, action: 'laporan', peer: 'piolearn', title: PL[k].title + ' · ' + title, note: summary(stages[k]), ref });
+}
+if (base.failed) {
+  const f = PL[base.failed];
+  items.push({ agent: f.agent, action: 'gagal', peer: f.agent === 'piolearn' ? 'piobot' : 'piolearn', title: f.title + ' · ' + title, note: base.error, ref });
+  return { json: {
+    report: { p_ticket_id: base.ticket_id, p_status: 'failed',
+      p_result: { error: base.error, engine: 'piolearn', failed_stage: base.failed, stages },
+      p_note: 'PioLearn berhenti di tahap ' + (base.failed === 'arahan' ? 'arahan PioLearn' : f.name) + ': ' + String(base.error).slice(0, 300) },
+    activity: { p_items: items }
+  } };
+}
+// Rangkai paket: judul tiap tahap jadi ##, judul di dalamnya diturunkan ke ###, pertanyaan dikumpulkan di akhir.
+const questions = [];
+function tidy(md) {
+  const out = [];
+  let inQ = false;
+  for (const line of String(md).split('\n')) {
+    if (/^\s{0,3}#{1,6}\s/.test(line) || /^\s*\*\*[^*]+\*\*\s*:?\s*$/.test(line)) {
+      inQ = /pertanyaan untuk owner/i.test(line);
+      if (!inQ) out.push(line.replace(/^(\s{0,3})#{1,2}(?=\s)/, '$1###'));
+      continue;
+    }
+    if (!inQ) { out.push(line); continue; }
+    const m = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.+)$/);
+    const q = m && m[1].replace(/\*\*/g, '').trim();
+    if (q && !/^tidak ada\b/i.test(q.replace(/[*_\x60]/g, '')) && !questions.includes(q)) questions.push(q.slice(0, 300));
+  }
+  return out.join('\n').trim();
+}
+const verdict = /perlu perbaikan/i.test(review) ? 'perlu_perbaikan' : /layak diajukan/i.test(review) ? 'layak' : 'belum_diperiksa';
+const parts = ['# Paket kelas PioLearn', '',
+  '> PioBot meneruskan pengajuan ke PioLearn. PioLearn memberi arahan, PLScan (asesmen), PLBuild (materi & latihan), dan PLNote (paket kelas) mengerjakan berurutan, lalu PioLearn memeriksa hasilnya.',
+  '', '## ' + PL.piolearn.title, '',
+  review ? tidy(review) : 'Pemeriksaan otomatis kepala divisi gagal (' + reviewError + '). PioCheck perlu memeriksa paket ini secara manual.'];
+for (const k of ['arahan'].concat(PL_STAFF)) parts.push('', '## ' + PL[k].title, '', tidy(stages[k]));
+const asked = questions.slice(0, 5);
+parts.push('', '## Pertanyaan untuk Owner', '', asked.length ? asked.map(q => '- ' + q).join('\n') : '- Tidak ada.');
+items.push({ agent: 'piolearn', action: 'periksa', peer: 'piobot', title: 'Periksa paket kelas · ' + title,
+  note: review ? summary(review) : 'Pemeriksaan otomatis gagal: ' + reviewError, ref });
+return { json: {
+  report: { p_ticket_id: base.ticket_id, p_status: 'awaiting_acc',
+    p_result: { content: parts.join('\n'), engine: 'piolearn', model: 'pio-deepseek', generated_at: new Date().toISOString(),
+      stages: Object.keys(stages), review_verdict: verdict, questions: asked, needs_answer: asked.length > 0 },
+    p_note: 'Paket kelas dari arahan PioLearn, PLScan, PLBuild, PLNote; pemeriksaan PioLearn: ' +
+      (verdict === 'layak' ? 'layak diajukan' : verdict === 'perlu_perbaikan' ? 'perlu perbaikan' : 'belum diperiksa') +
+      (asked.length ? '; ada ' + asked.length + ' pertanyaan untuk Owner/PioCheck.' : '; menunggu ACC.') },
+  activity: { p_items: items }
+} };`;
+
+const PROMPT_JS = PL_COMMON + String.raw`
+const SKILL = { pgquo: 'piosales-pgquo', psdraft: 'piostudio-psdraft', psmedia: 'piostudio-psmedia', pspost: 'piostudio-pspost' };
 // Otak per divisi (keputusan Owner): PioLearn dan PioSales = DeepSeek, PioStudio = otak default Hermes. Cadangan otomatis di config Hermes.
-const MODEL = { plmateri: 'pio-deepseek', pgquo: 'pio-deepseek' };
-const DIVISI = { plmateri: 'PioLearn, divisi materi kelas ITPIO', pgquo: 'PioSales, divisi penjualan gadget dan sparepart ITPIO' };
+const MODEL = { pgquo: 'pio-deepseek' };
+const DIVISI = { pgquo: 'PioSales, divisi penjualan gadget dan sparepart ITPIO' };
 const HELP_SYSTEM = 'Kamu PioBot, CS ITPIO. Jawab pertanyaan tiket secara singkat, ramah, dan akurat dalam bahasa Indonesia. Sebut dirimu "aku" (bukan "saya"), sapa penanya "kamu" (bukan "Anda"), jangan pakai tanda pisah panjang (— atau –), dan jangan pernah menyebut Surabaya atau Sidoarjo. Jangan menjanjikan harga, stok, atau jadwal pasti; tandai hal yang perlu dikonfirmasi Owner. Jangan sebut nama model AI. Tulis sebagai teks biasa tanpa Markdown (tanpa **, #, tabel) dan tanpa basa-basi pembuka seperti "Tentu saja".';
 return $input.all().map(item => {
   const t = item.json;
@@ -104,12 +233,17 @@ return $input.all().map(item => {
     req.month ? 'Bulan target: ' + req.month : '',
     req.pillar ? 'Pilar / jalur: ' + req.pillar : '',
     t.version ? 'Versi draf sekarang: ' + t.version : '',
-    req.auto ? 'Mode: AUTOPILOT (tidak ada yang memberi perintah; pilih topik sendiri sesuai skill, lalu tulis bagian "Pertanyaan untuk Owner" bila ada yang ragu).' : ''
+    req.auto ? 'Mode: AUTOPILOT (tidak ada yang memberi perintah; pilih topik sendiri sesuai skill, lalu tulis bagian "Pertanyaan untuk Owner" bila ada yang ragu).' : '',
+    req.mode === 'tren' ? 'Mode: RISET TREN MINGGUAN (ikuti bagian "Mode RISET TREN" di skill; minggu: ' + (req.week || '-') + ').' : ''
   ].filter(Boolean);
   const prev = t.result && t.result.content;
   if (t.revision_note) {
     lines.push('', 'Catatan revisi dari ' + (t.revision_by === 'owner' ? 'Owner' : 'Owner/PioCheck') + ': ' + t.revision_note);
     if (prev) lines.push('', 'Draf sebelumnya:', String(prev).slice(0, 6000));
+  }
+  if (t.kind === 'plmateri') {
+    const ctx = lines.join('\n');
+    return { json: { ticket_id: t.id, kind: t.kind, title: t.title, engine: 'piolearn', ctx, stage: 'arahan', stages: {}, failed: '', error: '', body: plBody('arahan', ctx, {}) } };
   }
   const useHermes = Boolean(SKILL[t.kind]);
   const system = useHermes
@@ -162,7 +296,7 @@ const NEXT = {
   psdraft: 'Draf disetujui. PioBot meneruskan ke PSMedia untuk spesifikasi aset (bila belum, pakai tombol Lanjut ke PSMedia).',
   psmedia: 'Spesifikasi aset disetujui. Siap dikirim ke API media (carousel / video 10 dtk / audio).',
   pspost: 'Rencana posting disetujui. Jadwalkan konten sesuai tabel; tiap konten tetap lewat ACC sebelum tayang.',
-  plmateri: 'Materi kelas disetujui. PLNote melengkapi paket kelas (jadwal, biaya, peserta); bagikan hanya ke peserta yang berhak.',
+  plmateri: 'Paket kelas disetujui. PLNote menyiapkan jadwal, biaya, dan pendaftaran sesuai paket; bagikan materi hanya ke peserta yang berhak.',
   help: 'Jawaban disetujui dan siap dikirim ke penanya.'
 };
 return $input.all().map(item => {
@@ -194,21 +328,41 @@ const router = {
     ifEquals("Sudah di-ACC?", [660, 300], "={{ $json.status }}", "finalizing"),
     code("Susun finalisasi", [880, 160], FINAL_JS),
     code("Bangun prompt", [880, 440], PROMPT_JS),
-    ifEquals("Pakai Hermes?", [1100, 440], "={{ $json.engine }}", "hermes"),
-    http("Hermes · PioStudio", [1320, 360], {
-      url: "http://hermes-agent:8642/v1/chat/completions", cred: "hermes", timeout: 300000,
-      headers: [{ name: "Content-Type", value: "application/json" }],
-      jsonBody: "={{ JSON.stringify($json.body) }}"
-    }),
-    http("9Router · PioBot CS", [1320, 540], {
+    ifEquals("Divisi PioLearn?", [1100, 440], "={{ $json.engine }}", "piolearn"),
+    ifEquals("Pakai Hermes?", [1320, 440], "={{ $json.engine }}", "hermes"),
+    hermes("Hermes · PioStudio", [1540, 360], 300000),
+    http("9Router · PioBot CS", [1540, 540], {
       url: "http://9router:20128/v1/chat/completions", cred: "router", timeout: 120000,
       headers: [{ name: "Content-Type", value: "application/json" }],
       jsonBody: "={{ JSON.stringify($json.body) }}"
     }),
-    code("Susun laporan", [1540, 440], REPORT_JS, "runOnceForEachItem"),
-    http(`Laporkan ke ${DB}`, [1780, 300], {
+    code("Susun laporan", [1760, 440], REPORT_JS, "runOnceForEachItem"),
+    http(`Laporkan ke ${DB}`, [2000, 300], {
       url: SUPABASE + "piobot_agent_report", cred: "agent", headers: supaHeaders,
       jsonBody: "={{ JSON.stringify($json) }}"
+    }),
+    // PioLearn: arahan → PLScan → PLBuild → PLNote → periksa. Tahap gagal langsung ke "Susun paket PioLearn".
+    hermes("PioLearn · arahan", [1320, 820], 90000),
+    code("Lanjut ke PLScan", [1540, 820], plStep("Bangun prompt"), "runOnceForEachItem"),
+    ifEquals("Arahan berhasil?", [1760, 820], "={{ $json.failed ? 'gagal' : 'lancar' }}", "lancar"),
+    hermes("PLScan · asesmen", [1980, 760], 150000),
+    code("Lanjut ke PLBuild", [2200, 760], plStep("Lanjut ke PLScan"), "runOnceForEachItem"),
+    ifEquals("PLScan berhasil?", [2420, 760], "={{ $json.failed ? 'gagal' : 'lancar' }}", "lancar"),
+    hermes("PLBuild · materi & latihan", [2640, 700], 300000),
+    code("Lanjut ke PLNote", [2860, 700], plStep("Lanjut ke PLBuild"), "runOnceForEachItem"),
+    ifEquals("PLBuild berhasil?", [3080, 700], "={{ $json.failed ? 'gagal' : 'lancar' }}", "lancar"),
+    hermes("PLNote · paket kelas", [3300, 640], 150000),
+    code("Lanjut ke pemeriksaan", [3520, 640], plStep("Lanjut ke PLNote"), "runOnceForEachItem"),
+    ifEquals("PLNote berhasil?", [3740, 640], "={{ $json.failed ? 'gagal' : 'lancar' }}", "lancar"),
+    hermes("PioLearn · periksa", [3960, 580], 90000),
+    code("Susun paket PioLearn", [4180, 820], PL_PACKAGE_JS, "runOnceForEachItem"),
+    http(`Laporkan PioLearn (${DB})`, [4420, 740], {
+      url: SUPABASE + "piobot_agent_report", cred: "agent", headers: supaHeaders,
+      jsonBody: "={{ JSON.stringify($json.report) }}"
+    }),
+    http(`Catat kegiatan PioLearn (${DB})`, [4420, 920], {
+      url: SUPABASE + "piobot_agent_activity_log", cred: "agent", headers: supaHeaders,
+      jsonBody: "={{ JSON.stringify($json.activity) }}"
     })
   ],
   connections: {
@@ -217,7 +371,22 @@ const router = {
     "Hanya tiket valid": link("Sudah di-ACC?"),
     "Sudah di-ACC?": link("Susun finalisasi", "Bangun prompt"),
     "Susun finalisasi": link(`Laporkan ke ${DB}`),
-    "Bangun prompt": link("Pakai Hermes?"),
+    "Bangun prompt": link("Divisi PioLearn?"),
+    "Divisi PioLearn?": link("PioLearn · arahan", "Pakai Hermes?"),
+    "PioLearn · arahan": link("Lanjut ke PLScan"),
+    "Lanjut ke PLScan": link("Arahan berhasil?"),
+    "Arahan berhasil?": link("PLScan · asesmen", "Susun paket PioLearn"),
+    "PLScan · asesmen": link("Lanjut ke PLBuild"),
+    "Lanjut ke PLBuild": link("PLScan berhasil?"),
+    "PLScan berhasil?": link("PLBuild · materi & latihan", "Susun paket PioLearn"),
+    "PLBuild · materi & latihan": link("Lanjut ke PLNote"),
+    "Lanjut ke PLNote": link("PLBuild berhasil?"),
+    "PLBuild berhasil?": link("PLNote · paket kelas", "Susun paket PioLearn"),
+    "PLNote · paket kelas": link("Lanjut ke pemeriksaan"),
+    "Lanjut ke pemeriksaan": link("PLNote berhasil?"),
+    "PLNote berhasil?": link("PioLearn · periksa", "Susun paket PioLearn"),
+    "PioLearn · periksa": link("Susun paket PioLearn"),
+    "Susun paket PioLearn": link([`Laporkan PioLearn (${DB})`, `Catat kegiatan PioLearn (${DB})`]),
     "Pakai Hermes?": link("Hermes · PioStudio", "9Router · PioBot CS"),
     "Hermes · PioStudio": link("Susun laporan"),
     "9Router · PioBot CS": link("Susun laporan"),
@@ -261,6 +430,45 @@ const pspost = {
   pinData: {}
 };
 
+// ---------------------------------------------------------------- PioStudio riset tren mingguan
+// Dipicu cron Hermes tiap Senin 07.00 WIB. Membuka tiket PSDraft mode "tren": PSDraft meriset tren TikTok / YouTube
+// Shorts lewat Apify, memetakan ke pilar ITPIO, lalu mengajukan 1 ide terbaik ke ACC (setelah ACC → PSMedia otomatis).
+const TREN_JS = String.raw`
+const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+const week = monday.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+return [{ json: {
+  p_kind: 'psdraft',
+  p_title: 'Riset tren mingguan PioStudio · ' + week,
+  p_request: {
+    mode: 'tren', week,
+    pillar: 'Riset tren mingguan',
+    channel: 'TikTok + YouTube Shorts',
+    audience: 'UMKM, profesional, pelajar, dan pemula AI',
+    brief: 'Riset tren konten TikTok dan YouTube Shorts di Indonesia minggu ini (format, audio, topik teknologi, gadget, dan AI) lewat Apify, petakan ke pilar ITPIO, lalu ajukan 1 ide konten terbaik yang menunggangi tren itu.'
+  }
+} }];`;
+
+const tren = {
+  id: "pbPSTrenMinggu01",
+  name: "PioStudio · Riset Tren Mingguan",
+  active: true,
+  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all" },
+  nodes: [
+    webhook("Cron Hermes · Senin 07.00", [0, 300], "piostudio-tren", "e6b8d3a1-4f27-4c90-b5e3-2a9d7c1f8b05"),
+    code("Siapkan tiket riset tren", [240, 300], TREN_JS),
+    http(`Buat tiket tren (${DB})`, [480, 300], {
+      url: SUPABASE + "piobot_agent_create", cred: "agent", headers: supaHeaders,
+      jsonBody: "={{ JSON.stringify($json) }}"
+    })
+  ],
+  connections: {
+    "Cron Hermes · Senin 07.00": link("Siapkan tiket riset tren"),
+    "Siapkan tiket riset tren": link(`Buat tiket tren (${DB})`)
+  },
+  pinData: {}
+};
+
 // ---------------------------------------------------------------- Autopilot PioStudio + PioLearn
 // Dipicu cron Hermes tiap hari 08.00 WIB. Senin/Rabu/Jumat: PioStudio (PSDraft), Selasa/Kamis: PioLearn (materi kelas).
 // RPC piobot_agent_autopilot menolak diam-diam (0 baris) bila sudah ada 2 tiket otomatis jenis itu yang belum selesai.
@@ -284,7 +492,7 @@ if (forced === 'plmateri' || (!forced && [2, 4].includes(day))) {
   const pillar = LEARN[(week * 2 + [2, 4].indexOf(day) + 4) % LEARN.length];
   out.push({ json: { p_kind: 'plmateri', p_title: 'Autopilot PioLearn · ' + tanggal, p_request: {
     pillar, audience: 'Peserta kelas ITPIO tingkat pemula sampai menengah',
-    brief: 'Tugas rutin tanpa perintah. Susun 1 modul materi kelas dari jalur "' + pillar + '" yang belum dibuat 30 hari terakhir, lengkap dengan latihan, sesuai skill.'
+    brief: 'Tugas rutin tanpa perintah. Siapkan 1 paket kelas dari jalur "' + pillar + '" yang belum dibuat 30 hari terakhir: PioLearn memilih modul dan memberi arahan, PLScan membuat asesmen, PLBuild menyusun materi dan latihan, PLNote melengkapi paket kelas.'
   } } });
 }
 return out;`;
@@ -385,7 +593,7 @@ const kegiatan = {
 const outArg = process.argv.indexOf("--out");
 const out = outArg > 1 && process.argv[outArg + 1] ? path.resolve(process.argv[outArg + 1]) : path.join(__dirname, "workflows");
 fs.mkdirSync(out, { recursive: true });
-for (const wf of [router, pspost, autopilot, ajukan, kegiatan]) {
+for (const wf of [router, pspost, tren, autopilot, ajukan, kegiatan]) {
   const file = path.join(out, wf.id + ".json");
   fs.writeFileSync(file, JSON.stringify(wf, null, 2) + "\n");
   console.log("wrote", path.relative(process.cwd(), file));

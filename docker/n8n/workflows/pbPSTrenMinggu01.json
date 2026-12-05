@@ -1,0 +1,117 @@
+{
+  "id": "pbPSTrenMinggu01",
+  "name": "PioStudio · Riset Tren Mingguan",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all"
+  },
+  "nodes": [
+    {
+      "id": "cron-hermes-senin-07-00",
+      "name": "Cron Hermes · Senin 07.00",
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "e6b8d3a1-4f27-4c90-b5e3-2a9d7c1f8b05",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "piostudio-tren",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pbWebhookSecret1",
+          "name": "PioBot Webhook Secret (cron Hermes)"
+        }
+      }
+    },
+    {
+      "id": "siapkan-tiket-riset-tren",
+      "name": "Siapkan tiket riset tren",
+      "position": [
+        240,
+        300
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "\nconst now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));\nconst monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));\nconst week = monday.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });\nreturn [{ json: {\n  p_kind: 'psdraft',\n  p_title: 'Riset tren mingguan PioStudio · ' + week,\n  p_request: {\n    mode: 'tren', week,\n    pillar: 'Riset tren mingguan',\n    channel: 'TikTok + YouTube Shorts',\n    audience: 'UMKM, profesional, pelajar, dan pemula AI',\n    brief: 'Riset tren konten TikTok dan YouTube Shorts di Indonesia minggu ini (format, audio, topik teknologi, gadget, dan AI) lewat Apify, petakan ke pilar ITPIO, lalu ajukan 1 ide konten terbaik yang menunggangi tren itu.'\n  }\n} }];"
+      }
+    },
+    {
+      "id": "buat-tiket-tren-db-lokal-",
+      "name": "Buat tiket tren (DB lokal)",
+      "position": [
+        480,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://piobot-rest:3000/rpc/piobot_agent_create",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pbAgentSecret001",
+          "name": "PioBot Agent Secret (Supabase RPC)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cron Hermes · Senin 07.00": {
+      "main": [
+        [
+          {
+            "node": "Siapkan tiket riset tren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Siapkan tiket riset tren": {
+      "main": [
+        [
+          {
+            "node": "Buat tiket tren (DB lokal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}

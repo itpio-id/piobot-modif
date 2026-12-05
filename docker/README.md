@@ -100,6 +100,10 @@ docker exec -u hermes hermes-agent hermes cron create --name "PioBot · Penginga
 docker exec -u hermes hermes-agent hermes cron create --name "PioStudio · PSPost (tgl 28 09.00 WIB)" --script piobot_pspost_monthly.py --no-agent --deliver local --catch-up on --timezone Asia/Jakarta "0 9 28 * *"
 ```
 
+```powershell
+docker exec -u hermes hermes-agent hermes cron create --name "PioStudio · Riset Tren (Senin 07.00 WIB)" --script piobot_tren_mingguan.py --no-agent --deliver local --catch-up on --timezone Asia/Jakarta "0 7 * * 1"
+```
+
 ## n8n
 
 Workflow dibuat dari `n8n/build-workflows.cjs` (`node docker/n8n/build-workflows.cjs` → `n8n/workflows/*.json`),

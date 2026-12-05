@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pasang ulang workflow PioBot (Router Tiket + PSPost tgl 28 + Autopilot + Ajukan ACC + Kegiatan Agen) di n8n server, menunjuk Supabase REST.
+# Pasang ulang workflow PioBot (Router Tiket + PSPost tgl 28 + Riset Tren Senin + Autopilot + Ajukan ACC + Kegiatan Agen) di n8n server, menunjuk Supabase REST.
 # Volume n8n dari laptop masih berisi versi yang menunjuk database lokal (http://piobot-rest:3000);
 # script ini menimpanya (id workflow sama) lalu me-restart n8n supaya webhook aktif.
 #
@@ -36,9 +36,9 @@ echo "[n8n-workflows] membangun workflow untuk ${PIOBOT_REST_URL%%/rest/v1*} ...
 docker compose exec -T -e PIOBOT_REST_URL -e PIOBOT_REST_APIKEY n8n \
   node - --out "$OUT" < "$REPO_DIR/docker/n8n/build-workflows.cjs" >/dev/null
 docker compose exec -T n8n n8n import:workflow --separate --input="$OUT"
-for id in pbRouterTiket001 pbPSPostCron0001 pbAutopilot00001 pbAccSubmit00001 pbKegiatan000001; do
+for id in pbRouterTiket001 pbPSPostCron0001 pbPSTrenMinggu01 pbAutopilot00001 pbAccSubmit00001 pbKegiatan000001; do
   docker compose exec -T n8n n8n publish:workflow --id="$id"
 done
 docker compose exec -T n8n rm -rf "$OUT"
 docker compose restart n8n
-echo "[n8n-workflows] selesai: Router Tiket, PSPost, Autopilot, Ajukan ACC, dan Kegiatan Agen menunjuk Supabase, n8n di-restart."
+echo "[n8n-workflows] selesai: Router Tiket (PioLearn 3 tahap), PSPost, Riset Tren, Autopilot, Ajukan ACC, dan Kegiatan Agen menunjuk Supabase, n8n di-restart."

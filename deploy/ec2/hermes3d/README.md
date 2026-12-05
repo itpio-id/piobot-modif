@@ -170,8 +170,13 @@ Tanpa perintah siapa pun, cron Hermes `piobot_autopilot.py` (08.00 WIB) memicu w
 | Hari | Divisi | Jenis tiket | Skill | Otak |
 |---|---|---|---|---|
 | Senin, Rabu, Jumat | PioStudio | `psdraft` | `piostudio-psdraft` | otak default Hermes |
-| Selasa, Kamis | PioLearn | `plmateri` | `piolearn-materi` | `pio-deepseek` |
+| Selasa, Kamis | PioLearn | `plmateri` | `piolearn-plscan` → `piolearn-plbuild` → `piolearn-plnote` → `piolearn-periksa` | `pio-deepseek` |
+| Senin 07.00 (cron `piobot_tren_mingguan.py`, workflow `pbPSTrenMinggu01`) | PioStudio | `psdraft` mode tren | `piostudio-psdraft` (Mode RISET TREN) | otak default Hermes |
 
+- PioLearn tidak berdiri sendiri (Blueprint): PioBot meneruskan tiap `plmateri` ke PioLearn, yang lebih dulu memutuskan
+  kelas dan memberi arahan per staf (skill `piolearn-arahan`). Lalu staf mengerjakan berurutan: PLScan (asesmen), PLBuild (riset Apify, materi, latihan), PLNote (rundown, referensi, usulan jadwal, biaya, info peserta),
+  lalu PioLearn memeriksa (putusan `Layak diajukan` / `Perlu perbaikan`). Hasil dirangkai jadi satu paket kelas di
+  ACC Gate; tiap tahap tercatat di kegiatan agen (laporan harian). Tahap gagal → tiket `failed` dengan nama tahapnya.
 - Riset wajib lewat Apify sebelum menulis: `docker/hermes-scripts/apify_riset.py` (actor `apify/rag-web-browser`,
   cari Google lalu ambil isi halaman; halaman media sosial dilewati). Kunci `APIFY_TOKEN` disalin dari `.env` kit
   ke `/opt/data/.env` Hermes. Batas 8 pencarian/hari (akun Apify gratis USD 5/bulan), log
