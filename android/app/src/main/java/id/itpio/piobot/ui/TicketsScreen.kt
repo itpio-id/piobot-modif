@@ -2,6 +2,7 @@ package id.itpio.piobot.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import id.itpio.piobot.Api
 import id.itpio.piobot.ApiException
@@ -166,7 +168,14 @@ private fun TicketDetail(api: Api, t: JSONObject, me: String, onBack: () -> Unit
             }
         }
         if (t.optString("kind") == "plmateri") item {
-            OutlinedTextField(recipients, { recipients = it }, label = { Text("Akun Google penerima materi") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+            // Server memisah alamat dengan koma, titik koma, spasi, atau baris baru; huruf besar dan alamat ganda dirapikan.
+            val count = recipients.split(Regex("[\\s,;]+")).count { it.contains("@") }
+            OutlinedTextField(
+                recipients, { recipients = it }, label = { Text("Akun Google penerima materi") },
+                supportingText = { Text("Bisa banyak sekaligus, pisahkan dengan koma atau baris baru. Contoh: a@gmail.com, b@gmail.com" + if (count > 0) " · $count alamat" else "") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth(), minLines = 3
+            )
             OutlinedButton(onClick = { act(JSONObject().put("action", "recipients").put("recipients", recipients)) }, enabled = !busy) { Text("Simpan penerima") }
         }
         item {

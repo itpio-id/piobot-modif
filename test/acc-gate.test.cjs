@@ -162,6 +162,9 @@ test("L1: learning material needs PioCheck and the Owner on the same version and
   assert.equal((await call(OWNER, { action: "recipients", id: row.id, recipients: "bukan-email" })).statusCode, 400);
   await call(OWNER, { action: "recipients", id: row.id, recipients: "a@gmail.com, B@gmail.com a@gmail.com" });
   assert.deepEqual(stored(row.id).recipients, ["a@gmail.com", "b@gmail.com"]);
+  // Lima alamat Gmail sekaligus, dipisah koma (seperti diketik di aplikasi).
+  await call(OWNER, { action: "recipients", id: row.id, recipients: "satu@gmail.com, dua@gmail.com,tiga@gmail.com , Empat@Gmail.com,lima@gmail.com" });
+  assert.deepEqual(stored(row.id).recipients, ["satu@gmail.com", "dua@gmail.com", "tiga@gmail.com", "empat@gmail.com", "lima@gmail.com"]);
   await act(CHECK, row, "approve");
   assert.equal(stored(row.id).status, "awaiting_acc");
   await act(OWNER, row, "approve");

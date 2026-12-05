@@ -112,6 +112,11 @@ class Api(private val context: Context) {
         request("POST", "chat", JSONObject().put("messages", messages).put("effort", if (high) "high" else "normal"), readTimeoutMs = 90_000)
     }
 
+    /** Menu Akun (Owner): status Google Kalender/Drive dan ClickUp; hubungkan atau putus Google. */
+    suspend fun integrations(): JSONObject = get("integrations")
+    suspend fun connectGoogleUrl(): String = post("integrations", JSONObject().put("action", "connect-google")).getString("url")
+    suspend fun disconnectGoogle(): JSONObject = post("integrations", JSONObject().put("action", "disconnect-google"))
+
     private fun enc(value: String) = URLEncoder.encode(value, "UTF-8")
 
     companion object {

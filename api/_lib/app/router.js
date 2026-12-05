@@ -15,6 +15,7 @@
 //   GET/POST tickets       sama dengan /api/tickets (ACC Gate, aturan api/_lib/acc/rules.js)
 //   GET  report            laporan harian (api/_lib/acc/report.js)
 //   POST chat              { messages, effort }         chat teks dengan PioBot, otak yang sama dengan chat PioAssist web
+//   GET/POST integrations  { action: connect-google | disconnect-google }  Owner: status Google + ClickUp, hubungkan/putus Google
 // Hak ditegakkan di server: sesi HP diubah ke bentuk sesi web, lalu ditangani kode yang sama dengan web.
 // Token gateway Hermes dan kunci server tidak pernah dikirim ke HP.
 const auth = require("../auth");
@@ -24,6 +25,9 @@ const integrations = require("../integrations");
 const devices = require("./devices");
 const { verifyGoogleIdToken, audiences } = require("./google-id");
 const release = require("./release");
+const appTicket = require("../google/app-ticket");
+const { clickupStatus } = require("../clickup/status");
+const { publicUrl } = require("../public-url");
 const { handleComplaints } = require("../help/admin");
 const tickets = require("../../tickets");
 const chat = require("../../chat");
@@ -158,6 +162,33 @@ async function devicesRoute(req, res, body) {
   return res.status(200).json({ ok: true, message: "HP " + row.name + " dicabut. Aplikasi di HP itu akan keluar." });
 }
 
+// Akun terhubung (menu Akun di aplikasi): Google Kalender/Drive dan ClickUp milik workspace. Hanya Owner.
+// Izin Google disimpan di server, jadi sekali dihubungkan berlaku untuk chat web dan aplikasi.
+async function integrationsRoute(req, res, body, session, device, who) {
+  if (session.role !== "owner") throw fail(403, "Akun terhubung hanya untuk Owner.");
+  const workspaceOwner = String(session.email || "").toLowerCase() === auth.OWNER_EMAIL;
+  if (req.method === "GET") {
+    const [stored, clickup] = await Promise.all([integrations.getStoredGoogleSession().catch(() => null), clickupStatus(null)]);
+    return res.status(200).json({
+      google: { configured: integrations.config("google").missing.length === 0, connected: Boolean(stored), email: stored && stored.email || null, canConnect: workspaceOwner, ownerEmail: auth.OWNER_EMAIL },
+      clickup: { configured: clickup.configured, connected: clickup.connected, user: clickup.user, viaServerToken: clickup.viaServerToken }
+    });
+  }
+  const step = String(body.action || "");
+  if (step === "connect-google") {
+    if (integrations.config("google").missing.length) throw fail(503, "Login Google belum disetel lengkap di server.");
+    if (!workspaceOwner) throw fail(403, "Kalender dan Drive hanya bisa dihubungkan dengan akun Google utama workspace (" + auth.OWNER_EMAIL + "). Masuk dengan akun itu dulu.");
+    await audit({ device_id: device.id, actor: who, route: "integrations", action: "connect-google", status: 200 });
+    return res.status(200).json({ url: publicUrl() + "/api/google/auth?connect=1&ticket=" + encodeURIComponent(appTicket.issue(session.email)) });
+  }
+  if (step === "disconnect-google") {
+    await integrations.deleteStoredGoogleSession();
+    await audit({ device_id: device.id, actor: who, route: "integrations", action: "disconnect-google", status: 200 });
+    return res.status(200).json({ ok: true, message: "Google Kalender dan Drive diputus." });
+  }
+  throw fail(400, "Tindakan tidak dikenal.");
+}
+
 // Tangkap kode status jawaban handler lama untuk catatan tindakan.
 function recordStatus(res) {
   const status = res.status.bind(res);
@@ -211,6 +242,7 @@ async function appRoute(action, req, res, body) {
     await audit({ device_id: device.id, actor: who, route: "chat", action: "message", status: res.auditStatus || res.statusCode || 200 });
     return result;
   }
+  if (action === "integrations") return await integrationsRoute(req, res, body, session, device, who);
   if (action === "complaints" || action === "tickets") {
     if (req.method === "POST") await checkNotificationAction(body, device);
     recordStatus(res);
@@ -228,7 +260,7 @@ module.exports = async function appHandler(req, res) {
   const url = new URL(req.url, "http://localhost");
   const action = String(req.query && req.query.__appRoute || url.pathname.replace(/^\/api\/app\/?/, "")).replace(/\/+$/, "");
   const body = req.body && typeof req.body === "object" ? req.body : {};
-  const allowed = { config: ["GET"], "login-google": ["POST"], login: ["POST"], logout: ["POST"], me: ["GET"], fcm: ["POST"], heartbeat: ["POST"], receipt: ["POST"], devices: ["GET", "POST"], complaints: ["GET", "POST"], tickets: ["GET", "POST"], report: ["GET"], chat: ["POST"], "login-email": ["POST"], "owner-password": ["GET", "POST"], release: ["GET"] };
+  const allowed = { config: ["GET"], "login-google": ["POST"], login: ["POST"], logout: ["POST"], me: ["GET"], fcm: ["POST"], heartbeat: ["POST"], receipt: ["POST"], devices: ["GET", "POST"], complaints: ["GET", "POST"], tickets: ["GET", "POST"], report: ["GET"], chat: ["POST"], "login-email": ["POST"], "owner-password": ["GET", "POST"], release: ["GET"], integrations: ["GET", "POST"] };
   if (!Object.prototype.hasOwnProperty.call(allowed, action)) return res.status(404).json({ error: "API aplikasi tidak ditemukan." });
   if (!allowed[action].includes(req.method)) return res.status(405).json({ error: "Method tidak didukung." });
   try {

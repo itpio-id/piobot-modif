@@ -410,6 +410,15 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
           </table>
         </div>
         <details><summary>Riwayat status</summary><ul id="checkerHistory"></ul></details>
+        <section class="auth-flow-form" id="ownerConnections" aria-labelledby="ownerConnectionsTitle">
+          <h2 id="ownerConnectionsTitle">Akun terhubung</h2>
+          <p>Dipakai PioBot di chat web dan aplikasi HP. Cukup dihubungkan sekali.</p>
+          <div class="statusline" id="ownerGoogleStatus" aria-live="polite">Google Kalender &amp; Drive: memeriksa…</div>
+          <button type="button" class="btn primary" id="ownerGoogleConnect">Hubungkan Google</button>
+          <button type="button" class="btn ghost" id="ownerGoogleDisconnect" hidden>Putuskan Google</button>
+          <div class="statusline" id="ownerClickupStatus" aria-live="polite">ClickUp: memeriksa…</div>
+          <button type="button" class="btn ghost" id="ownerClickupConnect" hidden>Hubungkan ClickUp</button>
+        </section>
         <form id="ownerAppPasswordForm" class="auth-flow-form">
           <h2>Sandi aplikasi HP</h2>
           <p>Cadangan bila login Google di aplikasi PioBotAssist tidak bisa: di aplikasi pilih <b>Masuk dengan email</b>, isi email Owner dan sandi ini. Gunakan sandi yang berbeda dari sandi Google.</p>
@@ -555,7 +564,11 @@ qs("#guideBackToLogin").addEventListener("click",function(){closeAuthFlow()});
 qs("#guideBlueprintButton").addEventListener("click",function(){closeAuthFlow();activateView("blueprint");if(location.pathname!=="/blueprint")history.pushState(null,"","/blueprint")});
 qs("#adminPasswordButton").addEventListener("click",function(){openAuthPage("adminPasswordPage")});
 qs("#passwordPageBack").addEventListener("click",closeAuthFlow);
-qs("#ownerAccessButton").addEventListener("click",function(){openAuthPage("ownerAccessPage");loadCheckers();loadOwnerAppPassword()});
+qs("#ownerAccessButton").addEventListener("click",function(){openAuthPage("ownerAccessPage");loadCheckers();loadOwnerAppPassword();loadOwnerConnections()});
+async function loadOwnerConnections(){try{const data=await api("/api/integrations");const g=data.google,c=data.clickup;status("ownerGoogleStatus","Google Kalender & Drive: "+(g.connected?"terhubung"+(g.email?" ("+g.email+")":""):"belum terhubung"),g.connected?"ok":"error");qs("#ownerGoogleConnect").textContent=g.connected?"Hubungkan ulang Google":"Hubungkan Google";qs("#ownerGoogleDisconnect").hidden=!g.connected;status("ownerClickupStatus","ClickUp: "+(c.connected?"terhubung"+(c.user?" ("+c.user+")":""):"belum terhubung"),c.connected?"ok":"error");qs("#ownerClickupConnect").hidden=c.connected||!c.disconnectable}catch(error){status("ownerGoogleStatus",error.message,"error")}}
+qs("#ownerGoogleConnect").addEventListener("click",function(){connect("google")});
+qs("#ownerGoogleDisconnect").addEventListener("click",async function(){await disconnect("google");loadOwnerConnections()});
+qs("#ownerClickupConnect").addEventListener("click",function(){connect("clickup")});
 async function loadOwnerAppPassword(){try{const data=await api("/api/app/owner-password");status("ownerAppPasswordStatus",data.set?"Sandi aplikasi sudah dibuat"+(data.updatedAt?" ("+new Date(data.updatedAt).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})+")":"")+". Simpan lagi untuk menggantinya.":"Sandi aplikasi belum dibuat.")}catch(error){status("ownerAppPasswordStatus",error.message,"error")}}
 qs("#ownerAppPasswordForm").addEventListener("submit",async function(event){event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{const data=await api("/api/app/owner-password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:qs("#ownerAppPassword").value})});qs("#ownerAppPassword").value="";status("ownerAppPasswordStatus",data.message||"Sandi aplikasi disimpan.","ok")}catch(error){status("ownerAppPasswordStatus",error.message,"error")}finally{button.disabled=false}});
 qs("#ownerAccessBack").addEventListener("click",closeAuthFlow);

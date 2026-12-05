@@ -7,6 +7,8 @@ const crypto = require("node:crypto");
 // kedaluwarsa 7 hari, FCM dengan tanda terima dan kirim ulang Urgent/Hard. Database, Google, dan FCM dipalsukan.
 process.env.INTEGRATION_SECRET = process.env.INTEGRATION_SECRET || crypto.randomBytes(32).toString("hex");
 process.env.GOOGLE_CLIENT_ID = "web-client.apps.googleusercontent.com";
+process.env.GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || "rahasia-uji";
+delete process.env.CLICKUP_API_TOKEN;
 
 // ---- Kunci Google dan Firebase palsu ----
 const google = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -123,6 +125,7 @@ accounts.checkers.set("baru", { username: "baru", password_hash: passwordHash("s
 let webSession = null;
 const authPath = require.resolve("../api/_lib/auth");
 require.cache[authPath] = { id: authPath, filename: authPath, loaded: true, exports: {
+  OWNER_EMAIL: "owner@contoh.id",
   requireRole: async (req, res, roles) => { if (!webSession || !roles.includes(webSession.role)) { res.status(403).json({ error: "Tidak boleh." }); return null; } return webSession; },
   verifyAuth: async () => webSession,
   ownerEnabled: async email => accounts.owners.has(String(email).toLowerCase()),
@@ -335,6 +338,58 @@ test("kolom install_id belum dibuat di database: login dan token FCM tetap jalan
     assert.equal((await call("/api/app/fcm", { token, body: { fcmToken: "fcm-token-baru-0123456789abcdef", installId: "d".repeat(64) } })).statusCode, 200);
     assert.equal((await call("/api/app/me", { token })).statusCode, 200);
   } finally { integrations.supabaseRequest = real; }
+});
+
+test("menu Akun: Owner melihat status Google/ClickUp, mendapat link hubungkan Google, dan bisa memutusnya", async t => {
+  reset();
+  const token = await loginOwner();
+  const before = await call("/api/app/integrations", { token });
+  assert.equal(before.statusCode, 200, JSON.stringify(before.payload));
+  assert.equal(before.payload.google.connected, false);
+  assert.equal(before.payload.google.canConnect, true);
+  assert.equal(before.payload.clickup.connected, false);
+
+  const link = await call("/api/app/integrations", { token, body: { action: "connect-google" } });
+  assert.equal(link.statusCode, 200, JSON.stringify(link.payload));
+  const url = new URL(link.payload.url);
+  assert.equal(url.pathname, "/api/google/auth");
+  assert.equal(url.searchParams.get("connect"), "1");
+
+  // Tiket dari aplikasi menggantikan cookie web: OAuth Google dimulai dengan izin Kalender + Drive.
+  const res = { headers: {}, statusCode: 200, setHeader(k, v) { this.headers[k] = v; }, getHeader(k) { return this.headers[k]; }, status(c) { this.statusCode = c; return this; }, json(v) { this.payload = v; return this; }, end() { this.ended = true; } };
+  await require("../api/_lib/google/auth")({ method: "GET", url: url.pathname + url.search, query: Object.fromEntries(url.searchParams), headers: { host: url.host } }, res);
+  assert.equal(res.statusCode, 302, JSON.stringify(res.payload));
+  const google = new URL(res.headers.Location);
+  assert.equal(google.host, "accounts.google.com");
+  assert.match(google.searchParams.get("scope"), /calendar\.events/);
+  assert.match(google.searchParams.get("state"), /^connect-/);
+
+  // Tiket palsu atau kedaluwarsa ditolak.
+  const ticket = require("../api/_lib/google/app-ticket");
+  assert.equal(ticket.verify(url.searchParams.get("ticket") + "x"), null);
+  assert.equal(ticket.verify(url.searchParams.get("ticket"), Date.now() + ticket.TTL_MS + 1000), null);
+  assert.equal(ticket.verify(url.searchParams.get("ticket")).email, "owner@contoh.id");
+
+  // Izin Google tersimpan di server (dipalsukan; aslinya terenkripsi di piobot_integrations).
+  let stored = null;
+  const real = { get: integrations.getStoredGoogleSession, del: integrations.deleteStoredGoogleSession };
+  integrations.getStoredGoogleSession = async () => stored;
+  integrations.deleteStoredGoogleSession = async () => { stored = null; };
+  t.after(() => { integrations.getStoredGoogleSession = real.get; integrations.deleteStoredGoogleSession = real.del; });
+  stored = { access_token: "a", refresh_token: "r", expires_at: Date.now() + 3600_000, email: "owner@contoh.id" };
+  const after = await call("/api/app/integrations", { token });
+  assert.equal(after.payload.google.connected, true);
+  assert.equal(after.payload.google.email, "owner@contoh.id");
+  const off = await call("/api/app/integrations", { token, body: { action: "disconnect-google" } });
+  assert.equal(off.statusCode, 200);
+  assert.equal((await call("/api/app/integrations", { token })).payload.google.connected, false);
+});
+
+test("menu Akun: PioCheck tidak bisa melihat atau mengubah akun terhubung", async () => {
+  reset();
+  const token = await loginChecker();
+  assert.equal((await call("/api/app/integrations", { token })).statusCode, 403);
+  assert.equal((await call("/api/app/integrations", { token, body: { action: "connect-google" } })).statusCode, 403);
 });
 
 test("keluar dari aplikasi mencabut token HP itu", async () => {
