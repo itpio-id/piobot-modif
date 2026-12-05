@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema jendela sebelum Compose tampil: gelap PioAssist. -->
-    <style name="Theme.PioBot" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/pio_bg</item>
-        <item name="android:statusBarColor">@color/pio_bg</item>
-        <item name="android:navigationBarColor">@color/pio_bg</item>
+    <!-- Tema jendela sebelum Compose tampil. Mengikuti tema HP (versi gelap di values-night);
+         setelah Compose tampil, pilihan di HP & Akun (Ikuti HP / Terang / Gelap) yang berlaku. -->
+    <style name="Theme.PioBot" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/pio_window</item>
+        <item name="android:statusBarColor">@color/pio_window</item>
+        <item name="android:navigationBarColor">@color/pio_window</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

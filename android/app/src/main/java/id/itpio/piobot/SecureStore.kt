@@ -68,9 +68,11 @@ class SecureStore(context: Context) {
     }
 
     // Pengaturan biasa (bukan rahasia).
-    var lightTheme: Boolean
-        get() = settings.getBoolean("light", false)
-        set(value) = settings.edit().putBoolean("light", value).apply()
+    // Tema: "system" (ikuti pengaturan HP, bawaan), "light", atau "dark".
+    // Pengaturan lama (saklar "Tema terang") dibaca sekali: terang tetap terang, selain itu ikut HP.
+    var themeMode: String
+        get() = settings.getString("theme", null) ?: if (settings.getBoolean("light", false)) "light" else "system"
+        set(value) = settings.edit().putString("theme", value).remove("light").apply()
 
     var seenReport: String?
         get() = settings.getString("seen_report", null)

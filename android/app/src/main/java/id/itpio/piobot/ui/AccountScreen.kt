@@ -18,9 +18,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -106,8 +109,9 @@ private fun Step(title: String, text: String, action: @Composable () -> Unit) {
 }
 
 /** HP & Akun: siapa yang login, HP terdaftar (bisa dicabut), status notifikasi, tema, keluar. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AccountScreen(api: Api, light: Boolean, onTheme: (Boolean) -> Unit, onGuide: () -> Unit, onSignOut: () -> Unit) {
+fun AccountScreen(api: Api, themeMode: String, onTheme: (String) -> Unit, onGuide: () -> Unit, onSignOut: () -> Unit) {
     val context = LocalContext.current
     val store = remember { SecureStore(context) }
     val scope = rememberCoroutineScope()
@@ -132,9 +136,15 @@ fun AccountScreen(api: Api, light: Boolean, onTheme: (Boolean) -> Unit, onGuide:
         }
         if (warning.isNotBlank()) item { Text(warning, color = MaterialTheme.colorScheme.error) }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("Tema terang", modifier = Modifier.weight(1f))
-                Switch(checked = light, onCheckedChange = onTheme)
+            Text("Tema", style = MaterialTheme.typography.titleMedium)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                THEME_OPTIONS.forEachIndexed { i, (value, label) ->
+                    SegmentedButton(
+                        selected = themeMode == value,
+                        onClick = { onTheme(value) },
+                        shape = SegmentedButtonDefaults.itemShape(i, THEME_OPTIONS.size)
+                    ) { Text(label) }
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onGuide) { Text("Panduan notifikasi & baterai") }

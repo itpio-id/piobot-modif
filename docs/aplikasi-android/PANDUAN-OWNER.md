@@ -100,10 +100,10 @@ Klik tombol **Run workflow**, pilih cabang yang disebut Claude, lalu klik **Run 
 Berhasil bila: muncul baris baru berwarna kuning (sedang berjalan).
 
 **C2.** Tunggu 5–10 menit sampai baris itu berubah hijau ✓. Klik baris itu.
-Berhasil bila: di bawah, bagian **Artifacts**, ada `PioBot-1.0.<angka>-rilis.apk`.
-(Kalau namanya berakhiran `uji-debug`, berarti Bagian B belum selesai.)
+Berhasil bila: di bawah, bagian **Artifacts**, ada `PioBotAssist-<versi>.apk` (mis. `PioBotAssist-1.1.0.apk`).
+(Kalau namanya berakhiran `-uji-debug`, berarti Bagian B belum selesai.)
 
-**C3.** Di halaman yang sama, lihat kotak **APK PioBot (rilis)**. Salin baris `SHA-1` (huruf dan angka dipisah titik dua) ke Notepad.
+**C3.** Di halaman yang sama, lihat kotak **PioBotAssist-<versi>.apk (rilis)**. Salin baris `SHA-1` (huruf dan angka dipisah titik dua) ke Notepad.
 Nilai ini bukan rahasia; dipakai di Bagian D.
 Berhasil bila: Notepad berisi satu baris SHA-1.
 

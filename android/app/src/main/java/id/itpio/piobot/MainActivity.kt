@@ -76,7 +76,7 @@ class MainActivity : FragmentActivity() {
     private var unlocked by mutableStateOf(false)
     private var lockProblem by mutableStateOf("")
     private var signedIn by mutableStateOf(false)
-    private var light by mutableStateOf(false)
+    private var themeMode by mutableStateOf("system")
     private var showGuide by mutableStateOf(false)
     private var openKind by mutableStateOf<String?>(null)
     private var openRef by mutableStateOf<String?>(null)
@@ -95,7 +95,7 @@ class MainActivity : FragmentActivity() {
         store = SecureStore(this)
         api = Api(this)
         signedIn = api.signedIn()
-        light = store.lightTheme
+        themeMode = store.themeMode
         readOpen(intent)
         lifecycleScope.launch { Api.signedOutEvents.collect { signedIn = false } }
         // Tanda aktif tiap 1 menit selama aplikasi terlihat: kabar Medium/tugas agen tampil di dalam aplikasi.
@@ -110,7 +110,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
-        setContent { PioTheme(light) { Surface(color = MaterialTheme.colorScheme.background) { Root() } } }
+        setContent { PioTheme(themeMode) { Surface(color = MaterialTheme.colorScheme.background) { Root() } } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -209,7 +209,7 @@ class MainActivity : FragmentActivity() {
     @Composable
     private fun LockScreen() {
         Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Image(painterResource(R.drawable.logo_itpio), contentDescription = "Logo ITPIO", modifier = Modifier.size(96.dp))
+            Image(painterResource(R.drawable.logo_piobot), contentDescription = "Logo PioBot", modifier = Modifier.size(96.dp))
             Spacer(Modifier.height(16.dp))
             Text("PioBot terkunci", style = MaterialTheme.typography.titleLarge)
             if (lockProblem.isNotBlank()) {
@@ -262,8 +262,8 @@ class MainActivity : FragmentActivity() {
                     1 -> TicketsScreen(api, if (openKind == "ticket") openRef else null) { openKind = null; openRef = null }
                     2 -> ReportScreen(api) { id -> store.seenReport = id; reportDot = false }
                     else -> AccountScreen(
-                        api, light,
-                        onTheme = { light = it; store.lightTheme = it },
+                        api, themeMode,
+                        onTheme = { themeMode = it; store.themeMode = it },
                         onGuide = { showGuide = true },
                         onSignOut = { signedIn = false }
                     )

@@ -20,6 +20,10 @@ val signing = Properties().apply {
 val hasSigning = signing.getProperty("storeFile")?.let { rootProject.file(it).exists() } == true
 
 val runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+// Versi SemVer (MAJOR.MINOR.PATCH) dari android/version.properties.
+val appVersion = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+    .getProperty("VERSION").trim()
+    .also { require(Regex("""\d+\.\d+\.\d+""").matches(it)) { "VERSION di version.properties harus MAJOR.MINOR.PATCH, mis. 1.1.0" } }
 val apiBase = (project.findProperty("pioApiBase") as String?) ?: "https://pioassist.itpio.id"
 
 android {
@@ -31,7 +35,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = runNumber
-        versionName = "1.0.$runNumber"
+        versionName = appVersion
         buildConfigField("String", "API_BASE", "\"$apiBase\"")
         buildConfigField("boolean", "HAS_FIREBASE", hasFirebase.toString())
         resourceConfigurations += listOf("in", "id")

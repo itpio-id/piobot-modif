@@ -102,17 +102,20 @@ jobs:
         run: |
           set -e
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            SRC=android/app/build/outputs/apk/release/app-release.apk; KIND=rilis
+            SRC=android/app/build/outputs/apk/release/app-release.apk; SUFFIX=""; KIND=rilis
           else
-            SRC=android/app/build/outputs/apk/debug/app-debug.apk; KIND=uji-debug
+            SRC=android/app/build/outputs/apk/debug/app-debug.apk; SUFFIX="-uji-debug"; KIND=uji-debug
           fi
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/apksigner" verify --print-certs "$SRC" | grep -E "SHA-256|SHA-1" | tee signing.txt
-          NAME="PioBot-1.0.${{ github.run_number }}-$KIND.apk"
+          # Rilis: PioBotAssist-<MAJOR.MINOR.PATCH>.apk dari android/version.properties.
+          # APK uji tetap diberi akhiran supaya tidak terpasang permanen tanpa sengaja.
+          VERSION=$(sed -n 's/^VERSION=//p' android/version.properties | tr -d '[:space:]')
+          NAME="PioBotAssist-$VERSION$SUFFIX.apk"
           mkdir -p dist && cp "$SRC" "dist/$NAME"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           {
-            echo "### APK PioBot ($KIND)"
+            echo "### $NAME ($KIND)"
             echo "Sidik jari sertifikat (untuk klien OAuth Android di Google Cloud, bukan rahasia):"
             echo '```'; cat signing.txt; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,8 @@
 package id.itpio.piobot.ui
 
+import android.app.Activity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -10,15 +12,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Warna PioAssist (acc.html :root), tema gelap dengan pilihan terang.
+// Warna PioAssist (acc.html :root). Bawaan ikut tema HP; bisa dipaksa terang atau gelap di HP & Akun.
 private val Dark = darkColorScheme(
     background = Color(0xFF0B1014), surface = Color(0xFF11191F), surfaceVariant = Color(0xFF172229),
     onBackground = Color(0xFFEEF4F4), onSurface = Color(0xFFEEF4F4), onSurfaceVariant = Color(0xFF96A9AE),
@@ -34,9 +40,31 @@ private val Light = lightColorScheme(
     primaryContainer = Color(0xFFD8F3EA), onPrimaryContainer = Color(0xFF087F66), secondaryContainer = Color(0xFFE6EEF0), onSecondaryContainer = Color(0xFF182B32)
 )
 
+val THEME_OPTIONS = listOf("system" to "Ikuti HP", "light" to "Terang", "dark" to "Gelap")
+
 @Composable
-fun PioTheme(light: Boolean, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (light) Light else Dark, content = content)
+fun PioTheme(mode: String, content: @Composable () -> Unit) {
+    val light = when (mode) {
+        "light" -> true
+        "dark" -> false
+        else -> !isSystemInDarkTheme()
+    }
+    val scheme = if (light) Light else Dark
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            @Suppress("DEPRECATION")
+            window.statusBarColor = scheme.background.toArgb()
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = scheme.background.toArgb()
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = light
+                isAppearanceLightNavigationBars = light
+            }
+        }
+    }
+    MaterialTheme(colorScheme = scheme, content = content)
 }
 
 val LEVEL_LABEL = mapOf("urgent" to "Urgent", "hard" to "Hard", "medium" to "Medium", "low" to "Low")

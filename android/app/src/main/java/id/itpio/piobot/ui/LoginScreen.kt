@@ -66,13 +66,16 @@ fun LoginScreen(api: Api, onSignedIn: () -> Unit) {
                 api.loginGoogle(idToken)
                 onSignedIn()
             } catch (e: GetCredentialCancellationException) {
-                error = ""
+                // Klien OAuth Android yang salah setel (SHA-1/package tidak cocok) juga berakhir di sini,
+                // jadi tetap beri tahu, jangan diam.
+                error = "Login Google tidak selesai" + (e.message?.let { ": $it" } ?: ".") +
+                    " Kalau Anda tidak membatalkan, kemungkinan klien OAuth Android belum cocok dengan APK ini."
             } catch (e: GetCredentialException) {
                 error = "Login Google gagal: " + (e.message ?: e.type)
             } catch (e: ApiException) {
                 error = e.message ?: "Login gagal."
             } catch (e: Exception) {
-                error = "Login Google gagal. Coba lagi."
+                error = "Login Google gagal (" + e.javaClass.simpleName + "). Coba lagi."
             } finally {
                 busy = false
             }
@@ -99,7 +102,7 @@ fun LoginScreen(api: Api, onSignedIn: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Image(painterResource(R.drawable.logo_itpio), contentDescription = "Logo ITPIO", modifier = Modifier.size(96.dp))
+        Image(painterResource(R.drawable.logo_piobot), contentDescription = "Logo PioBot", modifier = Modifier.size(96.dp))
         Spacer(Modifier.height(12.dp))
         Text("PioBot", style = MaterialTheme.typography.headlineMedium)
         Text("Kotak masuk keluhan, ACC tugas agen, dan laporan harian.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
