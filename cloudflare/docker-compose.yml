@@ -1,0 +1,19 @@
+# Cloudflare Tunnel untuk PioAssist. Bergabung ke network piobot-net milik stack PioBot lokal.
+# Jalankan (setelah setup di cloudflare/README.md):
+#   docker compose -f cloudflare/docker-compose.yml up -d
+
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.1
+    container_name: pioassist-tunnel
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config.yml", "run"]
+    volumes:
+      - ./:/etc/cloudflared:ro
+    networks:
+      - piobot-net
+
+networks:
+  piobot-net:
+    name: piobot-net
+    external: true

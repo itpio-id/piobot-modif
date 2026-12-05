@@ -15,7 +15,7 @@ button,input,textarea,select{font:inherit}button,a{ -webkit-tap-highlight-color:
 .layout{max-width:1580px;min-height:100vh;margin:auto;padding:16px;display:grid;grid-template-columns:224px minmax(0,1fr) 284px;gap:14px}
 .sidebar,.rail,.topbar,.card,.chatbox{background:rgba(17,25,31,.94);border:1px solid var(--line);border-radius:var(--radius)}
 .sidebar{padding:19px 13px;display:flex;flex-direction:column;min-height:calc(100vh - 32px);position:sticky;top:16px;height:calc(100vh - 32px)}
-.brand{display:flex;align-items:center;gap:11px;padding:1px 8px 24px}.brand-mark{width:39px;height:39px;border-radius:13px;background:linear-gradient(140deg,var(--mint),var(--blue));display:grid;place-items:center;color:#071310;font-size:21px}.brand strong{font-size:16px;letter-spacing:-.04em}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:11px;padding:1px 8px 24px}.brand-home{display:flex;align-items:center;gap:11px;flex:1;min-width:0;color:inherit;text-decoration:none}.brand-home:hover{color:var(--mint)}.brand-mark{width:39px;height:39px;flex:0 0 39px;border-radius:13px;background:linear-gradient(140deg,var(--mint),var(--blue));display:grid;place-items:center;color:#071310;font-size:21px;overflow:hidden}.brand-mark img{width:100%;height:100%;object-fit:cover}.brand strong{font-size:16px;letter-spacing:-.04em}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
 .nav-label{padding:12px 10px 7px;color:#71858b;text-transform:uppercase;letter-spacing:.12em;font:10px ui-monospace,monospace}.nav{display:grid;gap:5px}.nav button{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border:1px solid transparent;background:transparent;border-radius:12px;text-align:left;color:#a9b9bd;cursor:pointer;transition:.18s}.nav button:hover{background:#172329;color:var(--ink)}.nav button.active{color:var(--mint);background:#152a2a;border-color:#23413e}.nav-icon{width:22px;text-align:center;font-size:17px}
 .side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:16px 8px 2px;color:var(--muted);font-size:12px}.presence{display:flex;align-items:center;gap:8px;margin-bottom:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 14px var(--mint)}
 .workarea{min-width:0}.topbar{min-height:69px;padding:12px 18px;display:flex;align-items:center;gap:12px;margin-bottom:14px}.eyebrow{color:#7e969b;font:10px ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase}.topbar strong{font-size:13px;font-weight:550}.topbar-brand{display:flex;align-items:center;gap:9px;min-width:0;flex:0 1 auto}.topbar-avatar{flex:0 0 34px}.topbar-brand .eyebrow{font:600 12px/1.2 system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);text-transform:none}.topbar-info{min-width:0;margin-left:auto;text-align:right;flex:0 1 auto}.topbar-info strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto}.avatar-sm{width:34px;height:34px;border-radius:11px;background:#223039;display:grid;place-items:center}
@@ -105,7 +105,7 @@ body.piosales-view .footer{display:none}
 }
 </style>
 <style>
-.topbar-copy{display:flex;align-items:center;gap:7px;min-width:0}
+.topbar-copy{display:flex;align-items:center;gap:7px;min-width:0}.topbar-workspace-label{margin-left:4px;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:.04em}
 .topbar-module{display:none}
 body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px;padding-left:7px;border-left:1px solid var(--line);color:var(--muted);font:500 10px/1.3 system-ui,sans-serif}
 @media(min-width:1000px){
@@ -141,6 +141,9 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
 .chat-composer-shell{position:relative;display:flex;align-items:flex-end;gap:9px;padding:8px;border:1px solid var(--soft-border);border-radius:18px;background:var(--input-bg);transition:border-color .16s ease,box-shadow .16s ease}
 .chat-composer-shell:focus-within{border-color:var(--mint);box-shadow:0 0 0 3px color-mix(in srgb,var(--mint) 14%,transparent)}
 .chat-plus-wrap{position:relative;flex:0 0 auto}
+.composer .chat-high-toggle{flex:0 0 auto;height:42px;min-width:0;padding:0 14px;border:1px solid var(--soft-border);border-radius:21px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.02em;box-shadow:none}
+.bubble .bubble-model{display:block;margin-top:6px;font-size:11px;color:var(--muted)}
+.composer .chat-high-toggle[aria-pressed="true"]{border-color:transparent;background:linear-gradient(135deg,var(--mint),var(--blue));color:#fff;box-shadow:0 3px 12px rgba(27,202,176,.22)}
 .composer .chat-plus-button{display:grid;place-items:center;width:42px;height:42px;min-width:42px;padding:0;border:1px solid var(--soft-border);border-radius:50%;background:var(--surface2);color:var(--ink);transition:background .18s ease,border-color .18s ease,transform .18s ease}
 .chat-plus-button:hover{transform:rotate(45deg);border-color:var(--active-border);background:var(--accent-soft);filter:none}
 .chat-plus-button[aria-expanded="true"]{transform:rotate(45deg);border-color:var(--active-border);background:var(--accent-soft)}
@@ -185,85 +188,84 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
 #chatAttachmentStatus:empty{display:none}
 @media(max-width:600px){.composer{padding:10px}.chat-composer-shell{gap:7px;padding:7px}.composer .chat-plus-button{width:40px;height:40px;min-width:40px}.composer #sendButton{width:40px;min-width:40px;height:40px;padding:0}.composer #chatInput{height:40px;padding-left:2px;font-size:14px}.chat-action-popover{width:min(310px,calc(100vw - 28px));left:-1px}.composer>p{font-size:10px;line-height:1.5}}
 </style>
+<link rel="stylesheet" href="/assets/piobot-home.css">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Lewati ke konten</a>
 <div class="layout">
   <aside class="sidebar" id="workspaceSidebar" aria-label="Menu workspace">
-    <div class="brand"><div class="brand-mark"><img src="/assets/agentpio-avatar.jpeg" alt="Avatar AgentPio"></div><div><strong>PioBot</strong><small>ITPIO workspace</small></div><button type="button" class="btn ghost mobile-menu-close" id="menuClose" aria-label="Tutup menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div class="brand"><a class="brand-home" href="/" aria-label="PioBot ITPIO Workspace — kembali ke beranda"><span class="brand-mark"><img src="/assets/piobot-avatar.webp" alt=""></span><span><strong>PioBot</strong><small>ITPIO workspace</small></span></a><button type="button" class="btn ghost mobile-menu-close" id="menuClose" aria-label="Tutup menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <section class="auth-panel" id="authPanel" aria-label="Akun PioBot">
-      <div class="auth-panel-copy"><strong id="authLabel">Akses workspace</strong><small id="authDescription">Masuk sebagai pemilik atau reviewer.</small></div>
-      <button type="button" class="btn ghost smallbtn" id="ownerLogin">Masuk dengan Google</button>
-      <button type="button" class="btn ghost smallbtn" id="staffLoginToggle">Masuk reviewer</button>
-      <form id="staffLoginForm" hidden><label for="staffPassword">Kode / kata sandi reviewer</label><input id="staffPassword" type="password" autocomplete="current-password" maxlength="128"><button class="btn primary smallbtn" type="submit">Masuk</button><div class="statusline" id="staffLoginStatus" aria-live="polite"></div></form>
-      <form id="staffPasswordForm" hidden><label for="staffOldPassword">Kata sandi saat ini</label><input id="staffOldPassword" type="password" autocomplete="current-password"><label for="staffNewPassword">Kata sandi baru (minimal 12 karakter)</label><input id="staffNewPassword" type="password" autocomplete="new-password" minlength="12"><button class="btn primary smallbtn" type="submit">Ganti kata sandi</button><div class="statusline" id="staffPasswordStatus" aria-live="polite"></div></form>
+      <div class="auth-panel-copy"><strong id="authLabel">Akses workspace</strong><small id="authDescription">Pilih akses yang sesuai.</small></div>
+      <button type="button" class="btn ghost smallbtn" id="ownerLogin">Login Owner</button>
+      <button type="button" class="btn ghost smallbtn" id="staffLoginToggle">Login PioChecker</button>
+      <button type="button" class="btn ghost smallbtn" id="adminPasswordButton" hidden>Ganti sandi Admin</button>
+      <button type="button" class="btn ghost smallbtn" id="ownerAccessButton" hidden>Kelola PioChecker</button>
       <button type="button" class="btn ghost smallbtn" id="pushToggle" hidden>Aktifkan pengingat browser</button><div class="statusline" id="pushStatus" aria-live="polite"></div>
-      <button type="button" class="btn ghost smallbtn" id="staffResetButton" hidden>Reset kode reviewer</button><div class="statusline" id="staffResetStatus" aria-live="polite"></div>
       <button type="button" class="btn ghost smallbtn" id="logoutButton" hidden>Keluar</button>
     </section>
     <div class="nav-label">Workspace</div>
     <nav class="nav" id="workspaceNav" aria-label="Navigasi workspace">
-      <button class="active" data-view="chat"><span class="nav-icon">✳</span>Asisten</button>
-      <button data-view="calendar"><span class="nav-icon">◷</span>Kalender</button>
-      <button data-view="clickup"><span class="nav-icon">⌑</span>ClickUp + Drive</button>
       <button data-view="research"><span class="nav-icon">⌕</span>Riset harga</button>
-      <button data-view="piosales"><span class="nav-icon">▤</span>PioSales</button>
-      <button data-view="blueprint"><span class="nav-icon">⌘</span>Blueprint</button>
+      <button data-view="piosales" hidden><span class="nav-icon">▤</span>PioSales</button>
     </nav>
-    <section class="side-integrations" aria-label="Koneksi workspace">
-      <div class="side-integrations-title">Koneksi workspace</div>
-      <div class="connect-card"><div class="connect-top"><div class="service-icon" aria-hidden="true">◉</div><div class="connect-info"><strong>Google Workspace</strong><div class="connection-meta"><span class="state" id="googleState" aria-live="polite">cek…</span><small class="connection-identity" id="googleIdentity" hidden></small></div></div></div><button class="btn ghost smallbtn" id="googleConnect">Hubungkan Google</button><button class="btn ghost smallbtn" id="googleDisconnect" hidden>Putuskan</button></div>
-      <div class="connect-card"><div class="connect-top"><div class="service-icon" aria-hidden="true">⌑</div><div class="connect-info"><strong>ClickUp</strong><div class="connection-meta"><span class="state" id="clickupState" aria-live="polite">cek…</span><small class="connection-identity" id="clickupIdentity" hidden></small></div></div></div><button class="btn ghost smallbtn" id="clickupConnect">Hubungkan ClickUp</button><button class="btn ghost smallbtn" id="clickupDisconnect" hidden>Putuskan</button></div>
-    </section>
-    <a class="btn ghost smallbtn contact-link" href="https://wa.me/6283125299879" target="_blank" rel="noopener">Hubungi ITPIO ↗</a>
+    <a class="btn ghost smallbtn contact-link" href="https://wa.me/6283125299879" target="_blank" rel="noopener" hidden>Hubungi ITPIO ↗</a>
   </aside>
   <div class="workarea">
     <header class="topbar">
-      <div class="topbar-brand">
-        <div class="avatar-sm topbar-avatar"><img src="/assets/agentpio-avatar.jpeg" alt="Avatar PioBot"></div>
-        <div class="topbar-copy"><div class="eyebrow">PioAssistant</div><span class="topbar-module">Invoice Generator by ITPIO</span></div>
-      </div>
+      <a class="topbar-brand" href="/" aria-label="Kembali ke PioBot">
+        <div class="avatar-sm topbar-avatar"><img src="/assets/piobot-avatar.webp" alt="Avatar PioBot"></div>
+        <div class="topbar-copy"><div class="eyebrow">PioBot <span class="topbar-workspace-label">ITPIO Workspace</span></div><span class="topbar-module">Invoice Generator by ITPIO</span></div>
+      </a>
       <div class="topbar-nav-slot" id="topbarNavSlot"></div>
-      <div class="topbar-info"><strong id="todayLabel">Satu ruang untuk pekerjaan harian</strong></div>
+      <div class="topbar-auth-slot" id="topbarAuthSlot"></div>
       <div class="top-actions">
         <button type="button" class="btn ghost mobile-menu-toggle" id="menuToggle" aria-label="Buka menu workspace" aria-controls="workspaceSidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-        <details class="topbar-tools" id="topbarConnections"><summary class="btn ghost smallbtn">Koneksi</summary><div class="topbar-connections" id="topbarConnectionsSlot"></div></details>
-        <button type="button" class="btn ghost theme-toggle" id="themeToggle" aria-label="Aktifkan mode terang" aria-pressed="false" title="Aktifkan mode terang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42"/></svg></button>
       </div>
     </header>
+    <div class="tutorial-banner"><div id="workspaceHelp"></div><strong id="signedIdentity"></strong><time id="todayLabel"></time></div>
+    <button type="button" class="btn ghost smallbtn auth-help-link" id="usageGuideToggle">Cara penggunaan PioBot</button><button type="button" class="btn ghost theme-toggle" id="themeToggle" aria-label="Aktifkan mode terang" aria-pressed="false" title="Aktifkan mode terang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42"/></svg></button>
     <main id="mainContent">
       <section class="screen active" id="screen-chat">
-        <div class="intro"><div class="tag"><span class="dot"></span>Digital teammate · Active 24/7</div><h1>Halo, ITPIO.<br>Mulai dari yang perlu dibereskan.</h1><p>PioBot membantu menyiapkan jadwal, merapikan materi, menyimpan catatan, dan mengubah pekerjaan berulang jadi alur yang lebih ringan.</p></div>
         <div class="chatbox">
-          <div class="chat-head"><div class="chat-avatar"><img src="/assets/agentpio-avatar.jpeg" alt="Avatar AgentPio"></div><div><strong>PioBot</strong><br><small>Asisten digital ITPIO</small></div><small id="apiStatus">Menghubungkan…</small></div>
+          <video class="chat-demo" autoplay loop muted playsinline preload="metadata" poster="/assets/piobot-demo-3d.webp" aria-label="Video 3D PioBot Assist dari chat ke tiga divisi">
+            <source src="/assets/piobot-demo-3d.mp4" type="video/mp4">
+          </video>
+          <h1 class="chat-title">Apa yang bisa aku bantu?</h1>
           <div class="messages" id="messages" aria-live="polite"></div>
-          <div class="suggestions" id="suggestions"></div>
           <div class="composer">
             <div class="chat-attachment-chip" id="chatAttachmentName" hidden></div>
             <div class="statusline" id="chatAttachmentStatus" aria-live="polite"></div>
             <div class="chat-composer-shell">
-              <div class="chat-plus-wrap">
-                <button type="button" class="chat-plus-button" id="chatPlusButton" aria-label="Tambahkan ke chat" title="Tambahkan ke chat" aria-expanded="false" aria-controls="chatActionPopover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-                <input id="chatFile" type="file" accept=".txt,.md,.csv,.json,.html,.xml,.pdf,.png,.jpg,.jpeg,.webp,.gif,text/plain,text/markdown,text/csv,application/json,application/pdf,image/png,image/jpeg,image/webp,image/gif">
-                <div class="chat-action-popover" id="chatActionPopover" hidden>
-                  <div class="chat-action-list" id="chatActionMenu" aria-label="Tambah ke percakapan">
-                    <button type="button" class="chat-action-item" id="chatFileAction"><span class="chat-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 12.5 14.2 6.3a3.2 3.2 0 0 1 4.5 4.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l7.5-7.5"/></svg></span><span class="chat-action-copy"><strong>Lampirkan file</strong><small>Pilih dokumen, PDF, atau gambar</small></span></button>
-                    <button type="button" class="chat-action-item" id="chatDriveAction"><span class="chat-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8.2 3 5.1.1 7.2 12.4-2.6 4.5h-5.2L5.5 7.5z"/><path d="m3 16 2.5-4.3h14.9"/></svg></span><span class="chat-action-copy"><strong id="chatDriveActionTitle">Google Drive</strong><small id="chatDriveActionMeta">Memeriksa koneksi…</small></span><span class="chat-action-state" id="chatDriveActionState"></span></button>
-                    <div class="chat-action-divider" aria-hidden="true"></div>
-                    <button type="button" class="chat-action-item" id="chatClickupAction"><span class="chat-action-icon clickup-mark" aria-hidden="true">⌑</span><span class="chat-action-copy"><strong id="chatClickupActionTitle">ClickUp</strong><small id="chatClickupActionMeta">Memeriksa koneksi…</small></span><span class="chat-action-state" id="chatClickupActionState"></span></button>
+              <form id="chatForm" autocomplete="off">
+                <textarea id="chatInput" rows="1" maxlength="3000" placeholder="Tulis pesan untuk PioBot…" aria-label="Pesan untuk PioBot"></textarea>
+                <div class="chat-plus-wrap">
+                  <button type="button" class="chat-plus-button" id="chatPlusButton" aria-label="Tambahkan ke chat" title="Tambahkan ke chat" aria-expanded="false" aria-controls="chatActionPopover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                  <input id="chatFile" type="file" accept=".txt,.md,.csv,.json,.html,.xml,.pdf,.png,.jpg,.jpeg,.webp,.gif,text/plain,text/markdown,text/csv,application/json,application/pdf,image/png,image/jpeg,image/webp,image/gif">
+                  <div class="chat-action-popover" id="chatActionPopover" hidden>
+                    <div class="chat-action-list" id="chatActionMenu" aria-label="Tambah ke percakapan">
+                      <button type="button" class="chat-action-item" id="chatFileAction"><span class="chat-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 12.5 14.2 6.3a3.2 3.2 0 0 1 4.5 4.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l7.5-7.5"/></svg></span><span class="chat-action-copy"><strong>Lampirkan file</strong><small>Pilih dokumen, PDF, atau gambar</small></span></button>
+                      <button type="button" class="chat-action-item" id="chatDriveAction"><span class="chat-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8.2 3 5.1.1 7.2 12.4-2.6 4.5h-5.2L5.5 7.5z"/><path d="m3 16 2.5-4.3h14.9"/></svg></span><span class="chat-action-copy"><strong id="chatDriveActionTitle">Google Drive</strong><small id="chatDriveActionMeta">Memeriksa koneksi…</small></span><span class="chat-action-state" id="chatDriveActionState"></span></button>
+                      <button type="button" class="chat-action-disconnect" id="googleDisconnect" hidden>Putuskan Google Drive</button>
+                      <div class="chat-action-divider" aria-hidden="true"></div>
+                      <button type="button" class="chat-action-item" id="chatClickupAction"><span class="chat-action-icon clickup-mark" aria-hidden="true">⌑</span><span class="chat-action-copy"><strong id="chatClickupActionTitle">ClickUp</strong><small id="chatClickupActionMeta">Memeriksa koneksi…</small></span><span class="chat-action-state" id="chatClickupActionState"></span></button>
+                      <button type="button" class="chat-action-disconnect" id="clickupDisconnect" hidden>Putuskan ClickUp</button>
+                    </div>
+                    <section class="chat-drive-picker" id="chatDrivePicker" aria-label="Pilih file Google Drive" hidden>
+                      <div class="chat-picker-head"><button type="button" class="chat-picker-back" id="chatDriveBack" aria-label="Kembali ke menu tambah">‹</button><div><strong>Pilih dari Google Drive</strong><small>File terpilih akan dilampirkan ke chat</small></div></div>
+                      <div class="chat-drive-search"><input type="search" id="chatDriveSearchInput" maxlength="120" placeholder="Cari nama file…" aria-label="Cari file di Google Drive"><button type="button" id="chatDriveSearchButton">Cari</button></div>
+                      <div class="chat-drive-files" id="chatDriveFiles" aria-live="polite"></div>
+                      <div class="statusline" id="chatDrivePickerStatus" aria-live="polite"></div>
+                    </section>
                   </div>
-                  <section class="chat-drive-picker" id="chatDrivePicker" aria-label="Pilih file Google Drive" hidden>
-                    <div class="chat-picker-head"><button type="button" class="chat-picker-back" id="chatDriveBack" aria-label="Kembali ke menu tambah">‹</button><div><strong>Pilih dari Google Drive</strong><small>File terpilih akan dilampirkan ke chat</small></div></div>
-                    <div class="chat-drive-search"><input type="search" id="chatDriveSearchInput" maxlength="120" placeholder="Cari nama file…" aria-label="Cari file di Google Drive"><button type="button" id="chatDriveSearchButton">Cari</button></div>
-                    <div class="chat-drive-files" id="chatDriveFiles" aria-live="polite"></div>
-                    <div class="statusline" id="chatDrivePickerStatus" aria-live="polite"></div>
-                  </section>
                 </div>
-              </div>
-              <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="3000" placeholder="Tulis pesan atau pekerjaan yang ingin dibantu…" aria-label="Pesan untuk PioBot"><button id="sendButton" type="submit" aria-label="Kirim pesan" title="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
+                <button type="button" class="chat-high-toggle" id="chatHighToggle" aria-pressed="false" title="Mode High: jawaban lebih teliti, sedikit lebih lambat">High</button>
+                <button id="sendButton" type="submit" aria-label="Kirim pesan" title="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+              </form>
             </div>
-            <p class="small muted chat-composer-hint">Bisa lampirkan TXT, PDF, gambar, atau file dari Google Drive (maksimal 2 MB untuk file lokal). Jangan kirim data rahasia.</p>
           </div>
+          <div class="suggestions" id="suggestions" aria-label="Pintasan chat"></div>
+
         </div>
       </section>
       <section class="screen" id="screen-calendar">
@@ -296,7 +298,7 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
                 </table>
               </div>
             </div>
-            <div class="callout">Riset harga laptop sesuai kebutuhan dan budget Anda. Jika ada kendala, hubungi itpio.id.</div>
+            <div class="callout">Riset harga laptop sesuai kebutuhan dan budget kamu. Jika ada kendala, hubungi itpio.id.</div>
           </div>
         </div>
       </section>
@@ -308,14 +310,137 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
       </section>
       <div class="footer"><a href="https://www.itpio.id" target="_blank" rel="noopener">www.itpio.id</a><span>·</span><span>TikTok: <a href="https://www.tiktok.com/@itpio.id" target="_blank" rel="noopener">@itpio.id</a></span><span>·</span><span>Instagram: <a href="https://www.instagram.com/itpioid/" target="_blank" rel="noopener">@itpioid</a></span><span>·</span><a href="mailto:itpio@itpio.id">Email: itpio@itpio.id</a></div>
     </main>
+    <button type="button" class="btn primary floating-login" id="floatingLogin" aria-haspopup="dialog" aria-controls="authFlow">Masuk ke PioBot</button>
   </div>
 </div>
 <button type="button" class="sidebar-backdrop" id="menuBackdrop" aria-label="Tutup menu" hidden></button>
 <div class="toast" id="toast" role="status"></div>
+<div class="auth-flow" id="authFlow" hidden aria-modal="true" role="dialog" aria-labelledby="authFlowTitle">
+  <div class="auth-flow-shell">
+    <header class="auth-flow-header"><a class="auth-flow-brand" id="authFlowBrand" href="/" aria-label="PioBot"><span class="auth-flow-mark">P</span><span><strong>PioBot</strong><small>ITPIO workspace</small></span></a><button type="button" class="btn ghost auth-flow-close" id="authFlowClose" aria-label="Tutup panel">×</button></header>
+    <section class="auth-flow-page" id="loginChoicePage" hidden>
+      <div class="auth-flow-card">
+        <h1 id="loginChoiceTitle">Login PioAssistant</h1>
+        <p id="loginChoiceText">Pilih akses workspace ITPIO.</p>
+        <div class="login-choice-actions">
+          <button type="button" class="btn primary" id="floatingOwnerLogin">Owner · Masuk dengan Google</button>
+          <button type="button" class="btn ghost" id="floatingStaffLogin">PioChecker · Masuk dengan username</button>
+          <button type="button" class="btn ghost" id="floatingRegister" hidden>Pelanggan baru · Daftar</button>
+          <button type="button" class="btn ghost" id="floatingDemoLogin">Demo · Login sebagai demo</button>
+        </div>
+      </div>
+    </section>
+    <section class="auth-flow-page" id="adminLoginPage" hidden>
+      <div class="auth-flow-card"><span class="auth-flow-kicker" id="staffLoginKicker">Ruang kerja ITPIO</span><h1 id="authFlowTitle">Login PioChecker</h1><p id="staffLoginText">Gunakan username dan sandi PioChecker.</p>
+        <form id="staffLoginForm" class="auth-flow-form"><label for="staffUsername">Username</label><input id="staffUsername" autocomplete="username" maxlength="32" required><label for="staffPassword">Sandi atau kode aktivasi</label><input id="staffPassword" type="password" autocomplete="current-password" maxlength="128" required><button class="btn primary" type="submit">Masuk ke workspace</button><div class="statusline" id="staffLoginStatus" aria-live="polite"></div></form>
+        <p class="auth-flow-note" id="forgotPasswordNote" hidden>Lupa sandi? Minta Admin ITPIO mereset sandimu lewat kontak di <a href="https://www.itpio.id" target="_blank" rel="noopener">www.itpio.id</a>.</p>
+        <button type="button" class="auth-flow-back" id="openRegister" hidden>Belum punya akun? Daftar sebagai pelanggan</button>
+        <button type="button" class="auth-flow-back" id="loginPageBack">Kembali ke workspace</button>
+      </div>
+    </section>
+    <section class="auth-flow-page" id="customerRegisterPage" hidden aria-labelledby="customerRegisterTitle">
+      <div class="auth-flow-card"><span class="auth-flow-kicker">Pelanggan baru</span><h1 id="customerRegisterTitle">Daftar akun pelanggan</h1><p>Isi data di bawah. Setelah daftar, keluhan atau pertanyaanmu langsung dikirim ke PioBot.</p>
+        <form id="customerRegisterForm" class="auth-flow-form">
+          <label for="registerName">Nama</label><input id="registerName" autocomplete="name" maxlength="100" required>
+          <label for="registerWhatsapp">Nomor WhatsApp</label><input id="registerWhatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812xxxxxxxx" required>
+          <label for="registerEmail">Email</label><input id="registerEmail" type="email" autocomplete="email" maxlength="254" required>
+          <label for="registerUsername">Username</label><input id="registerUsername" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required>
+          <label for="registerPassword">Sandi (minimal 12 karakter)</label><input id="registerPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+          <label for="registerComplaint">Keluhan atau pertanyaan</label><textarea id="registerComplaint" rows="4" maxlength="2000" placeholder="Ceritakan masalahnya: perangkat, gejala, dan sejak kapan." required></textarea>
+          <button class="btn primary" type="submit">Daftar dan kirim</button><div class="statusline" id="registerStatus" aria-live="polite"></div>
+        </form>
+        <button type="button" class="auth-flow-back" id="registerBack">Sudah punya akun? Masuk</button>
+      </div>
+    </section>
+    <section class="auth-flow-page" id="usageGuidePage" hidden aria-labelledby="usageGuideTitle">
+      <div class="auth-flow-card">
+        <h1 id="usageGuideTitle">Cara menggunakan PioBot</h1>
+        <p>Buka topik yang kamu butuhkan. Tombol contoh menaruh teks di chat untuk kamu edit sebelum dikirim.</p>
+        <div class="pio-guide">
+          <details name="pio-guide" open>
+            <summary>1. Masuk dan hubungkan layanan</summary>
+            <p>Pilih <strong>Masuk ke PioBot</strong>. Owner masuk dengan Google. PioChecker memakai username dan sandi. Setelah masuk sebagai Owner, gunakan tombol <strong>+</strong> di chat untuk menghubungkan Google Drive dan ClickUp jika sudah dikonfigurasi.</p>
+          </details>
+          <details name="pio-guide">
+            <summary>2. Tulis permintaan dan tambahkan bahan</summary>
+            <p>Sebutkan hasil yang kamu mau dan batasannya. Klik <strong>+</strong> untuk menambahkan dokumen, PDF, gambar, atau file Drive. File lokal maksimal 2 MB.</p>
+            <button type="button" class="btn ghost smallbtn" data-guide-prompt="Cari laptop bekas untuk kerja. RAM minimal 16 GB, anggaran Rp7 juta. Sertakan kondisi dan tautan sumber.">Coba contoh riset laptop</button>
+          </details>
+          <details name="pio-guide">
+            <summary>3. Pilih pekerjaan yang ingin dibantu</summary>
+            <ul>
+              <li><strong>PioSales</strong> untuk riset harga dan draf penawaran.</li>
+              <li><strong>PioLearn</strong> untuk draf materi dan latihan kelas.</li>
+              <li><strong>PioStudio</strong> untuk ide, brief, dan rencana konten.</li>
+            </ul>
+            <button type="button" class="btn ghost smallbtn" data-guide-prompt="Buat draf materi workshop AI dasar untuk pemilik UMKM, dengan satu latihan dan sumber bacaan.">Coba contoh materi kelas</button>
+          </details>
+          <details name="pio-guide">
+            <summary>4. Tinjau hasil dan beri ACC</summary>
+            <p>Periksa isi, sumber, dan tautan hasil. Jika perlu revisi, jelaskan bagian yang harus diubah. Dalam Blueprint, PioCheck memeriksa media melalui tautan dan Owner memberi ACC atas usulan perubahan sebelum diterapkan.</p>
+            <button type="button" class="btn ghost smallbtn" id="guideBlueprintButton">Lihat diagram Blueprint</button>
+          </details>
+        </div>
+        <button type="button" class="btn primary" id="guideBackToLogin">Kembali ke workspace</button>
+      </div>
+    </section>
+    <section class="auth-flow-page" id="adminSetupPage" hidden aria-labelledby="adminSetupTitle">
+      <div class="auth-flow-card"><span class="auth-flow-kicker">Aktivasi Admin</span><h1 id="adminSetupTitle">Buat sandi Admin</h1><p>Kode aktivasi sudah dipakai. Buat satu sandi baru minimal 12 karakter untuk masuk berikutnya.</p>
+        <form id="adminSetupForm" class="auth-flow-form"><label for="adminSetupPassword">Sandi baru</label><input id="adminSetupPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button class="btn primary" type="submit">Simpan sandi</button><div class="statusline" id="adminSetupStatus" aria-live="polite"></div></form>
+      </div>
+    </section>
+    <section class="auth-flow-page" id="adminPasswordPage" hidden aria-labelledby="adminPasswordTitle">
+      <div class="auth-flow-card"><span class="auth-flow-kicker">Akun Admin</span><h1 id="adminPasswordTitle">Ganti sandi Admin</h1><p>Gunakan sandi yang berbeda dari kode aktivasi.</p>
+        <form id="staffPasswordForm" class="auth-flow-form"><label for="staffOldPassword">Sandi saat ini</label><input id="staffOldPassword" type="password" autocomplete="current-password" required><label for="staffNewPassword">Sandi baru (minimal 12 karakter)</label><input id="staffNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button class="btn primary" type="submit">Simpan sandi baru</button><div class="statusline" id="staffPasswordStatus" aria-live="polite"></div></form>
+        <button type="button" class="auth-flow-back" id="passwordPageBack">Kembali</button>
+      </div>
+    </section>
+    <section class="auth-flow-page" id="ownerAccessPage" hidden aria-labelledby="ownerAccessTitle">
+      <div class="auth-flow-card"><span class="auth-flow-kicker">Akses tim</span><h1 id="ownerAccessTitle">Kelola PioChecker</h1><p>Buat satu akun per orang. Nonaktifkan akun saat orangnya sudah tidak bertugas.</p>
+        <form id="checkerCreateForm" class="auth-flow-form">
+          <label for="checkerNewUsername">Username baru</label><input id="checkerNewUsername" maxlength="32" required>
+          <label for="checkerNewName">Nama</label><input id="checkerNewName" maxlength="100" required>
+          <button type="submit" class="btn primary">Tambah akun</button>
+        </form>
+        <div class="statusline" id="staffResetStatus" aria-live="polite"></div>
+        <div class="research-table-wrap">
+          <table class="research-table">
+            <thead><tr><th scope="col">Akun</th><th scope="col">Status</th><th scope="col">Tindakan</th></tr></thead>
+            <tbody id="checkerRows"></tbody>
+          </table>
+        </div>
+        <details><summary>Riwayat status</summary><ul id="checkerHistory"></ul></details>
+        <section class="auth-flow-form" id="ownerConnections" aria-labelledby="ownerConnectionsTitle">
+          <h2 id="ownerConnectionsTitle">Akun terhubung</h2>
+          <p>Dipakai PioBot di chat web dan aplikasi HP. Cukup dihubungkan sekali.</p>
+          <div class="statusline" id="ownerGoogleStatus" aria-live="polite">Google Kalender &amp; Drive: memeriksa…</div>
+          <button type="button" class="btn primary" id="ownerGoogleConnect">Hubungkan Google</button>
+          <button type="button" class="btn ghost" id="ownerGoogleDisconnect" hidden>Putuskan Google</button>
+          <div class="statusline" id="ownerClickupStatus" aria-live="polite">ClickUp: memeriksa…</div>
+          <button type="button" class="btn ghost" id="ownerClickupConnect" hidden>Hubungkan ClickUp</button>
+        </section>
+        <form id="ownerAppPasswordForm" class="auth-flow-form">
+          <h2>Sandi aplikasi HP</h2>
+          <p>Cadangan bila login Google di aplikasi PioBotAssist tidak bisa: di aplikasi pilih <b>Masuk dengan email</b>, isi email Owner dan sandi ini. Gunakan sandi yang berbeda dari sandi Google.</p>
+          <label for="ownerAppPassword">Sandi aplikasi baru (minimal 12 karakter)</label><input id="ownerAppPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+          <button type="submit" class="btn primary">Simpan sandi aplikasi</button>
+          <div class="statusline" id="ownerAppPasswordStatus" aria-live="polite"></div>
+        </form>
+        <button type="button" class="auth-flow-back" id="ownerAccessBack">Kembali ke workspace</button>
+      </div>
+    </section>
+  </div>
+</div>
 <script>
 const qs=function(s){return document.querySelector(s)};
-const messages=qs("#messages"),chatInput=qs("#chatInput"),sendButton=qs("#sendButton"),apiStatus=qs("#apiStatus"),toast=qs("#toast");
-const historyMessages=[];
+const messages=qs("#messages"),chatInput=qs("#chatInput"),sendButton=qs("#sendButton"),toast=qs("#toast");
+// Tombol High: mode biasa memakai GPT-5.6 Luna, mode High memakai GPT-6.1 Sol. Pilihan diingat di perangkat ini.
+let chatHighMode=false;try{chatHighMode=localStorage.getItem("piobot-chat-high")==="1"}catch{}
+const chatHighToggle=qs("#chatHighToggle");
+function syncChatHigh(){chatHighToggle.setAttribute("aria-pressed",String(chatHighMode));chatHighToggle.title=chatHighMode?"Mode High aktif (lebih teliti). Klik untuk kembali ke Medium.":"Mode Medium (cepat). Klik untuk mode High."}
+chatHighToggle.addEventListener("click",function(){chatHighMode=!chatHighMode;try{localStorage.setItem("piobot-chat-high",chatHighMode?"1":"0")}catch{}syncChatHigh();notify(chatHighMode?"Mode High aktif: jawaban lebih teliti.":"Mode Medium: jawaban cepat.")});
+syncChatHigh();
+const historyMessages=[], pendingDecisions=[];
 function applyTheme(theme){const light=theme==="light";document.documentElement.dataset.theme=light?"light":"dark";const button=qs("#themeToggle"),label=light?"Aktifkan mode gelap":"Aktifkan mode terang";button.innerHTML=light?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42"/></svg>';button.setAttribute("aria-label",label);button.setAttribute("title",label);button.setAttribute("aria-pressed",String(light));qs('meta[name="theme-color"]').content=light?"#f2f6f7":"#0c1115"}
 function syncPioSalesTheme(){const frame=qs("#piosalesFrame");if(!frame||!frame.contentWindow)return;try{frame.contentWindow.postMessage({type:"piobot-theme",theme:document.documentElement.dataset.theme||"dark"},location.origin)}catch{}}
 let pendingPioSalesDraft=null,pioSalesReady=false;
@@ -323,21 +448,192 @@ window.addEventListener("message",function(event){if(event.origin!==location.ori
 function syncPioSalesHeader(){const width=qs("#piosalesFrame").clientWidth;document.body.classList.toggle("piosales-compact",width>0&&width<=760)}
 const piosalesHeaderObserver=new ResizeObserver(syncPioSalesHeader);piosalesHeaderObserver.observe(qs("#piosalesFrame"));
 let savedTheme="dark";try{savedTheme=localStorage.getItem("piobot-theme")||"dark"}catch{}applyTheme(savedTheme);syncPioSalesTheme();qs("#themeToggle").addEventListener("click",function(){const next=document.documentElement.dataset.theme==="light"?"dark":"light";applyTheme(next);syncPioSalesTheme();try{localStorage.setItem("piobot-theme",next)}catch{}});
-const workspaceSidebar=qs("#workspaceSidebar"),workspaceNav=qs("#workspaceNav"),topbarNavSlot=qs("#topbarNavSlot"),sideIntegrations=qs(".side-integrations"),contactLink=qs(".contact-link"),topbarConnectionsSlot=qs("#topbarConnectionsSlot"),topbarConnections=qs("#topbarConnections"),menuToggle=qs("#menuToggle"),menuClose=qs("#menuClose"),menuBackdrop=qs("#menuBackdrop"),mobileMenuQuery=window.matchMedia("(max-width:760px)"),desktopNavQuery=window.matchMedia("(min-width:1000px)");
+const workspaceSidebar=qs("#workspaceSidebar"),workspaceNav=qs("#workspaceNav"),topbarNavSlot=qs("#topbarNavSlot"),authPanel=qs("#authPanel"),topbarAuthSlot=qs("#topbarAuthSlot"),menuToggle=qs("#menuToggle"),menuClose=qs("#menuClose"),menuBackdrop=qs("#menuBackdrop"),mobileMenuQuery=window.matchMedia("(max-width:999px)"),desktopNavQuery=window.matchMedia("(min-width:1000px)");
 function setMenuOpen(open,restoreFocus){const mobile=mobileMenuQuery.matches,visible=mobile&&open,workarea=qs(".workarea");workspaceSidebar.classList.toggle("menu-open",visible);workspaceSidebar.inert=mobile&&!visible;workspaceSidebar.setAttribute("aria-hidden",String(mobile&&!visible));workarea.inert=visible;workarea.setAttribute("aria-hidden",String(visible));menuToggle.setAttribute("aria-expanded",String(visible));menuToggle.setAttribute("aria-label",visible?"Tutup menu workspace":"Buka menu workspace");menuBackdrop.hidden=!visible;document.body.classList.toggle("menu-open",visible);if(visible)menuClose.focus({preventScroll:true});else if(restoreFocus&&mobile)menuToggle.focus({preventScroll:true})}
-function syncWorkspaceLayout(){setMenuOpen(false);if(desktopNavQuery.matches){topbarNavSlot.append(workspaceNav);topbarConnectionsSlot.append(sideIntegrations,contactLink);topbarConnections.open=false;workspaceSidebar.inert=true;workspaceSidebar.setAttribute("aria-hidden","true")}else{workspaceSidebar.append(sideIntegrations,contactLink);workspaceSidebar.insertBefore(workspaceNav,sideIntegrations);topbarConnections.open=false}}
+function syncWorkspaceLayout(){setMenuOpen(false);const tray=qs("#workspaceHelp");if(desktopNavQuery.matches)topbarAuthSlot.prepend(tray);else workspaceSidebar.append(tray);tray.append(qs("#usageGuideToggle"),qs("#themeToggle"));if(desktopNavQuery.matches){topbarNavSlot.append(workspaceNav);topbarAuthSlot.append(authPanel);workspaceSidebar.inert=true;workspaceSidebar.setAttribute("aria-hidden","true")}else{workspaceSidebar.insertBefore(authPanel,qs(".nav-label"));workspaceSidebar.insertBefore(workspaceNav,qs(".contact-link"))}}
 menuToggle.addEventListener("click",function(){setMenuOpen(!workspaceSidebar.classList.contains("menu-open"))});menuClose.addEventListener("click",function(){setMenuOpen(false,true)});menuBackdrop.addEventListener("click",function(){setMenuOpen(false,true)});document.addEventListener("keydown",function(event){if(event.key==="Escape"&&workspaceSidebar.classList.contains("menu-open"))setMenuOpen(false,true)});mobileMenuQuery.addEventListener("change",syncWorkspaceLayout);desktopNavQuery.addEventListener("change",syncWorkspaceLayout);syncWorkspaceLayout();qs("#piosalesFrame").addEventListener("load",syncPioSalesTheme);
 let busy=false, googleConnected=false, clickupConnected=false, googleConfigured=false, clickupConfigured=false, pendingChatAttachment=null, accessRole="public", forcePasswordChange=false;
+const authFlow = qs("#authFlow");
+const authFlowPages = {
+  loginChoicePage: "loginChoiceTitle", adminLoginPage: "authFlowTitle", customerRegisterPage: "customerRegisterTitle",
+  usageGuidePage: "usageGuideTitle", adminSetupPage: "adminSetupTitle",
+  adminPasswordPage: "adminPasswordTitle", ownerAccessPage: "ownerAccessTitle"
+};
+let authFlowTrigger = null;
+function openAuthPage(page) {
+  if (authFlow.hidden) authFlowTrigger = document.activeElement;
+  for (const id of Object.keys(authFlowPages)) qs("#" + id).hidden = id !== page;
+  authFlow.classList.toggle("auth-flow-floating", page === "loginChoicePage" || page === "adminLoginPage" || page === "customerRegisterPage");
+  authFlow.hidden = false;
+  authFlow.setAttribute("aria-labelledby", authFlowPages[page]);
+  qs("#authFlowClose").hidden = accessRole === "public" || page === "adminSetupPage";
+  qs(".layout").inert = true;
+  document.body.classList.add("auth-flow-open");
+  qs("#" + page).querySelector("input, button, summary")?.focus();
+}
+function closeAuthFlow() {
+  if (accessRole === "public") { openAuthPage("loginChoicePage"); return; }
+  if (forcePasswordChange || authFlow.hidden) return;
+  authFlow.hidden = true;
+  qs(".layout").inert = false;
+  document.body.classList.remove("auth-flow-open");
+  if (authFlowTrigger?.getClientRects().length) authFlowTrigger.focus();
+  else chatInput.focus();
+  authFlowTrigger = null;
+}
+// Login gabungan itpio.id: #sso=<token> diserahkan ke server lalu dihapus dari alamat (tidak pernah ke log server).
+if (/^#sso=/.test(location.hash)) {
+  const ssoToken = new URLSearchParams(location.hash.slice(1)).get("sso") || "";
+  history.replaceState(null, "", location.pathname);
+  fetch("/api/auth/itpio", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: ssoToken }) })
+    .then(response => response.json().then(data => ({ ok: response.ok, data })))
+    .then(({ ok, data }) => { if (ok && data.next) location.replace(data.next); })
+    .catch(() => {});
+}
+// Tautan lama widget itpio.id (/#mode=guest&name=..) diarahkan ke /bantuan.
+if (/^#mode=(guest|piocheck)\b/.test(location.hash)) {
+  const legacy = new URLSearchParams(location.hash.slice(1));
+  legacy.set(legacy.get("mode") === "piocheck" ? "masuk" : "daftar", "");
+  legacy.delete("mode");
+  location.replace("/bantuan#" + legacy);
+}
+// Mode /bantuan: pintu masuk pelanggan dari itpio.id (login gabungan + daftar).
+// /masuk: login + daftar pelanggan (chat keluhannya sendiri ada di /bantuan, halaman bantuan.html).
+const helpMode = ["/bantuan", "/masuk"].includes(location.pathname.replace(/\/+$/, ""));
+const homeRoute = helpMode ? "/masuk" : "/";
+if (helpMode) {
+  document.body.classList.add("help-mode");
+  document.title = "Bantuan ITPIO · PioBot";
+  const brand = qs("#authFlowBrand");
+  brand.href = "/bantuan";
+  brand.setAttribute("aria-label", "Bantuan ITPIO");
+  brand.innerHTML = '<img class="auth-flow-logo" src="/assets/logo.png" alt="" width="44" height="44"><span><strong>Bantuan ITPIO</strong><small>Chat dengan PioBot</small></span>';
+  qs("#loginChoiceTitle").textContent = "Chat dengan PioBot";
+  qs("#loginChoiceText").textContent = "Masuk atau daftar untuk menyampaikan keluhan atau pertanyaan ke ITPIO.";
+  qs("#floatingStaffLogin").textContent = "Masuk dengan username";
+  qs("#floatingStaffLogin").className = "btn primary";
+  qs("#floatingRegister").hidden = false;
+  qs("#floatingOwnerLogin").className = "btn ghost";
+  qs("#floatingDemoLogin").hidden = true;
+  qs("#floatingOwnerLogin").parentElement.prepend(qs("#floatingStaffLogin"), qs("#floatingRegister"));
+  qs("#staffLoginKicker").textContent = "Akun ITPIO";
+  qs("#authFlowTitle").textContent = "Masuk ke PioBot";
+  qs("#staffLoginText").textContent = "Pakai username dan sandi akunmu.";
+  qs("#staffLoginForm button[type=submit]").textContent = "Masuk";
+  qs("#forgotPasswordNote").hidden = false;
+  qs("#openRegister").hidden = false;
+  qs("#loginPageBack").textContent = "Kembali";
+}
+openAuthPage("loginChoicePage");
+qs("#floatingRegister").addEventListener("click", () => openAuthPage("customerRegisterPage"));
+qs("#openRegister").addEventListener("click", () => openAuthPage("customerRegisterPage"));
+qs("#registerBack").addEventListener("click", () => openAuthPage("adminLoginPage"));
+// Data dari widget itpio.id datang lewat fragmen (#), jadi tidak tercatat di log server:
+// /bantuan#daftar&name=..&service=..&message=..  atau  /bantuan#masuk
+let pendingComplaint = "";
+if (helpMode && location.hash.length > 1) {
+  const intent = new URLSearchParams(location.hash.slice(1));
+  const name = (intent.get("name") || "").trim().slice(0, 100);
+  const service = (intent.get("service") || "").trim().slice(0, 80);
+  const message = (intent.get("message") || "").trim().slice(0, 1800);
+  pendingComplaint = message ? (service ? "Layanan: " + service + "\n" + message : message) : "";
+  if (name) qs("#registerName").value = name;
+  if (pendingComplaint) qs("#registerComplaint").value = pendingComplaint;
+  openAuthPage(intent.has("masuk") ? "adminLoginPage" : intent.has("daftar") ? "customerRegisterPage" : "loginChoicePage");
+  history.replaceState(null, "", location.pathname);
+}
+qs("#floatingLogin").addEventListener("click", () => openAuthPage("loginChoicePage"));
+qs("#floatingOwnerLogin").addEventListener("click", () => qs("#ownerLogin").click());
+qs("#floatingStaffLogin").addEventListener("click", () => openAuthPage("adminLoginPage"));
+qs("#floatingDemoLogin").addEventListener("click",async function(){try{await checkerAction("demo",{username:"demo"});await loadIntegrations();notify("Mode demo aktif. Data tidak disimpan.")}catch(error){status("staffLoginStatus",error.message,"error")}});
+qs("#usageGuidePage").addEventListener("click", event => {
+  const example = event.target.closest("[data-guide-prompt]");
+  if (!example || forcePasswordChange) return;
+  closeAuthFlow();
+  activateView("chat");
+  if (location.pathname !== homeRoute) history.pushState(null, "", homeRoute);
+  chatInput.value = [chatInput.value.trimEnd(), example.dataset.guidePrompt].filter(Boolean).join("\n\n");
+  chatInput.focus();
+  chatInput.setSelectionRange(chatInput.value.length, chatInput.value.length);
+});
+qs("#staffLoginToggle").addEventListener("click",function(){openAuthPage("adminLoginPage")});
+qs("#usageGuideToggle").addEventListener("click",function(){openAuthPage("usageGuidePage")});
+qs("#authFlowClose").addEventListener("click",closeAuthFlow);
+qs("#loginPageBack").addEventListener("click",closeAuthFlow);
+qs("#guideBackToLogin").addEventListener("click",function(){closeAuthFlow()});
+qs("#guideBlueprintButton").addEventListener("click",function(){closeAuthFlow();activateView("blueprint");if(location.pathname!=="/blueprint")history.pushState(null,"","/blueprint")});
+qs("#adminPasswordButton").addEventListener("click",function(){openAuthPage("adminPasswordPage")});
+qs("#passwordPageBack").addEventListener("click",closeAuthFlow);
+qs("#ownerAccessButton").addEventListener("click",function(){openAuthPage("ownerAccessPage");loadCheckers();loadOwnerAppPassword();loadOwnerConnections()});
+async function loadOwnerConnections(){try{const data=await api("/api/integrations");const g=data.google,c=data.clickup;status("ownerGoogleStatus","Google Kalender & Drive: "+(g.connected?"terhubung"+(g.email?" ("+g.email+")":""):"belum terhubung"),g.connected?"ok":"error");qs("#ownerGoogleConnect").textContent=g.connected?"Hubungkan ulang Google":"Hubungkan Google";qs("#ownerGoogleDisconnect").hidden=!g.connected;status("ownerClickupStatus","ClickUp: "+(c.connected?"terhubung"+(c.user?" ("+c.user+")":""):"belum terhubung"),c.connected?"ok":"error");qs("#ownerClickupConnect").hidden=c.connected||!c.disconnectable}catch(error){status("ownerGoogleStatus",error.message,"error")}}
+qs("#ownerGoogleConnect").addEventListener("click",function(){connect("google")});
+qs("#ownerGoogleDisconnect").addEventListener("click",async function(){await disconnect("google");loadOwnerConnections()});
+qs("#ownerClickupConnect").addEventListener("click",function(){connect("clickup")});
+async function loadOwnerAppPassword(){try{const data=await api("/api/app/owner-password");status("ownerAppPasswordStatus",data.set?"Sandi aplikasi sudah dibuat"+(data.updatedAt?" ("+new Date(data.updatedAt).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})+")":"")+". Simpan lagi untuk menggantinya.":"Sandi aplikasi belum dibuat.")}catch(error){status("ownerAppPasswordStatus",error.message,"error")}}
+qs("#ownerAppPasswordForm").addEventListener("submit",async function(event){event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{const data=await api("/api/app/owner-password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:qs("#ownerAppPassword").value})});qs("#ownerAppPassword").value="";status("ownerAppPasswordStatus",data.message||"Sandi aplikasi disimpan.","ok")}catch(error){status("ownerAppPasswordStatus",error.message,"error")}finally{button.disabled=false}});
+qs("#ownerAccessBack").addEventListener("click",closeAuthFlow);
+document.addEventListener("keydown",function(event){if(event.key==="Escape"&&!qs("#authFlow").hidden)closeAuthFlow()});
 function notify(text){toast.textContent=text;toast.classList.add("show");setTimeout(function(){toast.classList.remove("show")},3400)}
 function safeDate(value){if(!value)return "Waktu belum tersedia";const d=new Date(value);return isNaN(d)?value:d.toLocaleString("id-ID",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+let chatOfflineWarned=false;
+function warnChatOffline(text){if(chatOfflineWarned)return;chatOfflineWarned=true;addBubble("assistant",text)}
 function addBubble(role,text){const el=document.createElement("div");el.className="bubble "+(role==="user"?"user":"bot");el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el}
 function setBusy(v){busy=v;sendButton.disabled=v;chatInput.disabled=v;qs("#chatFile").disabled=v;qs("#chatPlusButton").disabled=v;if(v)closeChatActionPopover();const label=v?"PioBot sedang menjawab":"Kirim pesan";sendButton.setAttribute("aria-label",label);sendButton.title=label}
-async function api(url,options){const response=await fetch(url,options||{});const data=await response.json().catch(function(){return {}});if(!response.ok)throw new Error(data.error||"Permintaan gagal. Coba lagi.");return data}
+async function api(url,options){let response;try{response=await fetch(url,options||{})}catch(error){throw new Error("Koneksi ke PioBot terputus. Pesan masih tersimpan di kolom chat; periksa jaringan lalu coba lagi.")}const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{}if(!response.ok){if(data.error)throw Object.assign(new Error(data.error),{actions:data.actions,code:data.code,status:response.status});if(response.status===413)throw new Error("Lampiran terlalu besar untuk dikirim ke server. Kompres gambar atau kirim tanpa lampiran.");if(response.status===504)throw new Error("PioBot terlalu lama memproses pesan. Pesan dan lampiran tetap tersedia; coba kirim lagi.");throw new Error("Server PioBot gagal memproses permintaan (HTTP "+response.status+"). Pesan dan lampiran tetap tersedia; coba lagi sebentar.")}return data}
+async function requestChat(payload, onUpdate) {
+  const options = {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
+    body: JSON.stringify(payload)
+  };
+  let response;
+  try {
+    response = await fetch("/api/chat", options);
+  } catch {
+    throw new Error("Koneksi ke PioBot terputus. Periksa jaringan lalu coba lagi.");
+  }
+  if (!response.headers.get("content-type")?.includes("application/x-ndjson")) {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const fallback = response.status === 413 ? "Lampiran terlalu besar. Kompres gambar atau kirim tanpa lampiran."
+        : response.status === 504 ? "PioBot terlalu lama memproses pesan. Coba kirim lagi."
+        : "PioBot gagal membalas. Coba kirim lagi.";
+      throw Object.assign(new Error(data.error || fallback), data, { status: response.status });
+    }
+    if (typeof data.reply !== "string") throw new Error("PioBot mengembalikan respons kosong.");
+    return data;
+  }
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result;
+  const reader = response.body.getReader();
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line) continue;
+        const event = JSON.parse(line);
+        if (event.type === "error") throw Object.assign(new Error(event.error), event);
+        if (event.type === "result") result = event;
+        else onUpdate(event);
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  if (!result) throw new Error("Respons PioBot terputus. Coba kirim lagi.");
+  return result;
+}
+
 function addSources(sources){if(!sources||!sources.length)return;const wrap=addBubble("assistant","");const list=document.createElement("div");list.className="action-links";sources.forEach(function(source){if(!source.url)return;const link=document.createElement("a");link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title||"Buka sumber";list.appendChild(link)});if(list.childNodes.length){wrap.appendChild(list);messages.scrollTop=messages.scrollHeight}else wrap.remove()}
 function jakartaDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?String(value||""):date.toLocaleString("id-ID",{timeZone:"Asia/Jakarta",weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"})}
-function actionLabel(action){return ({"calendar.create":"Konfirmasi jadwal","content.create":"Buat draf di Drive + ClickUp","invoice.draft":"Tinjau draf di PioSales","markup.set":"Simpan markup kategori"})[action.type]||"Konfirmasi tindakan"}
-function actionSummary(action){const p=action.payload||{};if(action.type==="calendar.create")return p.title+" · "+jakartaDate(p.start)+" sampai "+jakartaDate(p.end)+" · kalender akan dicek ulang dengan buffer 20%.";if(action.type==="content.create")return p.title+" · Drive dan list ClickUp "+(p.listId||"terpilih")+". Draf tidak dipublikasikan.";if(action.type==="invoice.draft")return p.itemName+" · "+Number(p.quantity||1)+" unit · saran Rp "+Number(p.suggestedPrice||0).toLocaleString("id-ID")+"/unit, markup "+p.markupPercent+"%. Invoice belum diterbitkan.";if(action.type==="markup.set")return p.category+" · markup "+p.markupPercent+"%.";return "Periksa detail sebelum melanjutkan."}
-function addActionCard(action){const outer=addBubble("assistant","");const card=document.createElement("div");card.className="action-bubble";const title=document.createElement("strong");title.textContent=actionLabel(action);const detail=document.createElement("p");detail.textContent=actionSummary(action);const button=document.createElement("button");button.type="button";button.className="btn primary smallbtn";button.textContent=action.type==="invoice.draft"?"Tinjau draf di PioSales":"Konfirmasi";button.addEventListener("click",function(){performChatAction(action,card,button,false)});card.append(title,detail,button);outer.appendChild(card);messages.scrollTop=messages.scrollHeight}
+function actionLabel(action){return ({"calendar.create":"Konfirmasi jadwal","content.create":"Buat draf di Drive + ClickUp","invoice.draft":"Tinjau draf di PioSales","invoice.open":"Buat invoice di PioSales","markup.set":"Simpan markup kategori"})[action.type]||"Konfirmasi tindakan"}
+function actionSummary(action){const p=action.payload||{};if(action.type==="calendar.create")return p.title+" · "+jakartaDate(p.start)+" sampai "+jakartaDate(p.end)+" · kalender akan dicek ulang dengan buffer 20%.";if(action.type==="content.create")return p.title+" · Drive dan list ClickUp "+(p.listId||"terpilih")+". Draf tidak dipublikasikan.";if(action.type==="invoice.draft")return p.itemName+" · "+Number(p.quantity||1)+" unit · saran Rp "+Number(p.suggestedPrice||0).toLocaleString("id-ID")+"/unit, markup "+p.markupPercent+"%. Invoice belum diterbitkan.";if(action.type==="invoice.open")return "Pilih Buat Invoice, isi detail transaksi, lalu tinjau dan simpan.";if(action.type==="markup.set")return p.category+" · markup "+p.markupPercent+"%.";return "Periksa detail sebelum melanjutkan."}
+function addActionCard(action){const outer=addBubble("assistant","");const card=document.createElement("div");card.className="action-bubble";const title=document.createElement("strong");title.textContent=actionLabel(action);const detail=document.createElement("p");detail.textContent=actionSummary(action);const button=document.createElement("button");button.type="button";button.className="btn primary smallbtn";button.textContent=action.type==="invoice.open"?"Buka PioSales":action.type==="invoice.draft"?"Tinjau draf di PioSales":"Konfirmasi";button.addEventListener("click",function(){if(action.type==="invoice.open"){if(accessRole==="owner")qs('.nav button[data-view="piosales"]').click();return}performChatAction(action,card,button,false)});card.append(title,detail,button);if(action.type!=="invoice.open")pendingDecisions.push({action,card,button});outer.appendChild(card);messages.scrollTop=messages.scrollHeight}
 async function performChatAction(action,card,button,overrideConflict){button.disabled=true;const previous=button.textContent;button.textContent=action.type==="invoice.draft"?"Menyiapkan PioSales…":"Menyimpan…";try{const response=await fetch("/api/chat/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:action.type,payload:action.payload,confirmed:true,overrideConflict:overrideConflict===true})});const data=await response.json().catch(function(){return {}});if(!response.ok){if(data.partial&&data.file){button.textContent="Drive tersimpan · ClickUp gagal";const note=document.createElement("p");note.textContent=data.error||"Draf ada di Drive; periksa sebelum mencoba ulang.";const link=document.createElement("a");link.href=data.file.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Buka draf Drive ↗";card.append(note,link);return}if(response.status===409&&data.conflicts){button.remove();const note=document.createElement("p");note.textContent=(data.error||"Ada bentrok.")+" "+data.conflicts.join(", ");const override=document.createElement("button");override.type="button";override.className="btn ghost smallbtn";override.textContent="Tetap buat setelah meninjau bentrok";override.addEventListener("click",function(){performChatAction(action,card,override,true)});card.append(note,override);return}throw new Error(data.error||"Tindakan gagal.")}
 if(action.type==="invoice.draft"){pendingPioSalesDraft=data.payload;qs('.nav button[data-view="piosales"]').click();if(pioSalesReady){qs("#piosalesFrame").contentWindow.postMessage({type:"piobot-invoice-draft",payload:data.payload},location.origin);pendingPioSalesDraft=null}button.textContent="Draf dibuka di PioSales";return}
 button.textContent="Selesai";const result=document.createElement("p");if(data.file&&data.task){result.textContent="Draf tersimpan di Google Drive dan task ClickUp.";const links=document.createElement("div");links.className="action-links";const driveLink=document.createElement("a");driveLink.href=data.file.url;driveLink.target="_blank";driveLink.rel="noopener noreferrer";driveLink.textContent="Buka draf Drive ↗";links.appendChild(driveLink);if(data.task.url){const taskLink=document.createElement("a");taskLink.href=data.task.url;taskLink.target="_blank";taskLink.rel="noopener noreferrer";taskLink.textContent="Buka task ClickUp ↗";links.appendChild(taskLink)}card.append(result,links)}else{result.textContent=data.event?"Acara ditambahkan ke Google Calendar.":data.message||"Perubahan tersimpan.";card.appendChild(result);if(data.event&&data.event.link){const link=document.createElement("a");link.href=data.event.link;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Buka acara ↗";card.appendChild(link)}if(action.type==="calendar.create")loadCalendar()}}
@@ -345,9 +641,17 @@ catch(error){button.disabled=false;button.textContent=previous;const note=docume
 function setPendingChatAttachment(attachment){pendingChatAttachment=attachment;const chip=qs("#chatAttachmentName");chip.textContent=attachment?"📎 "+attachment.name:"";chip.hidden=!attachment;status("chatAttachmentStatus",attachment?(attachment.truncated?"Isi teks lampiran dibatasi 30.000 karakter.":"File siap dikirim ke PioBot."):"",attachment?"ok":"")}
 
 qs("#chatFile").addEventListener("change",async function(){const file=this.files&&this.files[0];if(!file)return;if(file.size>2*1024*1024){setPendingChatAttachment(null);status("chatAttachmentStatus","Ukuran lampiran maksimal 2 MB.","error");this.value="";return}const ext=file.name.toLowerCase().match(/\.[^.]+$/);const types={".txt":"text/plain",".md":"text/markdown",".csv":"text/csv",".json":"application/json",".html":"text/html",".xml":"application/xml",".pdf":"application/pdf",".jpg":"image/jpeg",".jpeg":"image/jpeg",".png":"image/png",".gif":"image/gif",".webp":"image/webp"};const mimeType=types[ext&&ext[0]]||file.type||"application/octet-stream";try{status("chatAttachmentStatus","Membaca file…");if(mimeType.startsWith("text/")||["application/json","application/xml"].includes(mimeType)){const text=await file.text();setPendingChatAttachment({name:file.name,mimeType,text:text.slice(0,30000),truncated:text.length>30000})}else if(mimeType==="application/pdf"||["image/jpeg","image/png","image/gif","image/webp"].includes(mimeType)){setPendingChatAttachment({name:file.name,mimeType,base64:await fileAsBase64(file)})}else{throw new Error("Format tidak didukung. Pilih TXT, CSV, JSON, PDF, JPG, PNG, GIF, atau WebP.")}}catch(error){setPendingChatAttachment(null);status("chatAttachmentStatus",error.message,"error");this.value=""}});
-async function sendChat(text){if(busy||(!text.trim()&&!pendingChatAttachment))return;setBusy(true);const clean=text.trim()||(pendingChatAttachment?"Tolong analisis file yang saya lampirkan.":"");const attachment=pendingChatAttachment;historyMessages.push({role:"user",content:clean});addBubble("user",clean+(attachment?"\n📎 "+attachment.name:""));const typing=document.createElement("div");typing.className="bubble bot typing";typing.innerHTML="<i></i><i></i><i></i>";messages.appendChild(typing);messages.scrollTop=messages.scrollHeight;try{const payload={messages:historyMessages.slice(-16)};if(attachment)payload.attachment=attachment;const result=await api("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});typing.remove();setPendingChatAttachment(null);qs("#chatFile").value="";historyMessages.push({role:"assistant",content:result.reply});addBubble("assistant",result.reply);addSources(result.sources);(result.actions||[]).forEach(addActionCard)}catch(e){typing.remove();addBubble("assistant","PioBot: "+e.message)}finally{setBusy(false);chatInput.focus()}}
+async function sendChat(text){while(pendingDecisions[0]?.button.disabled)pendingDecisions.shift();if(!busy && pendingDecisions.length && /^(ya[.!]?|tidak\b.*)$/i.test(text.trim())){const decision=pendingDecisions.shift();addBubble("user",text);if(/^ya/i.test(text)){setBusy(true);try{await performChatAction(decision.action,decision.card,decision.button,false)}finally{setBusy(false)}}else{decision.button.disabled=true;addBubble("assistant","Usulan dibatalkan.")}return}if(busy||(!text.trim()&&!pendingChatAttachment))return;setBusy(true);qs(".chat-demo").pause();const clean=text.trim()||(pendingChatAttachment?"Tolong analisis file yang saya lampirkan.":"");const attachment=pendingChatAttachment;historyMessages.push({role:"user",content:clean});const userBubble=addBubble("user",clean+(attachment?"\n📎 "+attachment.name:""));const typing=document.createElement("div");typing.className="bubble bot typing";typing.innerHTML="<i></i><i></i><i></i>";messages.appendChild(typing);messages.scrollTop=messages.scrollHeight;try{const payload={messages:historyMessages.slice(-15).map(message=>message.role==="assistant"?{...message,content:message.content.slice(0,12000)}:message),effort:chatHighMode?"high":"normal"};if(attachment)payload.attachment=attachment;let partial="";
+const result=await requestChat(payload,function(event){
+  if(event.reset)partial="";
+  if(event.type==="delta")partial+=event.text;
+  typing.classList.remove("typing");
+  typing.textContent=event.type==="delta"?partial:event.text;
+  messages.scrollTop=messages.scrollHeight;
+});typing.remove();setPendingChatAttachment(null);qs("#chatFile").value="";historyMessages.push({role:"assistant",content:result.reply});const replyBubble=addBubble("assistant",result.reply);if(result.mode){const tag=document.createElement("small");tag.className="bubble-model";tag.textContent=result.mode;replyBubble.appendChild(tag)}addSources(result.sources);(result.actions||[]).forEach(addActionCard)}catch(e){typing.remove();if(historyMessages.length&&historyMessages[historyMessages.length-1].role==="user")historyMessages.pop();userBubble.remove();chatInput.value=clean;const errorBubble=addBubble("assistant",e.message);if(Array.isArray(e.actions))e.actions.forEach(addActionCard);if(!["KIE_NOT_CONFIGURED","KIE_ACCESS_DENIED","KIE_INSUFFICIENT_CREDITS","KIE_INVALID_REQUEST"].includes(e.code)&&(!e.status||e.status>=500||e.status===429)){const retry=document.createElement("button");retry.type="button";retry.className="btn ghost smallbtn chat-retry";retry.textContent="Coba kirim lagi";retry.addEventListener("click",function(){errorBubble.remove();const pendingText=chatInput.value;chatInput.value="";sendChat(pendingText)});errorBubble.appendChild(retry)}}finally{setBusy(false);if(!mobileMenuQuery.matches)chatInput.focus()}}
+chatInput.addEventListener("keydown",function(event){if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();qs("#chatForm").requestSubmit()}});
 qs("#chatForm").addEventListener("submit",function(e){e.preventDefault();const value=chatInput.value;chatInput.value="";sendChat(value)});
-function syncChatActionLabels(){
+function syncChatActionLabels(google={},clickup={}){
   const driveTitle=qs("#chatDriveActionTitle"),driveMeta=qs("#chatDriveActionMeta"),driveState=qs("#chatDriveActionState");
   const clickTitle=qs("#chatClickupActionTitle"),clickMeta=qs("#chatClickupActionMeta"),clickState=qs("#chatClickupActionState");
   if(!driveTitle||!clickTitle)return;
@@ -357,6 +661,8 @@ function syncChatActionLabels(){
   clickTitle.textContent=clickupConnected?"Buka ClickUp":(clickupConfigured?"Hubungkan ClickUp":"ClickUp belum disetel");
   clickMeta.textContent=clickupConnected?"Workspace dan task tersedia":"Hubungkan workspace untuk mengelola task";
   clickState.textContent=clickupConnected?"Terhubung":"";
+  qs("#googleDisconnect").hidden=accessRole!=="owner"||!googleConnected||google.disconnectable===false;
+  qs("#clickupDisconnect").hidden=accessRole!=="owner"||!clickupConnected||clickup.disconnectable===false;
 }
 function closeChatActionPopover(){const popover=qs("#chatActionPopover"),button=qs("#chatPlusButton");if(!popover||!button)return;popover.hidden=true;qs("#chatActionMenu").hidden=false;qs("#chatDrivePicker").hidden=true;button.setAttribute("aria-expanded","false")}
 function toggleChatActionPopover(){const popover=qs("#chatActionPopover"),button=qs("#chatPlusButton"),opening=popover.hidden;popover.hidden=!opening;button.setAttribute("aria-expanded",String(opening));if(!opening){qs("#chatActionMenu").hidden=false;qs("#chatDrivePicker").hidden=true}}
@@ -390,27 +696,47 @@ qs("#chatDriveSearchInput").addEventListener("keydown",function(event){if(event.
 qs("#chatClickupAction").addEventListener("click",function(){
   closeChatActionPopover();
   if(!clickupConnected){connect("clickup");return}
-  qs('.nav button[data-view="clickup"]').click();
-  qs("#taskForm").scrollIntoView({behavior:"smooth",block:"start"})
+  chatInput.value="Bantu saya membuat atau memeriksa task ClickUp.";
+  chatInput.focus({preventScroll:true});
 });
 document.addEventListener("click",function(event){if(!event.target.closest(".chat-plus-wrap"))closeChatActionPopover()});
 document.addEventListener("keydown",function(event){if(event.key==="Escape")closeChatActionPopover()});
 [
   ["Bantu rapikan jadwal kelas AI minggu ini.", "🗓️ Rencana jadwal"],
   ["Buat kerangka materi kelas AI generatif untuk pemula.", "✦ Materi kelas"],
-  ["Apa detail yang perlu dikumpulkan untuk riset harga laptop bekas?", "⌕ Riset laptop"]
+  ["Apa detail yang perlu dikumpulkan untuk riset harga laptop bekas?", "⌕ Riset laptop"],
+  ["Bantu buat ide dan draf konten untuk ITPIO.", "✎ Konten"]
 ].forEach(function(item){const b=document.createElement("button");b.type="button";b.textContent=item[1];b.addEventListener("click",function(){sendChat(item[0])});qs("#suggestions").appendChild(b)});
-addBubble("assistant","Halo, saya PioBot ✳ Saya siap bantu menyusun jadwal, merapikan materi, dan menyiapkan pekerjaan ITPIO. Apa yang ingin kamu bereskan?");
-document.querySelectorAll(".nav button").forEach(function(button){button.addEventListener("click",function(){document.querySelectorAll(".nav button").forEach(function(x){x.classList.remove("active")});button.classList.add("active");document.body.classList.toggle("piosales-view",button.dataset.view==="piosales");document.querySelectorAll(".screen").forEach(function(x){x.classList.remove("active")});qs("#screen-"+button.dataset.view).classList.add("active");if(button.dataset.view==="calendar")loadCalendar();if(button.dataset.view==="clickup"){loadDrive();if(clickupConnected)loadLists()}if(mobileMenuQuery.matches)setMenuOpen(false,true)})});
-document.querySelectorAll(".nav button").forEach(function(button){button.addEventListener("click",function(){const route=button.dataset.view==="blueprint"?"/blueprint":"/";if(location.pathname!==route)history.pushState(null,"",route)})});
-window.addEventListener("popstate",function(){const view=location.pathname.replace(/\/+$/,"")==="/blueprint"?"blueprint":"chat";qs('.nav button[data-view="'+view+'"]').click()});
-if(location.pathname.replace(/\/+$/,"")==="/blueprint")qs('.nav button[data-view="blueprint"]').click();
+let blueprintScript;
+function loadBlueprint() {
+  if (blueprintScript) return;
+  const root = qs("#blueprint-root");
+  root.textContent = "Memuat Blueprint…";
+  blueprintScript = document.createElement("script");
+  blueprintScript.src = "/assets/blueprint.js";
+  blueprintScript.addEventListener("error", function() {
+    blueprintScript.remove();
+    blueprintScript = null;
+    root.textContent = "Blueprint gagal dimuat. Buka kembali dari menu untuk mencoba lagi.";
+  });
+  document.head.appendChild(blueprintScript);
+}
+function activateView(view){document.querySelectorAll(".nav button").forEach(function(button){button.classList.toggle("active",button.dataset.view===view&&!button.hidden)});document.body.classList.toggle("piosales-view",view==="piosales");document.querySelectorAll(".screen").forEach(function(screen){screen.classList.remove("active")});qs("#screen-"+view).classList.add("active");if(view==="blueprint")loadBlueprint();if(view==="calendar")loadCalendar();if(view==="clickup"){loadDrive();if(clickupConnected)loadLists()}if(mobileMenuQuery.matches)setMenuOpen(false,true)}
+document.querySelectorAll(".nav button").forEach(function(button){button.addEventListener("click",function(){activateView(button.dataset.view);const route=button.dataset.view==="blueprint"?"/blueprint":homeRoute;if(location.pathname!==route)history.pushState(null,"",route)})});
+window.addEventListener("popstate",function(){activateView(location.pathname.replace(/\/+$/ ,"")==="/blueprint"?"blueprint":"chat")});
+if(location.pathname.replace(/\/+$/ ,"")==="/blueprint")activateView("blueprint");
 qs('[data-view="piosales"]').addEventListener("click",syncPioSalesTheme);
-function setState(service,connected,label,configured,disconnectable){const status=qs("#"+service+"State"),identity=qs("#"+service+"Identity");status.textContent=connected?"Terhubung":(configured?"Belum terhubung":"Setup belum lengkap");status.classList.toggle("connected",connected);if(identity){identity.textContent=connected&&label?label:"";identity.hidden=!identity.textContent}qs("#"+service+"Connect").hidden=connected;qs("#"+service+"Disconnect").hidden=!connected||disconnectable===false;syncChatActionLabels()}
-function applyAuthState(session){accessRole=session.role||"public";forcePasswordChange=Boolean(session.mustChangePassword);const allowed=accessRole==="owner"?["chat","calendar","clickup","research","piosales","blueprint"]:accessRole==="staff"?["chat","clickup","research"]:["chat","research"];document.querySelectorAll(".nav button").forEach(function(button){button.hidden=!allowed.includes(button.dataset.view)});qs("#authLabel").textContent=accessRole==="owner"?"Pemilik masuk":accessRole==="staff"?"Reviewer masuk":"Akses workspace";qs("#authDescription").textContent=forcePasswordChange?"Ganti kode aktivasi sebelum memakai workspace.":accessRole==="owner"?"Akses penuh untuk akun pemilik.":accessRole==="staff"?"Akses riset dan draf konten saja.":"Chat dan riset harga tersedia untuk umum.";qs("#ownerLogin").hidden=accessRole!=="public";qs("#staffLoginToggle").hidden=accessRole!=="public";qs("#staffLoginForm").hidden=true;qs("#staffPasswordForm").hidden=accessRole!=="staff"||!forcePasswordChange;qs("#logoutButton").hidden=accessRole==="public";qs("#pushToggle").hidden=accessRole!=="owner";qs("#staffResetButton").hidden=accessRole!=="owner";qs(".side-integrations").hidden=accessRole==="public";if(accessRole==="staff"){qs("#googleConnect").hidden=true;qs("#googleDisconnect").hidden=true;qs("#clickupConnect").hidden=true;qs("#clickupDisconnect").hidden=true}if(accessRole==="owner"){qs("#googleConnect").textContent="Masuk / hubungkan Google";qs("#clickupConnect").textContent="Hubungkan ClickUp"}if(accessRole==="staff"&&forcePasswordChange){document.querySelectorAll(".nav button").forEach(function(button){button.hidden=true})}const active=document.querySelector(".nav button.active");if(active&&active.hidden)qs('.nav button[data-view="chat"]').click()}
-async function loadIntegrations(){try{const session=await api("/api/auth/session");applyAuthState(session);const data=await api("/api/integrations");googleConnected=data.google.connected;clickupConnected=data.clickup.connected;googleConfigured=data.google.configured;clickupConfigured=data.clickup.configured;setState("google",googleConnected,data.google.email,googleConfigured,data.google.disconnectable);setState("clickup",clickupConnected,data.clickup.user,clickupConfigured,data.clickup.disconnectable);if(accessRole==="staff"){qs("#googleConnect").hidden=true;qs("#googleDisconnect").hidden=true;qs("#clickupConnect").hidden=true;qs("#clickupDisconnect").hidden=true}api("/api/chat").then(function(x){apiStatus.textContent=x.configured?"🟢 AgentPio Ready":"⚠️ KIE belum disetel"}).catch(function(){apiStatus.textContent="AI belum tersedia"});if(accessRole!=="public"&&googleConnected){loadCalendar();loadDrive();if(accessRole==="owner")loadWeeklySummary()}if(accessRole!=="public"&&clickupConnected)loadLists();syncPushState()}catch(e){setState("google",false,null,false);setState("clickup",false,null,false);apiStatus.textContent="API belum siap"}}
-function connect(service){const ready=service==="google"?googleConfigured:clickupConfigured;if(!ready){notify(service==="google"?"Setup Vercel: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, INTEGRATION_SECRET.":"Setup Vercel: CLICKUP_CLIENT_ID, CLICKUP_CLIENT_SECRET, INTEGRATION_SECRET.");return}location.href="/api/"+service+"/auth"}
-qs("#googleConnect").addEventListener("click",function(){connect("google")});qs("#clickupConnect").addEventListener("click",function(){connect("clickup")});
+function applyAuthState(session){accessRole=session.role||"public";if(accessRole==="customer"&&!session.mustChangePassword){location.replace("/bantuan");return}qs("#signedIdentity").textContent=accessRole==="owner"?"Owner · Bos Pio":accessRole==="staff"?"PioChecker · "+session.username:accessRole==="customer"?"Pelanggan · "+(session.displayName||session.username):accessRole==="demo"?"Demo · @demo":"";qs("#floatingLogin").hidden=true;forcePasswordChange=Boolean(session.mustChangePassword);const allowed=accessRole==="owner"?["research","piosales"]:accessRole==="demo"?[]:["research"];document.querySelectorAll(".nav button").forEach(function(button){button.hidden=!allowed.includes(button.dataset.view)});qs("#authLabel").textContent=accessRole==="owner"?"Pemilik masuk":accessRole==="staff"?"Admin masuk":accessRole==="customer"?"Pelanggan masuk":accessRole==="demo"?"Demo aktif":"Akses workspace";qs("#authDescription").textContent=forcePasswordChange?"Buat sandi pribadi untuk melanjutkan.":accessRole==="owner"?"Login pemilik aktif.":accessRole==="staff"?"Admin aktif · akses PioGrowth dan PioStudio.":accessRole==="customer"?"Akun pelanggan aktif.":accessRole==="demo"?"Data demo tidak disimpan.":"Pilih akses yang sesuai.";qs("#ownerLogin").hidden=accessRole!=="public";qs("#staffLoginToggle").hidden=accessRole!=="public";qs("#usageGuideToggle").hidden=accessRole==="customer"||(helpMode&&accessRole==="public");qs("#suggestions").hidden=accessRole==="customer";if(accessRole==="customer"&&pendingComplaint&&!chatInput.value.trim()){chatInput.value=pendingComplaint;pendingComplaint=""}qs("#adminPasswordButton").hidden=!["staff","customer"].includes(accessRole)||forcePasswordChange;qs("#ownerAccessButton").hidden=accessRole!=="owner";qs("#logoutButton").hidden=accessRole==="public";qs("#pushToggle").hidden=accessRole!=="owner";if(["staff","customer"].includes(accessRole)&&forcePasswordChange){document.querySelectorAll(".nav button").forEach(function(button){button.hidden=true});openAuthPage("adminSetupPage")}else if(accessRole!=="public"||authFlow.hidden)closeAuthFlow();const active=document.querySelector(".nav button.active");if(location.pathname.replace(/\/+$/ ,"")!=="/blueprint"&&active&&active.hidden)activateView("chat")}
+function remindGuestToLogin(session) {
+  if (location.pathname !== "/" || session.role !== "public" || session.authenticated || !authFlow.hidden) return;
+  try {
+    if (sessionStorage.getItem("piobot-login-reminder")) return;
+    sessionStorage.setItem("piobot-login-reminder", "shown");
+  } catch {}
+  openAuthPage("loginChoicePage");
+}
+async function loadIntegrations({ remindLogin = false } = {}){try{const session=await api("/api/auth/session");applyAuthState(session);if(remindLogin)remindGuestToLogin(session);const data=await api("/api/integrations");googleConnected=data.google.connected;clickupConnected=data.clickup.connected;googleConfigured=data.google.configured;clickupConfigured=data.clickup.configured;syncChatActionLabels(data.google,data.clickup);api("/api/chat").then(function(x){if(!x.configured)warnChatOffline("⚠️ PioBot belum tersambung ke otaknya (pengaturan server belum lengkap). Kabari Admin ITPIO.")}).catch(function(){warnChatOffline("⚠️ PioBot sedang tidak tersambung ke server. Muat ulang halaman sebentar lagi; kalau tetap gagal, kabari Admin ITPIO.")});if(googleConnected&&accessRole==="owner")loadWeeklySummary();if(qs("#screen-calendar.active"))loadCalendar();if(qs("#screen-clickup.active")){loadDrive();if(clickupConnected)loadLists()}syncPushState()}catch(e){googleConnected=clickupConnected=googleConfigured=clickupConfigured=false;syncChatActionLabels();warnChatOffline("⚠️ PioBot sedang tidak tersambung ke server. Muat ulang halaman sebentar lagi; kalau tetap gagal, kabari Admin ITPIO.")}}
+function connect(service){const ready=service==="google"?googleConfigured:clickupConfigured;if(!ready){notify(service==="google"?"Setup Vercel: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, INTEGRATION_SECRET.":"Setup Vercel: CLICKUP_CLIENT_ID, CLICKUP_CLIENT_SECRET, INTEGRATION_SECRET.");return}location.href="/api/"+service+"/auth"+(service==="google"?"?connect=1":"")}
 async function disconnect(service){try{await api("/api/"+service+"/disconnect",{method:"POST"});notify("Koneksi "+service+" diputus.");await loadIntegrations()}catch(e){notify(e.message)}}
 qs("#googleDisconnect").addEventListener("click",function(){disconnect("google")});qs("#clickupDisconnect").addEventListener("click",function(){disconnect("clickup")});
 function status(id,text,type){const el=qs("#"+id);if(!el)return;el.textContent=text;el.className="statusline"+(type?" "+type:"")}
@@ -418,19 +744,86 @@ function base64UrlBytes(value){const padded=(value+"=".repeat((4-value.length%4)
 async function syncPushState(){if(accessRole!=="owner")return;if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window)){qs("#pushToggle").disabled=true;qs("#pushToggle").textContent="Notifikasi browser tidak didukung";return}try{const registration=await navigator.serviceWorker.getRegistration("/");const subscription=registration&&await registration.pushManager.getSubscription();if(subscription){const saved=await api("/api/push/subscriptions?endpoint="+encodeURIComponent(subscription.endpoint));qs("#pushToggle").textContent=saved.stored?"Matikan pengingat browser":"Simpan pengingat browser";status("pushStatus",saved.stored?"Pengingat tersimpan di server.":"Browser sudah memberi izin; simpan langganan agar pengingat berjalan.",saved.stored?"ok":"")}else qs("#pushToggle").textContent="Aktifkan pengingat browser";if(Notification.permission==="denied"){qs("#pushToggle").disabled=true;status("pushStatus","Izin notifikasi diblokir di pengaturan browser.","error")}else qs("#pushToggle").disabled=false}catch(error){qs("#pushToggle").textContent="Aktifkan pengingat browser";status("pushStatus",error.message,"error")}}
 qs("#pushToggle").addEventListener("click",async function(){const button=qs("#pushToggle");button.disabled=true;try{if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window))throw new Error("Browser ini belum mendukung pengingat push.");const registration=await navigator.serviceWorker.register("/service-worker.js");let subscription=await registration.pushManager.getSubscription();if(subscription){const saved=await api("/api/push/subscriptions?endpoint="+encodeURIComponent(subscription.endpoint));if(saved.stored){await api("/api/push/subscriptions",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({endpoint:subscription.endpoint})});await subscription.unsubscribe();status("pushStatus","Pengingat browser dimatikan.","ok")}else{await api("/api/push/subscriptions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:subscription.toJSON()})});status("pushStatus","Pengingat browser tersimpan di server.","ok")}}else{const permission=await Notification.requestPermission();if(permission!=="granted")throw new Error("Izin notifikasi belum diberikan di browser.");const key=await api("/api/push/vapid");subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlBytes(key.publicKey)});await api("/api/push/subscriptions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:subscription.toJSON()})});status("pushStatus","Pengingat browser aktif untuk jadwal dan rangkuman Minggu 19.00 WIB.","ok")}await syncPushState()}catch(error){status("pushStatus",error.message,"error")}finally{button.disabled=false}});
 qs("#ownerLogin").addEventListener("click",function(){location.href="/api/google/auth"});
-qs("#staffResetButton").addEventListener("click",async function(){if(!confirm("Buat kode aktivasi baru? Kode lama akan tidak berlaku untuk login baru."))return;try{const result=await api("/api/auth/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"reset"})});status("staffResetStatus","Kode aktivasi reviewer (tampil sekali): "+result.activationCode,"ok")}catch(error){status("staffResetStatus",error.message,"error")}});
-qs("#staffLoginToggle").addEventListener("click",function(){const form=qs("#staffLoginForm");form.hidden=!form.hidden;if(!form.hidden)qs("#staffPassword").focus()});
-qs("#staffLoginForm").addEventListener("submit",async function(event){event.preventDefault();try{const result=await api("/api/auth/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",password:qs("#staffPassword").value})});qs("#staffPassword").value="";status("staffLoginStatus",result.mustChangePassword?"Kode benar. Buat kata sandi pribadi sekarang.":"Berhasil masuk.","ok");await loadIntegrations()}catch(error){status("staffLoginStatus",error.message,"error")}});
-qs("#staffPasswordForm").addEventListener("submit",async function(event){event.preventDefault();try{await api("/api/auth/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"change-password",oldPassword:qs("#staffOldPassword").value,newPassword:qs("#staffNewPassword").value})});qs("#staffOldPassword").value="";qs("#staffNewPassword").value="";notify("Kata sandi reviewer berhasil diganti.");await loadIntegrations()}catch(error){status("staffPasswordStatus",error.message,"error")}});
-qs("#logoutButton").addEventListener("click",async function(){try{await api("/api/auth/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});accessRole="public";await loadIntegrations()}catch(error){notify(error.message)}});
-async function loadCalendar(){if(!googleConnected){status("calendarStatus","Hubungkan Google dari panel kiri.");return}try{status("calendarStatus","Memuat agenda…");const data=await api("/api/google/calendar");const list=qs("#eventsList");list.replaceChildren();if(!data.events.length){list.innerHTML='<div class="list-item"><small>Belum ada acara selama 7 hari ke depan.</small></div>'}data.events.forEach(function(event){const item=document.createElement("div");item.className="list-item";const title=document.createElement("strong");title.textContent=event.title;const meta=document.createElement("small");meta.textContent=safeDate(event.start);item.append(title,meta);if(event.link){const link=document.createElement("a");link.href=event.link;link.target="_blank";link.rel="noopener";link.textContent=" · Buka acara";meta.appendChild(link)}list.appendChild(item)});status("calendarStatus","Agenda dimuat.","ok")}catch(e){status("calendarStatus",e.message,"error")}}
+async function checkerAction(action, fields = {}) {
+  return api("/api/auth/staff", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, ...fields })
+  });
+}
+async function loadCheckers() {
+  const rows = qs("#checkerRows"), history = qs("#checkerHistory");
+  try {
+    const { checkers, history: events } = await checkerAction("list");
+    rows.replaceChildren();
+    history.replaceChildren();
+    for (const checker of checkers) {
+      const row = document.createElement("tr");
+      const account = document.createElement("td");
+      account.textContent = checker.display_name + " (@" + checker.username + ")";
+      const state = document.createElement("td");
+      state.textContent = checker.active ? "Aktif" : "Nonaktif";
+      const actions = document.createElement("td");
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "btn ghost smallbtn";
+      toggle.textContent = checker.active ? "Nonaktifkan" : "Aktifkan";
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.className = "btn ghost smallbtn";
+      reset.textContent = "Reset sandi";
+      toggle.addEventListener("click", () => changeChecker("set-active", { username: checker.username, active: !checker.active }, toggle));
+      reset.addEventListener("click", () => changeChecker("reset", { username: checker.username }, reset));
+      actions.append(toggle, reset);
+      row.append(account, state, actions);
+      rows.appendChild(row);
+    }
+    for (const event of events) {
+      const item = document.createElement("li");
+      item.textContent = "@" + event.username + " · " + (event.active ? "Aktif" : "Nonaktif") + " · " + safeDate(event.changed_at);
+      history.appendChild(item);
+    }
+  } catch (error) {
+    status("staffResetStatus", error.message, "error");
+  }
+}
+async function changeChecker(action, fields, button) {
+  button.disabled = true;
+  try {
+    const result = await checkerAction(action, fields);
+    if (result.activationCode) status("staffResetStatus", "Kode aktivasi @" + fields.username + " (tampil sekali): " + result.activationCode, "ok");
+    else status("staffResetStatus", "Status @" + fields.username + " disimpan.", "ok");
+    await loadCheckers();
+    return true;
+  } catch (error) {
+    status("staffResetStatus", error.message, "error");
+    return false;
+  } finally {
+    button.disabled = false;
+  }
+}
+qs("#checkerCreateForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const saved = await changeChecker("create", {
+    username: qs("#checkerNewUsername").value.trim().toLowerCase(),
+    displayName: qs("#checkerNewName").value
+  }, form.querySelector("button"));
+  if (saved) form.reset();
+});
+qs("#staffLoginForm").addEventListener("submit",async function(event){event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;status("staffLoginStatus","Memeriksa akses…");try{await api("/api/auth/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",username:qs("#staffUsername").value,password:qs("#staffPassword").value})});qs("#staffPassword").value="";await loadIntegrations();if(!forcePasswordChange)notify(accessRole==="customer"?"Login berhasil.":"Login Admin berhasil.")}catch(error){status("staffLoginStatus",error.message,"error")}finally{button.disabled=false}});
+qs("#customerRegisterForm").addEventListener("submit",async function(event){event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),complaint=qs("#registerComplaint").value.trim();button.disabled=true;status("registerStatus","Mendaftarkan akun…");try{await api("/api/auth/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"register",displayName:qs("#registerName").value,whatsapp:qs("#registerWhatsapp").value,email:qs("#registerEmail").value,username:qs("#registerUsername").value,password:qs("#registerPassword").value})});form.reset();status("registerStatus","");pendingComplaint="";await loadIntegrations();notify("Akun pelanggan berhasil dibuat.");if(accessRole==="customer"&&complaint){activateView("chat");sendChat(complaint)}}catch(error){status("registerStatus",error.message,"error")}finally{button.disabled=false}});
+qs("#adminSetupForm").addEventListener("submit",async function(event){event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{await api("/api/auth/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"change-password",newPassword:qs("#adminSetupPassword").value})});qs("#adminSetupPassword").value="";await loadIntegrations();notify("Sandi Admin berhasil disimpan.")}catch(error){status("adminSetupStatus",error.message,"error")}finally{button.disabled=false}});
+qs("#staffPasswordForm").addEventListener("submit",async function(event){event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{await api("/api/auth/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"change-password",oldPassword:qs("#staffOldPassword").value,newPassword:qs("#staffNewPassword").value})});qs("#staffOldPassword").value="";qs("#staffNewPassword").value="";await loadIntegrations();notify("Sandi Admin berhasil diganti.")}catch(error){status("staffPasswordStatus",error.message,"error")}finally{button.disabled=false}});
+qs("#logoutButton").addEventListener("click",async function(){try{await api("/api/auth/staff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});location.replace(homeRoute)}catch(error){notify(error.message)}});
+async function loadCalendar(){if(!googleConnected){status("calendarStatus","Hubungkan Google lewat tombol + di chat.");return}try{status("calendarStatus","Memuat agenda…");const data=await api("/api/google/calendar");const list=qs("#eventsList");list.replaceChildren();if(!data.events.length){list.innerHTML='<div class="list-item"><small>Belum ada acara selama 7 hari ke depan.</small></div>'}data.events.forEach(function(event){const item=document.createElement("div");item.className="list-item";const title=document.createElement("strong");title.textContent=event.title;const meta=document.createElement("small");meta.textContent=safeDate(event.start);item.append(title,meta);if(event.link){const link=document.createElement("a");link.href=event.link;link.target="_blank";link.rel="noopener";link.textContent=" · Buka acara";meta.appendChild(link)}list.appendChild(item)});status("calendarStatus","Agenda dimuat.","ok")}catch(e){status("calendarStatus",e.message,"error")}}
 async function loadWeeklySummary(){if(accessRole!=="owner"||!googleConnected)return;const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(function(p){return[p.type,p.value]}));const day=new Date(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)));const monday=new Date(day.getTime()-((day.getUTCDay()+6)%7)*86400000);const key="piobot-week-summary-"+monday.toISOString().slice(0,10);try{if(localStorage.getItem(key))return;const data=await api("/api/google/calendar?week=current");const summary=(data.events||[]).length?(data.events||[]).map(function(event){return "• "+jakartaDate(event.start)+" — "+event.title}).join("\n"):"Belum ada agenda terjadwal untuk minggu ini.";addBubble("assistant","Ringkasan agenda minggu ini (WIB):\n"+summary);localStorage.setItem(key,"1")}catch(error){console.warn("Weekly agenda summary unavailable")}}
 qs("#refreshCalendar").addEventListener("click",loadCalendar);
 qs("#calendarForm").addEventListener("submit",async function(e){e.preventDefault();if(!googleConnected){status("calendarFormStatus","Hubungkan Google terlebih dahulu.","error");return}const start=new Date(qs("#eventStart").value),end=new Date(qs("#eventEnd").value);if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())){status("calendarFormStatus","Pilih tanggal dan waktu mulai serta selesai yang valid.","error");return}if(end<=start){status("calendarFormStatus","Waktu selesai harus setelah waktu mulai.","error");qs("#eventEnd").focus();return}try{status("calendarFormStatus","Memeriksa bentrok dan buffer 20%…");const data=await api("/api/google/calendar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:qs("#eventTitle").value,description:qs("#eventDescription").value,start:start.toISOString(),end:end.toISOString(),timeZone:"Asia/Jakarta",confirmed:true})});status("calendarFormStatus","Acara ditambahkan ke Google Calendar.","ok");e.target.reset();loadCalendar();if(data.event&&data.event.link)window.open(data.event.link,"_blank","noopener")}catch(err){status("calendarFormStatus",err.message,"error")}});
-async function loadDrive(term){if(!googleConnected){status("driveListStatus","Hubungkan Google dari panel kiri untuk mencari file Drive.");return}const query=typeof term==="string"?term:qs("#driveSearchQuery").value.trim();try{status("driveListStatus",query?"Mencari file…":"Memuat 3 file terbaru…");const data=await api("/api/google/drive?q="+encodeURIComponent(query));const list=qs("#driveList");list.replaceChildren();if(!data.files.length){const empty=document.createElement("div");empty.className="list-item";empty.textContent=query?"Tidak ada file dengan nama yang cocok.":"Belum ada file di Google Drive.";list.appendChild(empty)}data.files.forEach(function(file){const item=document.createElement("div");item.className="list-item";const strong=document.createElement("strong");strong.textContent=file.name;const meta=document.createElement("small");meta.textContent=(file.mimeType||"Drive file")+(file.modifiedTime?" · "+safeDate(file.modifiedTime):"");item.append(strong,meta);const actions=document.createElement("div");actions.className="file-actions";const download=document.createElement("button");download.type="button";download.className="btn ghost smallbtn";download.textContent="Unduh";download.addEventListener("click",function(){downloadDriveFile(file)});actions.appendChild(download);const reference=document.createElement("button");reference.type="button";reference.className="btn ghost smallbtn";reference.textContent="Gunakan di task";reference.addEventListener("click",function(){useDriveReference(file)});actions.appendChild(reference);const attach=document.createElement("button");attach.type="button";attach.className="btn ghost smallbtn";attach.textContent="Lampirkan ke chat";attach.addEventListener("click",function(){loadDriveAttachment(file)});actions.appendChild(attach);if(file.webViewLink){const open=document.createElement("a");open.href=file.webViewLink;open.target="_blank";open.rel="noopener noreferrer";open.textContent="Buka di Drive ↗";actions.appendChild(open)}item.appendChild(actions);list.appendChild(item)});status("driveListStatus",query?"Hasil pencarian dimuat.":"Tiga file terbaru dimuat.","ok")}catch(e){status("driveListStatus",e.message,"error")}}
+async function loadDrive(term){if(!googleConnected){status("driveListStatus","Hubungkan Google Drive lewat tombol + di chat.");return}const query=typeof term==="string"?term:qs("#driveSearchQuery").value.trim();try{status("driveListStatus",query?"Mencari file…":"Memuat 3 file terbaru…");const data=await api("/api/google/drive?q="+encodeURIComponent(query));const list=qs("#driveList");list.replaceChildren();if(!data.files.length){const empty=document.createElement("div");empty.className="list-item";empty.textContent=query?"Tidak ada file dengan nama yang cocok.":"Belum ada file di Google Drive.";list.appendChild(empty)}data.files.forEach(function(file){const item=document.createElement("div");item.className="list-item";const strong=document.createElement("strong");strong.textContent=file.name;const meta=document.createElement("small");meta.textContent=(file.mimeType||"Drive file")+(file.modifiedTime?" · "+safeDate(file.modifiedTime):"");item.append(strong,meta);const actions=document.createElement("div");actions.className="file-actions";const download=document.createElement("button");download.type="button";download.className="btn ghost smallbtn";download.textContent="Unduh";download.addEventListener("click",function(){downloadDriveFile(file)});actions.appendChild(download);const reference=document.createElement("button");reference.type="button";reference.className="btn ghost smallbtn";reference.textContent="Gunakan di task";reference.addEventListener("click",function(){useDriveReference(file)});actions.appendChild(reference);const attach=document.createElement("button");attach.type="button";attach.className="btn ghost smallbtn";attach.textContent="Lampirkan ke chat";attach.addEventListener("click",function(){loadDriveAttachment(file)});actions.appendChild(attach);if(file.webViewLink){const open=document.createElement("a");open.href=file.webViewLink;open.target="_blank";open.rel="noopener noreferrer";open.textContent="Buka di Drive ↗";actions.appendChild(open)}item.appendChild(actions);list.appendChild(item)});status("driveListStatus",query?"Hasil pencarian dimuat.":"Tiga file terbaru dimuat.","ok")}catch(e){status("driveListStatus",e.message,"error")}}
 async function downloadDriveFile(file){const limit=4*1024*1024;if(Number(file.size||0)>limit&&file.webContentLink){window.open(file.webContentLink,"_blank","noopener,noreferrer");status("driveListStatus","File besar dibuka melalui unduhan Google Drive.","ok");return}try{status("driveListStatus","Menyiapkan unduhan "+file.name+"…");const response=await fetch("/api/google/drive?download="+encodeURIComponent(file.id));if(!response.ok){const data=await response.json().catch(function(){return {}});throw new Error(data.error||"Unduhan gagal. Coba buka file di Google Drive.")}let name=file.name;const disposition=response.headers.get("content-disposition")||"",encodedName=disposition.match(/filename\*=UTF-8''([^;]+)/i);if(encodedName){try{name=decodeURIComponent(encodedName[1])}catch{}}const blob=await response.blob();const url=URL.createObjectURL(blob);const anchor=document.createElement("a");anchor.href=url;anchor.download=name;document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000);status("driveListStatus","Unduhan dimulai.","ok")}catch(e){status("driveListStatus",e.message+(file.webViewLink?" Buka file di Drive untuk mengunduh ukuran penuh.":""),"error")}}
 function useDriveReference(file){const description=qs("#taskDescription"),name=String(file.name||"File Drive").replace(/[\r\n]+/g," "),url=file.webViewLink||file.webContentLink||("https://drive.google.com/open?id="+encodeURIComponent(file.id)),reference="Referensi Google Drive: "+name+"\n"+url;description.value=description.value.trim()?description.value.trim()+"\n\n"+reference:reference;status("clickupStatus","Referensi Drive ditambahkan ke detail task. Pilih list lalu buat task untuk menyimpannya di ClickUp.","ok");description.scrollIntoView({behavior:"smooth",block:"center"});description.focus({preventScroll:true});notify("Referensi Drive ditambahkan ke task.")}
-async function loadDriveAttachment(file,statusTarget){const target=statusTarget||"driveListStatus";try{status(target,"Mengambil "+file.name+" untuk dianalisis…");const data=await api("/api/google/drive",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"read-for-chat",fileId:file.id})});setPendingChatAttachment(data.attachment);closeChatActionPopover();status("chatAttachmentStatus","File Drive siap dikirim ke PioBot.","ok");qs('.nav button[data-view="chat"]').click();notify("File siap dilampirkan ke chat PioBot.")}catch(e){status(target,e.message,"error")}}
+async function loadDriveAttachment(file,statusTarget){const target=statusTarget||"driveListStatus";try{status(target,"Mengambil "+file.name+" untuk dianalisis…");const data=await api("/api/google/drive",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"read-for-chat",fileId:file.id})});setPendingChatAttachment(data.attachment);closeChatActionPopover();status("chatAttachmentStatus","File Drive siap dikirim ke PioBot.","ok");activateView("chat");notify("File siap dilampirkan ke chat PioBot.")}catch(e){status(target,e.message,"error")}}
 qs("#refreshDrive").addEventListener("click",function(){loadDrive()});
 qs("#driveSearchForm").addEventListener("submit",function(e){e.preventDefault();loadDrive()});
 function fileAsBase64(file){return new Promise(function(resolve,reject){const reader=new FileReader();reader.onload=function(){resolve(String(reader.result).split(",")[1]||"")};reader.onerror=function(){reject(new Error("File tidak dapat dibaca dari perangkat."))};reader.readAsDataURL(file)})}
@@ -438,7 +831,6 @@ async function loadLists(){const select=qs("#taskList");select.innerHTML='<optio
 qs("#loadClickupLists").addEventListener("click",loadLists);
 qs("#taskForm").addEventListener("submit",async function(e){e.preventDefault();if(!clickupConnected){status("clickupStatus","Hubungkan ClickUp terlebih dahulu.","error");return}try{status("clickupStatus","Membuat task…");const data=await api("/api/clickup/tasks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({listId:qs("#taskList").value,name:qs("#taskName").value,description:qs("#taskDescription").value})});status("clickupStatus","Task dibuat di ClickUp.","ok");e.target.reset();if(data.task&&data.task.url)window.open(data.task.url,"_blank","noopener")}catch(err){status("clickupStatus",err.message,"error")}});
 function researchPrice(source){if(typeof source.price==="string"&&source.price.trim())return source.price.trim();const pattern=/(?:\b(?:Rp\.?\s*|IDR\s*)\d[\d.,]*(?:\s*(?:ribu|rb|juta|jt|miliar))?|\b\d[\d.,]*(?:\s*(?:ribu|rb|juta|jt|miliar))?\s*(?:rupiah|IDR)\b)/i;const text=String(source.title||"")+" "+String(source.snippet||"");const match=text.match(pattern);return match?match[0].replace(/\s+/g," ").trim():""}
-let shopeeAvailable=false,tokopediaAvailable=false,localTikTokAvailable=false;
 function directMarketSources(data,marketplace){
   const sources=(data&&Array.isArray(data.products)?data.products:[]).map(function(product){
     const details=marketplace==="Shopee"?[product.snippet||"",product.rating?"Rating "+product.rating:"",product.sold?"Terjual "+product.sold:"",product.location?"Lokasi "+product.location:"",product.discountPercent?"Diskon "+product.discountPercent+"%":product.discountLabel||"",product.originalPrice?"Harga awal "+product.originalPrice:""].filter(Boolean):marketplace==="TikTok Shop"?[product.snippet||"",product.shop?"Toko "+product.shop:""].filter(Boolean):marketplace==="Tokopedia"?[product.rating?"Rating "+product.rating:"",product.shop?"Toko "+product.shop:"",product.sold?"Terjual "+product.sold:"",product.discountPercent?"Diskon "+product.discountPercent+"%":"",product.originalPrice?"Harga awal "+product.originalPrice:""].filter(Boolean):[product.rating?"Rating "+product.rating:"",product.shop?"Toko "+product.shop:""];
@@ -456,11 +848,14 @@ function mergeMarketSources(webSources,shopeeData,tokopediaData,tiktokData){
   (webSources||[]).filter(function(item){return item.searchPage||item.marketplace!=="Shopee"||Boolean(researchPrice(item))}).forEach(add);
   return {sources:selected};
 }
-async function configureLocalMarketplaceSearch(){
-  const results=await Promise.allSettled([api("/api/integrations?platform=shopee"),api("/api/integrations?platform=tokopedia"),api("/api/integrations?platform=tiktokshop")]);
-  shopeeAvailable=results[0].status==="fulfilled"&&results[0].value.readOnly&&results[0].value.configured&&(results[0].value.remote||results[0].value.localOnly);
-  tokopediaAvailable=results[1].status==="fulfilled"&&results[1].value.readOnly&&results[1].value.configured&&(results[1].value.remote||results[1].value.localOnly);
-  localTikTokAvailable=results[2].status==="fulfilled"&&results[2].value.localOnly&&results[2].value.readOnly&&results[2].value.configured;
+async function marketplaceAvailable(platform) {
+  try {
+    const connection = await api("/api/integrations?platform=" + platform);
+    return connection.readOnly && connection.configured &&
+      (connection.localOnly || (platform !== "tiktokshop" && connection.remote));
+  } catch {
+    return false;
+  }
 }
 function fallbackMarketSearches(query){
   return [
@@ -480,11 +875,18 @@ qs("#searchForm").addEventListener("submit",async function(e){
   button.disabled=true;button.textContent="Mencari harga…";result.hidden=true;
     status("researchStatus","Mencari harga Shopee, Tokopedia, dan TikTok Shop…");
   try{
-    await configureLocalMarketplaceSearch();
-    const requests=[api("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"research",query})})];
-    if(shopeeAvailable)requests.push(api("/api/integrations?platform=shopee",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query})}));else requests.push(Promise.resolve(null));
-    if(tokopediaAvailable)requests.push(api("/api/integrations?platform=tokopedia",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query})}));else requests.push(Promise.resolve(null));
-    if(localTikTokAvailable)requests.push(api("/api/integrations?platform=tiktokshop",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query})}));else requests.push(Promise.resolve(null));
+    const requests = [api("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "research", query })
+    })];
+    for (const platform of ["shopee", "tokopedia", "tiktokshop"]) {
+      requests.push(marketplaceAvailable(platform).then(available => available ? api("/api/integrations?platform=" + platform, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query })
+      }) : null));
+    }
     const settled=await Promise.allSettled(requests),webResult=settled[0],shopeeResult=settled[1],tokopediaResult=settled[2],tiktokResult=settled[3];
     const webData=webResult.status==="fulfilled"?webResult.value:null;
     const shopeeData=shopeeResult.status==="fulfilled"?shopeeResult.value:null;
@@ -497,9 +899,9 @@ qs("#searchForm").addEventListener("submit",async function(e){
     const notes=[];
     if(webData&&webData.summary)notes.push(webData.summary);
     if(searchFallback&&!notes.length)notes.push("Belum ditemukan listing spesifik yang terindeks. Klik nama sumber untuk membuka pencarian dan cek harga serta stok di marketplace.");
-    if(shopeeAvailable&&shopeeResult.status==="rejected")notes.push("Pencarian Shopee langsung gagal; listing Shopee terindeks yang mencantumkan harga tetap ditampilkan bila tersedia.");
-    if(tokopediaAvailable&&tokopediaResult.status==="rejected")notes.push("Pencarian Tokopedia langsung gagal; listing Tokopedia terindeks tetap ditampilkan bila tersedia.");
-    if(localTikTokAvailable&&tiktokResult.status==="rejected")notes.push("TikTok Shop Nexscope gagal; hasil publik terindeks tetap ditampilkan bila tersedia.");
+    if(shopeeResult.status==="rejected")notes.push("Pencarian Shopee langsung gagal; listing Shopee terindeks yang mencantumkan harga tetap ditampilkan bila tersedia.");
+    if(tokopediaResult.status==="rejected")notes.push("Pencarian Tokopedia langsung gagal; listing Tokopedia terindeks tetap ditampilkan bila tersedia.");
+    if(tiktokResult.status==="rejected")notes.push("TikTok Shop Nexscope gagal; hasil publik terindeks tetap ditampilkan bila tersedia.");
     qs("#researchSummary").textContent=notes.join("\n\n")||"Harga dari listing marketplace terindeks.";
     qs("#researchListingTitle").textContent=searchFallback?"Tautan pencarian langsung ("+sources.length+")":"Listing marketplace ("+sources.length+")";
     const tableBody=qs("#marketResults");tableBody.replaceChildren();
@@ -523,9 +925,9 @@ qs("#searchForm").addEventListener("submit",async function(e){
   }catch(err){status("researchStatus",err.message,"error")}
   finally{button.disabled=false;button.textContent="Riset harga market"}
 });
-function pageNotice(){const p=new URLSearchParams(location.search);const service=p.get("integration"),s=p.get("status");if(service&&s==="connected")notify(service==="google"?"Google Workspace berhasil terhubung.":"ClickUp berhasil terhubung.");else if(service&&s==="setup")notify("Konfigurasi OAuth "+service+" belum lengkap di Vercel.");else if(service&&s)notify("Koneksi "+service+" belum berhasil. Coba lagi.");if(service)history.replaceState(null,"",location.pathname)}
-const date=new Date();qs("#todayLabel").textContent=date.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"});
-loadIntegrations();pageNotice();configureLocalMarketplaceSearch();
+function pageNotice(){const p=new URLSearchParams(location.search);const service=p.get("integration"),s=p.get("status");if(service&&s==="connected")notify(service==="google"?"Google Workspace berhasil terhubung.":"ClickUp berhasil terhubung.");else if(service&&s==="setup")notify("Konfigurasi OAuth "+service+" belum lengkap di Vercel.");else if(service==="google"&&s==="signed-in")notify("Login Owner berhasil.");else if(service==="google"&&s==="workspace-owner-required")notify("Pilih akun Google utama untuk menghubungkan Calendar dan Drive.");else if(service==="google"&&s==="owner-required")notify("Akun Google ini belum terdaftar sebagai Owner.");else if(service&&s)notify("Koneksi "+service+" belum berhasil. Coba lagi.");if(service)history.replaceState(null,"",location.pathname)}
+const date=new Date(),today=qs("#todayLabel");today.dateTime=date.toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});today.textContent=date.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",timeZone:"Asia/Jakarta"});
+loadIntegrations({remindLogin:true});pageNotice();
 </script>
 <style>
 .research-table{min-width:650px}
@@ -545,6 +947,14 @@ loadIntegrations();pageNotice();configureLocalMarketplaceSearch();
 #shopeeResearchButton[hidden]{display:none!important}
 #tokopediaResearchButton[hidden]{display:none!important}
 .auth-panel{display:grid;gap:7px;margin:12px 0;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--surface2)}.auth-panel-copy{display:grid;gap:3px}.auth-panel-copy strong{font-size:12px}.auth-panel-copy small,.auth-panel form label{color:var(--muted);font-size:11px}.auth-panel form{display:grid;gap:7px}.auth-panel form input{width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--input-bg);color:var(--ink)}.action-bubble{display:grid;gap:9px;margin-top:9px;padding:12px;border:1px solid var(--active-border);border-radius:13px;background:var(--accent-soft)}.action-bubble strong{font-size:13px}.action-bubble p{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}.action-bubble button{justify-self:start}.action-links{display:flex;gap:12px;flex-wrap:wrap;font-size:12px}.action-links a{color:var(--mint);text-decoration:underline;text-underline-offset:2px}
+.topbar-auth-slot{display:none}.auth-help-link{width:100%;padding:5px 2px;border:0;background:transparent;color:var(--mint);font-size:12px;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.auth-panel .statusline:empty{display:none}
+.auth-flow[hidden],.auth-flow-page[hidden]{display:none!important}.auth-flow{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow-y:auto;padding:clamp(14px,4vw,48px);background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(14px)}.auth-flow-shell{width:min(620px,100%);margin:auto}.auth-flow-header{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px;padding:0 2px}.auth-flow-brand{display:flex;align-items:center;gap:10px}.auth-flow-brand>span:last-child{display:grid;gap:1px}.auth-flow-brand strong{font-size:16px}.auth-flow-brand small{color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase}.auth-flow-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:linear-gradient(140deg,var(--mint),var(--blue));color:#071310;font-weight:800}.auth-flow-close{width:42px;height:42px;padding:0;font-size:22px}.auth-flow-card{padding:clamp(22px,5vw,38px);border:1px solid var(--line);border-radius:24px;background:var(--surface);box-shadow:0 28px 90px #0005}.auth-flow-kicker{color:var(--mint);font:11px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}.auth-flow-card h1{margin:8px 0 10px;font:clamp(29px,5vw,42px)/1.05 "Aptos Display","Trebuchet MS",system-ui,sans-serif;letter-spacing:-.05em}.auth-flow-card>p{max-width:480px;margin:0;color:var(--muted);font-size:14px;line-height:1.65}.auth-flow-form{display:grid;gap:9px;margin-top:24px}.auth-flow-form label{margin-top:5px;color:var(--muted);font-size:12px}.auth-flow-form input{width:100%;min-width:0;height:49px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg,var(--bg));color:var(--ink)}.auth-flow-form textarea{width:100%;min-width:0;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg,var(--bg));color:var(--ink);font:inherit;resize:vertical}.auth-flow-form textarea:focus{border-color:var(--mint);outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--mint) 18%,transparent)}.auth-flow-note{margin-top:16px;color:var(--muted);font-size:12px}.auth-flow-note a{color:var(--mint)}.help-mode .auth-flow-back:not([hidden]){display:block}.auth-flow-logo{width:44px;height:44px;object-fit:contain}.auth-flow-form input:focus{border-color:var(--mint);outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--mint) 18%,transparent)}.auth-flow-form .btn{min-height:47px;margin-top:6px}.auth-flow-back{margin-top:18px;padding:6px 0;border:0;background:transparent;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.auth-flow-open{overflow:hidden}
+@media(min-width:1000px){.topbar-auth-slot{display:block;flex:0 1 230px;min-width:205px}.topbar-nav-slot{flex:1 1 190px}.topbar-auth-slot .auth-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0;padding:0;border:0;background:transparent}.topbar-auth-slot .auth-panel-copy{grid-column:1/-1;gap:0;padding:0 3px 2px}.topbar-auth-slot .auth-panel-copy strong{font-size:11px}.topbar-auth-slot .auth-panel-copy small{font-size:10px}.topbar-auth-slot .auth-panel>.btn{min-height:34px;padding:6px 9px;font-size:11px;white-space:nowrap}.topbar-auth-slot #ownerLogin,.topbar-auth-slot #staffLoginToggle,.topbar-auth-slot #adminPasswordButton,.topbar-auth-slot #ownerAccessButton,.topbar-auth-slot #logoutButton{grid-column:span 1}.topbar-auth-slot .auth-help-link{grid-column:1/-1;padding:1px 3px;text-align:center;font-size:10px}.topbar-auth-slot #pushStatus{grid-column:1/-1}.topbar-info{max-width:145px}}
+.auth-guide-blueprint-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0 8px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.auth-guide-blueprint-row>span{color:var(--muted);font-size:12px;line-height:1.5}.auth-guide-blueprint-row .btn{flex:0 0 auto}
+.bubble .chat-retry{display:block;margin-top:10px}
+:root button,:root .topbar-tools summary{color:#fff!important;text-shadow:0 0 8px rgba(50,238,193,.62),0 0 17px rgba(50,238,193,.3)!important}:root button *,:root .topbar-tools summary *{color:#fff!important;text-shadow:inherit!important}:root button svg,:root .topbar-tools summary svg{color:#fff!important;filter:drop-shadow(0 0 5px rgba(50,238,193,.58))!important}:root button svg :is(path,line,circle,rect,polyline,polygon),:root .topbar-tools summary svg :is(path,line,circle,rect,polyline,polygon){stroke:currentColor!important}:root button svg [fill]:not([fill="none"]),:root .topbar-tools summary svg [fill]:not([fill="none"]){fill:currentColor!important}
+:root[data-theme="light"] button:not(.btn.danger),:root[data-theme="light"] .topbar-tools summary{background-color:#173f3b!important;border-color:#2a6a60!important}:root[data-theme="light"] button.btn.danger{background-color:#80332e!important}
+:where([hidden]){display:none!important}#clickupConnectionCard[hidden]{display:none!important}body.piosales-view .side-integrations{display:grid!important}
+@media(max-width:760px){.auth-flow{place-items:start center;padding:10px}.auth-flow-shell{margin:auto}.auth-flow-header{margin-bottom:10px}.auth-flow-card{padding:24px 20px;border-radius:20px}.auth-flow-card h1{font-size:32px}.auth-flow-form{margin-top:20px}.auth-guide-blueprint-row{align-items:flex-end}.auth-guide-blueprint-row>span{max-width:58%}}
 </style>
-  <script defer src="/assets/blueprint.js"></script>
 </body></html>

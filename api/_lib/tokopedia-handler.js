@@ -1,4 +1,5 @@
 const { installed, searchProducts } = require("./tokopedia-mcp");
+const { answerWhenScraperOff } = require("./scraper-flag");
 
 function isLocalHost(value) {
   if (!value) return false;
@@ -16,6 +17,7 @@ function isLocalRequest(req) {
 }
 
 module.exports = async function handler(req, res) {
+  if (answerWhenScraperOff(req, res, "Tokopedia")) return;
   res.setHeader("Cache-Control", "no-store");
 
   if (req.method === "GET") {

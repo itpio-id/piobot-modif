@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PioAssist · Full Video 3D Animasi (30 Detik) — Dari Chat ke Chip</title>
+<style>
+:root{--bg:#0a0e1a;--ink:#e9edfa;--muted:#9aa7c6;--panel:rgba(17,23,42,.94);--line:#34436a;--bd:#27325a;--accent:#8d9bff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#eef1f7;--ink:#14192b;--muted:#52607c;--panel:rgba(255,255,255,.94);--line:#9aa7c4;--bd:#c9d2e6;color-scheme:light}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Inter","Avenir Next","Segoe UI",system-ui,sans-serif;overflow:hidden}
+.app{height:100%;min-height:520px;display:flex;flex-direction:column}
+.top{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;justify-content:space-between;padding:.7rem 1rem .45rem;background:linear-gradient(180deg,rgba(10,14,26,.95),rgba(10,14,26,.65));border-bottom:1px solid var(--bd);z-index:5}
+.brand{display:flex;align-items:center;gap:.65rem}
+.badge-live{display:inline-flex;align-items:center;gap:.35rem;background:rgba(255,95,162,.16);border:1px solid #ff5fa2;color:#ff8ec0;font-size:.72rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;letter-spacing:.03em;text-transform:uppercase}
+.badge-live i{width:7px;height:7px;border-radius:50%;background:#ff5fa2;display:inline-block;box-shadow:0 0 8px #ff5fa2}
+.top h1{margin:0;font-size:1.15rem;letter-spacing:-.01em}
+.top p{margin:0;color:var(--muted);font-size:.8rem}
+.tabs{display:flex;gap:.38rem;flex-wrap:wrap;align-items:center}
+button{font:inherit;color:var(--ink);background:rgba(255,255,255,.03);border:1px solid var(--bd);border-radius:10px;padding:.4rem .8rem;min-height:36px;cursor:pointer;transition:all .18s ease}
+button:hover{border-color:var(--muted);background:rgba(255,255,255,.08)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tabs button[aria-pressed="true"]{background:var(--c,#8d9bff);border-color:var(--c,#8d9bff);color:#0a0e1a;font-weight:700;box-shadow:0 0 14px rgba(141,155,255,.35)}
+#stage{position:relative;flex:1;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#cv:active{cursor:grabbing}
+.hud-top{position:absolute;top:.75rem;left:1rem;right:1rem;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:.75rem}
+.act-pill{background:rgba(10,14,26,.82);backdrop-filter:blur(8px);border:1px solid var(--bd);border-left:4px solid var(--act-col,#8d9bff);border-radius:10px;padding:.45rem .75rem;max-width:420px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.act-pill small{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.act-pill strong{font-size:.9rem;color:#fff}
+.time-pill{background:rgba(10,14,26,.85);backdrop-filter:blur(8px);border:1px solid var(--bd);border-radius:10px;padding:.4rem .7rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;font-weight:700;color:#e9edfa;display:flex;align-items:center;gap:.45rem}
+.hint{position:absolute;left:1rem;bottom:.45rem;margin:0;font-size:.72rem;color:var(--muted);pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.dock{margin:0 .75rem .65rem;padding:.7rem .95rem;background:var(--panel);border:1px solid var(--bd);border-radius:14px;display:grid;gap:.5rem;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:5}
+.timeline-wrap{display:grid;gap:.28rem}
+.timeline-Wrap-hidden{display:none}
+.chapters{display:grid;grid-template-columns:13.3% 25% 25% 25% 11.7%;gap:2px;font-size:.66rem;color:var(--muted)}
+.chapters span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.1rem .35rem;border-radius:4px;background:rgba(255,255,255,.04);cursor:pointer;pointer-events:auto;border:1px solid transparent}
+.chapters span:hover{border-color:var(--muted);color:var(--ink)}
+.chapters span.active{background:rgba(141,155,255,.18);color:#fff;border-color:#8d9bff;font-weight:600}
+.scrub-row{display:flex;align-items:center;gap:.6rem}
+#scrubber{flex:1;accent-color:#8d9bff;height:6px;cursor:pointer;margin:0}
+.cap{display:flex;flex-direction:column;gap:.1rem}
+.cap b{display:block;font-size:.92rem;color:#fff}
+.cap p{margin:0;color:var(--muted);font-size:.82rem;max-width:85ch}
+.gate{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.5rem .75rem;border:1px solid #f2b84b;border-radius:10px;background:rgba(242,184,75,.08)}
+.gate[hidden]{display:none}
+.gate span{flex:1 1 220px;font-weight:600;color:#f2b84b}
+#acc{background:#f2b84b;border-color:#f2b84b;color:#0a0e1a;font-weight:700}
+.ctl{display:flex;gap:.38rem;align-items:center;flex-wrap:wrap}
+.ctl small{margin-left:auto;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem}
+.btn-rec[data-rec="true"]{background:#ef4444;border-color:#ef4444;color:#fff;font-weight:700}
+@media (max-width:640px){
+  .top{padding:.55rem .75rem}
+  .chapters{font-size:.58rem}
+  .dock{margin:0 .45rem .45rem;padding:.55rem .7rem}
+}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+.app{min-height:0}
+@media(max-width:600px){.top .brand p,.hint{display:none}.hud-top{left:.5rem;right:.5rem}.act-pill{max-width:72%}.ctl button{min-height:40px}.ctl small{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="badge-live"><i id="liveDot"></i> 3D 30s</span>
+      <div>
+        <h1>PioAssist · Full Video 3D Animasi (30 Detik)</h1>
+        <p>Orkestrasi otomatis Owner ITPIO &amp; PioCheck bersama PioBot ke PioSales, PioLearn, dan PioStudio.</p>
+      </div>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="Pilih mode atau divisi"></div>
+  </header>
+
+  <div id="stage">
+    <canvas id="cv" aria-label="Adegan 3D: Owner ITPIO dan PioCheck berbicara dengan PioBot lewat chat, lalu PioBot mendelegasikan ke chip PioSales, PioLearn, dan PioStudio"></canvas>
+    <div class="hud-top">
+      <div class="act-pill" id="actPill">
+        <small id="actTag">BABAK 1 · DELEGASI CHAT</small>
+        <strong id="actTitle">Owner ITPIO &amp; PioCheck → PioBot Hub</strong>
+      </div>
+      <div class="time-pill">
+        <span id="timecode">00:00.0 / 00:30.0</span>
+      </div>
+    </div>
+    <p class="hint">Seret untuk memutar · Klik bab di timeline untuk melompat · Kamera sinematik otomatis aktif pada mode Full Video 30s.</p>
+  </div>
+
+  <section class="dock" aria-live="polite">
+    <div class="timeline-wrap" id="timelineWrap">
+      <div class="chapters" id="chapterBar">
+        <span data-t="0" class="active">1. Chat &amp; Hub (0–4s)</span>
+        <span data-t="4">2. PioSales (4–11.5s)</span>
+        <span data-t="11.5">3. PioLearn (11.5–19s)</span>
+        <span data-t="19">4. PioStudio (19–26.5s)</span>
+        <span data-t="26.5">5. Finale (26.5–30s)</span>
+      </div>
+      <div class="scrub-row">
+        <input id="scrubber" type="range" min="0" max="30" step="0.05" value="0" aria-label="Garis waktu video 30 detik">
+      </div>
+    </div>
+
+    <div class="cap">
+      <b id="chain">Owner ITPIO → PioCheck → PioBot</b>
+      <p id="txt">Memulai sekuens animasi 3D penuh berdurasi 30 detik...</p>
+    </div>
+
+    <div class="gate" id="gate" hidden>
+      <span id="glabel"></span>
+      <button id="acc" type="button">ACC</button>
+      <button id="rev" type="button">Minta revisi</button>
+    </div>
+
+    <div class="ctl">
+      <button id="play" type="button">Jeda</button>
+      <button id="again" type="button">Ulang</button>
+      <button id="camBtn" type="button" aria-pressed="true">Kamera Sinematik: ON</button>
+      <button id="sfxBtn" type="button" aria-pressed="true">Audio SFX: ON</button>
+      <button id="recBtn" class="btn-rec" type="button">Rekam WebM (30s)</button>
+      <button id="zo" type="button" aria-label="Perkecil">−</button>
+      <button id="zi" type="button" aria-label="Perbesar">+</button>
+      <small id="no">Full Video · 30.0s</small>
+    </div>
+  </section>
+</div>
+
+<script src="/assets/three-r128.min.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id), cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const stage=$('stage'), cv=$('cv');
+if(!window.THREE){stage.textContent='Pustaka 3D gagal dimuat. Periksa koneksi lalu muat ulang.';return}
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true})}catch(e){stage.textContent='Browser ini belum mendukung WebGL.';return}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+
+/* ---------- Web Audio Synthesizer (SFX Tanpa File Eksternal) ---------- */
+let audioCtx=null, sfxOn=true;
+function playTone(freq,dur,type,gainVal){
+  if(!sfxOn)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    const osc=audioCtx.createOscillator(), g=audioCtx.createGain();
+    osc.type=type||'sine';
+    osc.frequency.setValueAtTime(freq,audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq*1.25,audioCtx.currentTime+dur);
+    g.gain.setValueAtTime(gainVal||0.06,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+function playChord(freqs,dur){
+  freqs.forEach((f,i)=>setTimeout(()=>playTone(f,dur,'triangle',0.045),i*45));
+}
+
+/* ---------- Data Node & Papan Sirkuit ---------- */
+const N={
+  owner:['Owner ITPIO',0xf2b84b,[-3.6,5.4,0],'human'],
+  check:['PioCheck',0x46d39a,[3.6,5.4,0],'human'],
+  bot:['PioBot',0x8d9bff,[0,2.7,0],'hub'],
+  sales:['PioSales',0xff8a4c,[-7.4,0,0],'div'],
+  learn:['PioLearn',0x2fc4c9,[0,0,0],'div'],
+  studio:['PioStudio',0xff5fa2,[7.4,0,0],'div']
+};
+const SUB={sales:['PGAsk','PGRiset','PGQuo'],learn:['PLScan','PLBuild','PLNote'],studio:['PSDraft','PSMedia','PSPost']};
+const OFF=[[-2.3,-3.3,.9],[0,-3.8,-.9],[2.3,-3.3,.9]];
+Object.keys(SUB).forEach(d=>SUB[d].forEach((s,i)=>{N[s]=[s,N[d][1],[N[d][2][0]+OFF[i][0],OFF[i][1],OFF[i][2]],'sub',d]}));
+const LINKS=[['owner','bot',0,0,-.5],['check','bot',0,0,.5],['owner','check',0,-.7,0],['bot','sales',-1,-.3,0],['bot','learn',0,0,0],['bot','studio',1,-.3,0]];
+Object.keys(SUB).forEach(d=>SUB[d].forEach((s,i)=>LINKS.push([d,s,(i-1)*.9,0,0])));
+
+/* ---------- Data Langkah Interaktif Per Divisi (Asli) ---------- */
+const S={
+sales:[
+ {p:['owner','check'],b:['owner','PioCheck, tolong cari laptop 14 inci untuk kerja, RAM 16 GB, SSD 512 GB, bekas, maksimal Rp7 juta.','point'],t:'Owner ITPIO mendelegasikan tugas langsung kepada PioCheck.'},
+ {p:['check','bot'],b:['check','PioBot, tolong tangani permintaan laptop ini dan pilih divisi yang tepat.','type'],t:'PioCheck meneruskan arahan lewat chat PioBot. Isi arahan dan pemberinya dicatat.'},
+ {p:['bot','sales'],b:['bot','Diterima. Ini urusan PioSales, saya teruskan sekarang.'],t:'PioBot melengkapi konteks dan memilih kepala divisi PioSales. Dari sini alur berpindah ke jalur chip.'},
+ {p:['sales','PGAsk','sales'],t:'PGAsk merinci kebutuhan bersama PioSales: tipe, RAM, SSD, kondisi, dan anggaran.'},
+ {p:['sales','bot','check'],b:['bot','Mohon konfirmasi: merek, kondisi baterai, dan layar yang diinginkan?'],t:'Satu rangkuman pertanyaan per putaran dikirim lewat PioBot untuk konfirmasi spesifikasi.'},
+ {p:['check','bot','sales'],b:['check','Merek bebas, baterai minimal 80 persen, layar IPS.','type'],t:'PioCheck menjawab lewat chat. Spesifikasi terkonfirmasi diteruskan ke PioSales, riset baru dimulai setelah ini.'},
+ {p:['sales','PGRiset','sales'],t:'PGRiset mencari di Shopee, Tokopedia, dan Facebook Marketplace, lalu melaporkan spesifikasi, harga, kondisi, tautan, dan tanggal cek.'},
+ {p:['sales','PGQuo','sales'],t:'PGQuo menyusun quotation dengan template PioSales. PioSales memeriksa dan mengoreksi dokumennya.'},
+ {p:['sales','bot','check'],g:'Quotation menunggu ACC PioCheck',b:['bot','Quotation sudah saya cocokkan dengan permintaan. Mohon ACC PioCheck.'],t:'PioBot mencocokkan quotation dengan permintaan, lalu mengajukannya ke PioCheck.',rv:{p:['check','bot','sales'],t:'Draf kembali ke PioSales. Perubahan barang, jumlah, atau harga dilaporkan dan menunggu ACC Owner ITPIO.',to:7}},
+ {p:['check','bot','owner'],b:['bot','Quotation disetujui dan siap disampaikan kepada Owner.'],t:'ACC tercatat. Quotation yang sudah diperiksa disampaikan lewat PioBot.'}
+],
+learn:[
+ {p:['owner','check'],b:['owner','PioCheck, siapkan materi workshop AI dasar untuk pemilik UMKM, lengkap dengan latihan dan sumber.','point'],t:'Owner ITPIO mendelegasikan tugas langsung kepada PioCheck.'},
+ {p:['check','bot'],b:['check','PioBot, tolong buatkan paket materi workshop AI dasar ini.','type'],t:'PioCheck meneruskan arahan lewat chat PioBot. Isi arahan dan pemberinya dicatat.'},
+ {p:['bot','learn'],b:['bot','Saya teruskan ke PioLearn untuk disusun paketnya.'],t:'PioBot memilih kepala divisi PioLearn. Dari sini alur berpindah ke jalur chip.'},
+ {p:['learn','PLScan','learn'],t:'PLScan memetakan tujuan, peserta, dan tingkat pemahaman. Klarifikasi diteruskan lewat PioBot.'},
+ {p:['learn','PLBuild','learn'],t:'PLBuild mengkurasi sumber, menyusun materi dan latihan di ClickUp, serta mencatat referensi.'},
+ {p:['learn','PLNote','learn'],t:'PLNote melengkapi paket kelas: materi, latihan, referensi, usulan jadwal, biaya, dan informasi peserta.'},
+ {p:['learn','bot','check','owner'],g:'Publikasi menunggu ACC Owner atas versi final dan daftar penerima',b:['bot','Paket siap ditinjau. Menunggu ACC Owner untuk versi final dan daftar penerima.'],t:'PioBot memeriksa paket. PioCheck memeriksa isi, lalu Owner mengesahkan versi final dan akun Google penerima.',rv:{p:['owner','bot','learn'],t:'PioLearn memperbaiki materi atau daftar penerima. Publikasi tetap menunggu ACC baru.',to:5}},
+ {p:['owner','bot','learn'],b:['owner','Versi final dan daftar penerima saya setujui. Silakan terbitkan.','type'],t:'PioLearn menerbitkan paket di web member sesuai daftar penerima yang disetujui. Tautan hasil kembali lewat PioBot.'}
+],
+studio:[
+ {p:['owner','check'],b:['owner','PioCheck, buat rencana konten sebulan untuk promosi servis laptop. Campur carousel dan video 10 detik.','point'],t:'Owner ITPIO mendelegasikan tugas langsung kepada PioCheck.'},
+ {p:['check','bot'],b:['check','PioBot, tolong tangani rencana konten promosi servis laptop ini.','type'],t:'PioCheck meneruskan arahan lewat chat PioBot. Isi arahan dan pemberinya dicatat.'},
+ {p:['bot','studio'],b:['bot','Siap. PioStudio akan menyusun brief dan produksinya.'],t:'PioBot memilih kepala divisi PioStudio. Dari sini alur berpindah ke jalur chip.'},
+ {p:['studio','PSDraft','studio'],t:'PSDraft meriset ide dan bahan sesuai niche, lalu mengembalikan brief ke PioStudio.'},
+ {p:['studio','PSMedia','studio'],t:'PSMedia memproduksi carousel atau gambar, video, dan audio sesuai brief.'},
+ {p:['studio','bot','check'],g:'Media menunggu ACC PioCheck',b:['bot','Tautan gambar, video, dan audio sudah dikirim. Mohon periksa dan ACC.'],t:'PioBot meneruskan tautan media kepada PioCheck untuk diperiksa langsung.',rv:{p:['check','bot','studio'],t:'Catatan revisi dikirim ke PioStudio untuk diarahkan ke PSDraft atau PSMedia.',to:4}},
+ {p:['studio','PSPost','studio'],t:'Setiap tanggal 28, PSPost meriset aturan algoritma dan jam posting terbaru lewat Google, lengkap dengan sumber dan tanggal cek.'},
+ {p:['studio','bot','check','owner'],g:'Usulan perubahan jadwal menunggu ACC Owner',b:['bot','Ada usulan perubahan jadwal posting. Menunggu ACC Owner.'],t:'Temuan perubahan dilaporkan lewat PioBot ke PioCheck dan Owner. Tidak ada yang diterapkan sebelum ACC Owner.',rv:{p:['owner','bot','studio'],t:'Usulan tetap tertahan. Catatan Owner diteruskan ke PioStudio, lalu diajukan lagi.',to:6}},
+ {p:['owner','bot','studio'],b:['owner','Perubahan jadwal saya setujui. Silakan posting sesuai jadwal.','type'],t:'PioStudio memposting sesuai jadwal yang disetujui, lalu melaporkan status dan tautan tayang lewat PioBot.'}
+]};
+
+/* ---------- Timeline Sinematik 30 Detik Penuh (Full Video Mode) ---------- */
+const MOVIE_DURATION = 30.0;
+const MOVIE_EVENTS = [
+  {
+    t0:0.0, t1:2.0, act:'BABAK 1 · DELEGASI CHAT', title:'Owner ITPIO Memberi Mandat ke PioCheck', col:0xf2b84b, active:'all',
+    p:['owner','check'], b:['owner','PioCheck, siapkan laptop kerja Rp7 juta, materi workshop AI UMKM, dan konten promosi servis laptop!','point'],
+    t:'Owner ITPIO mendelegasikan 3 misi utama kepada PioCheck untuk dieksekusi oleh ekosistem chip PioAssist.',
+    cam:{tx:0,ty:2.6,tz:-6.2,az:-0.12,pol:1.05,zm:0.68}, sfx:523.25
+  },
+  {
+    t0:2.0, t1:4.0, act:'BABAK 1 · DELEGASI CHAT', title:'PioCheck Meneruskan Instruksi ke Hub PioBot', col:0x8d9bff, active:'all',
+    p:['check','bot'], b:['check','PioBot, tangani 3 instruksi Owner ini dan distribusikan ke divisi chip yang tepat!','type'],
+    t:'PioCheck mencatat arahan Owner dan mengirimkannya lewat jalur chat ke hub pusat PioBot.',
+    cam:{tx:0.5,ty:2.0,tz:-4.2,az:0.15,pol:0.98,zm:0.74}, sfx:659.25
+  },
+  {
+    t0:4.0, t1:5.5, act:'BABAK 2 · DIVISI PIOSALES', title:'PioBot Mengaktifkan Chip Divisi PioSales', col:0xff8a4c, active:'sales',
+    p:['bot','sales'], b:['bot','Diterima! Misi pencarian laptop 14 inci RAM 16GB SSD 512GB diteruskan ke PioSales.'],
+    t:'PioBot melengkapi konteks dan memilih kepala divisi PioSales. Alur kerja beralih dari chat ke jalur sirkuit chip.',
+    cam:{tx:-4.2,ty:1.1,tz:-1.0,az:-0.28,pol:0.86,zm:0.76}, sfx:587.33
+  },
+  {
+    t0:5.5, t1:7.4, act:'BABAK 2 · DIVISI PIOSALES', title:'PGAsk & Konfirmasi Spesifikasi PioCheck', col:0xff8a4c, active:'sales',
+    p:['sales','PGAsk','sales','bot','check'], b:['check','Spesifikasi terkonfirmasi: merek bebas, kesehatan baterai min 80%, layar IPS.','type'],
+    t:'PGAsk merinci parameter kebutuhan dan menerima konfirmasi spesifikasi dari PioCheck lewat PioBot.',
+    cam:{tx:-5.8,ty:0.9,tz:1.2,az:-0.35,pol:0.82,zm:0.78}, sfx:698.46
+  },
+  {
+    t0:7.4, t1:9.5, act:'BABAK 2 · DIVISI PIOSALES', title:'PGRiset Marketplace & Penyusunan PGQuo', col:0xff8a4c, active:'sales',
+    p:['sales','PGRiset','sales','PGQuo','sales'], b:['bot','PGRiset memindai Shopee, Tokopedia & FB Marketplace. PGQuo menyusun Quotation.'],
+    t:'PGRiset mengumpulkan kandidat laptop terbaik maksimal Rp7 juta, lalu PGQuo mencetak draf Quotation resmi.',
+    cam:{tx:-7.2,ty:0.6,tz:2.8,az:-0.22,pol:0.75,zm:0.72}, sfx:783.99
+  },
+  {
+    t0:9.5, t1:11.5, act:'BABAK 2 · DIVISI PIOSALES', title:'ACC PioCheck & Penyerahan Quotation ke Owner', col:0x46d39a, active:'sales',
+    p:['sales','bot','check','bot','owner'], gate:'check', b:['bot','ACC PioCheck tercatat! Dokumen Quotation siap dan diteruskan kepada Owner ITPIO.'],
+    t:'PioBot mencocokkan quotation dengan permintaan awal, menerima ACC PioCheck, dan menyerahkan hasil ke Owner.',
+    cam:{tx:-2.2,ty:1.8,tz:-3.5,az:-0.1,pol:0.92,zm:0.82}, sfx:880.0
+  },
+  {
+    t0:11.5, t1:13.3, act:'BABAK 3 · DIVISI PIOLEARN', title:'PioBot Mendelegasikan Kurikulum ke PioLearn', col:0x2fc4c9, active:'learn',
+    p:['bot','learn'], b:['bot','Lanjut misi ke-2: PioLearn menyusun paket materi workshop AI dasar untuk UMKM.'],
+    t:'PioBot mengarahkan sinyal ke jalur tengah menuju kepala divisi PioLearn.',
+    cam:{tx:0,ty:1.0,tz:0.5,az:0.0,pol:0.84,zm:0.76}, sfx:587.33
+  },
+  {
+    t0:13.3, t1:15.4, act:'BABAK 3 · DIVISI PIOLEARN', title:'PLScan Pemetaan Peserta & PLBuild ClickUp', col:0x2fc4c9, active:'learn',
+    p:['learn','PLScan','learn','PLBuild','learn'], b:['bot','PLScan memetakan profil UMKM. PLBuild merangkai modul & latihan praktik di ClickUp.'],
+    t:'PLScan memetakan tingkat pemahaman peserta, sementara PLBuild mengkurasi referensi dan latihan di ClickUp.',
+    cam:{tx:0,ty:0.5,tz:3.2,az:0.12,pol:0.74,zm:0.70}, sfx:739.99
+  },
+  {
+    t0:15.4, t1:17.2, act:'BABAK 3 · DIVISI PIOLEARN', title:'PLNote Melengkapi Paket Kelas & Jadwal', col:0x2fc4c9, active:'learn',
+    p:['learn','PLNote','learn','bot','check'], b:['bot','PLNote merampungkan paket kelas, jadwal, biaya, dan daftar peserta untuk ditinjau.'],
+    t:'PLNote menyatukan materi, latihan, referensi, usulan jadwal, serta rincian biaya ke dalam satu paket utuh.',
+    cam:{tx:0.8,ty:1.2,tz:1.0,az:0.18,pol:0.82,zm:0.78}, sfx:830.61
+  },
+  {
+    t0:17.2, t1:19.0, act:'BABAK 3 · DIVISI PIOLEARN', title:'ACC Final Owner ITPIO & Publikasi Web Member', col:0xf2b84b, active:'learn',
+    p:['check','owner','bot','learn'], gate:'owner', b:['owner','Versi final workshop AI dan daftar akun Google penerima saya ACC. Silakan terbitkan!','point'],
+    t:'Owner ITPIO mengesahkan versi final dan daftar penerima. PioLearn langsung menerbitkan paket di web member.',
+    cam:{tx:-1.5,ty:2.2,tz:-4.5,az:-0.14,pol:0.96,zm:0.76}, sfx:987.77
+  },
+  {
+    t0:19.0, t1:20.8, act:'BABAK 4 · DIVISI PIOSTUDIO', title:'PioBot Mengaktifkan Produksi Kreatif PioStudio', col:0xff5fa2, active:'studio',
+    p:['bot','studio'], b:['bot','Misi ke-3 aktif! PioStudio memproduksi kampanye konten sebulan promosi servis laptop.'],
+    t:'PioBot mengirim instruksi ke sayap kanan papan sirkuit untuk menggerakkan divisi kreatif PioStudio.',
+    cam:{tx:4.5,ty:1.1,tz:-0.5,az:0.28,pol:0.85,zm:0.76}, sfx:659.25
+  },
+  {
+    t0:20.8, t1:23.0, act:'BABAK 4 · DIVISI PIOSTUDIO', title:'PSDraft Brief & Produksi Carousel/Video 10s PSMedia', col:0xff5fa2, active:'studio',
+    p:['studio','PSDraft','studio','PSMedia','studio','bot','check'], gate:'check', b:['check','Brief PSDraft & aset visual/video 10 detik dari PSMedia sudah saya periksa dan ACC!','type'],
+    t:'PSDraft meriset ide niche, PSMedia memproduksi gambar carousel, video 10 detik, dan audio, lalu di-ACC PioCheck.',
+    cam:{tx:6.8,ty:0.6,tz:2.6,az:0.32,pol:0.76,zm:0.72}, sfx:783.99
+  },
+  {
+    t0:23.0, t1:24.8, act:'BABAK 4 · DIVISI PIOSTUDIO', title:'PSPost Riset Algoritma & Jam Posting Terbaik', col:0xff5fa2, active:'studio',
+    p:['studio','PSPost','studio','bot','owner'], b:['bot','PSPost meriset algoritma tanggal 28 & mengusulkan pembaruan jam posting ke Owner.'],
+    t:'PSPost mengecek pembaruan algoritma & jam tayang optimal lewat Google lengkap dengan sumber dan tanggal cek.',
+    cam:{tx:5.5,ty:1.2,tz:0.8,az:0.22,pol:0.84,zm:0.78}, sfx:880.0
+  },
+  {
+    t0:24.8, t1:26.5, act:'BABAK 4 · DIVISI PIOSTUDIO', title:'ACC Jadwal oleh Owner & Penayangan Otomatis', col:0xf2b84b, active:'studio',
+    p:['owner','bot','studio'], gate:'owner', b:['owner','Usulan jadwal baru saya setujui! Tayangkan seluruh konten servis laptop sesuai jadwal.','point'],
+    t:'Owner menyetujui perubahan jadwal. PioStudio menayangkan konten dan melaporkan tautan tayang lewat PioBot.',
+    cam:{tx:1.5,ty:1.9,tz:-3.2,az:0.12,pol:0.92,zm:0.82}, sfx:1046.5
+  },
+  {
+    t0:26.5, t1:30.0, act:'BABAK 5 · GRAND FINALE (30 DETIK)', title:'Seluruh Chip Divisi Terintegrasi · Laporan Tuntas ke Owner', col:0x46d39a, active:'all',
+    finale:true,
+    multiPaths:[
+      ['PGQuo','sales','bot','owner'],
+      ['PLNote','learn','bot','owner'],
+      ['PSPost','studio','bot','check'],
+      ['PSMedia','studio','bot','owner'],
+      ['PGRiset','sales','bot','check'],
+      ['PLBuild','learn','bot','check']
+    ],
+    p:['sales','bot','learn','bot','studio','bot','owner'],
+    b:['bot','Seluruh misi PioSales, PioLearn & PioStudio selesai 100%! Laporan terpadu diterima Owner ITPIO.'],
+    t:'Orkestrasi penuh PioAssist tuntas: dari instruksi chat manusia hingga eksekusi 12 chip terintegrasi yang terkendali lewat ACC berlapis.',
+    cam:{tx:0,ty:1.5,tz:-1.2,az:0.0,pol:0.86,zm:0.98}, sfx:1174.66
+  }
+];
+
+/* ---------- Adegan 3D: Papan Sirkuit ---------- */
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scene=new THREE.Scene(), bgc=new THREE.Color(), LINEc=new THREE.Color(0xc79a3f);
+scene.background=bgc; scene.fog=new THREE.Fog(0x0a0e1a,32,85);
+const cam=new THREE.PerspectiveCamera(45,1,.1,200);
+scene.add(new THREE.AmbientLight(0xffffff,.85));
+const dl=new THREE.DirectionalLight(0xffffff,.95); dl.position.set(6,13,9); scene.add(dl);
+const pl=new THREE.PointLight(0x8d9bff,.6,30); pl.position.set(0,5,-2); scene.add(pl);
+
+const css=getComputedStyle(document.documentElement);
+function applyTheme(){bgc.set(css.getPropertyValue('--bg').trim()||'#0a0e1a');scene.fog.color.copy(bgc)}
+applyTheme();
+
+const board=new THREE.Mesh(new THREE.BoxGeometry(27,.4,19),new THREE.MeshStandardMaterial({color:0x0c3b2d,roughness:.82,metalness:.12}));
+board.position.set(0,-.2,-.9); scene.add(board);
+let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const decoM=new THREE.MeshBasicMaterial({color:0x17634b}), decoG=new THREE.BoxGeometry(1,.02,1);
+for(let i=0;i<46;i++){const h=rnd()>.5,len=1.5+rnd()*5,m=new THREE.Mesh(decoG,decoM);m.scale.set(h?len:.05,1,h?.05:len);m.position.set((rnd()-.5)*24,.01,(rnd()-.5)*17-.9);scene.add(m)}
+const viaG=new THREE.CylinderGeometry(.12,.12,.03,12), viaM=new THREE.MeshBasicMaterial({color:0xc79a3f});
+for(let i=0;i<50;i++){const v=new THREE.Mesh(viaG,viaM);v.position.set((rnd()-.5)*25,.015,(rnd()-.5)*17.5-.9);scene.add(v)}
+const holeG=new THREE.CylinderGeometry(.35,.35,.5,20), holeM=new THREE.MeshBasicMaterial({color:0x061a14});
+[[-12.4,-9.3],[12.4,-9.3],[-12.4,7.5],[12.4,7.5]].forEach(([x,z])=>{const h=new THREE.Mesh(holeG,holeM);h.position.set(x,-.2,z);scene.add(h)});
+
+const hex=c=>'#'+c.toString(16).padStart(6,'0');
+function label(text,col,type){
+  const c=document.createElement('canvas'),x=c.getContext('2d'),fs=type==='sub'?38:48,f='600 '+fs+'px ui-monospace,Menlo,Consolas,monospace';
+  x.font=f; const w=Math.ceil(x.measureText(text).width)+44,h=fs+30; c.width=w;c.height=h;
+  x.font=f; x.fillStyle='rgba(10,14,26,.92)'; x.beginPath(); if(x.roundRect)x.roundRect(2,2,w-4,h-4,10); else x.rect(2,2,w-4,h-4); x.fill();
+  x.lineWidth=3; x.strokeStyle=hex(col); x.stroke();
+  x.fillStyle='#f1f4ff'; x.textBaseline='middle'; x.fillText(text,22,h/2+2);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
+  const k=type==='sub'?.0105:.0125; s.scale.set(w*k,h*k,1); return s;
+}
+const pinG=new THREE.BoxGeometry(.09,.05,.26);
+function pins(w,d,n,mat){
+  const g=new THREE.Group();
+  for(let i=0;i<n;i++){
+    const u=-w/2+(i+.5)*w/n, v=-d/2+(i+.5)*d/n;
+    [-1,1].forEach(sg=>{
+      const a=new THREE.Mesh(pinG,mat);a.position.set(u,.06,sg*(d/2+.12));g.add(a);
+      const b=new THREE.Mesh(pinG,mat);b.rotation.y=Math.PI/2;b.position.set(sg*(w/2+.12),.06,v);g.add(b);
+    });
+  }
+  return g;
+}
+const DIM={lead:[2.2,.28,2.2],hub:[2.8,.34,2.8],div:[3.2,.3,1.8],sub:[1.5,.24,1.5]}, PINS={lead:7,hub:9,div:9,sub:4};
+const nodes={};
+let bubWho=null,bubPose=null;
+const bc=document.createElement('canvas'); bc.width=680; bc.height=250;
+const bx=bc.getContext('2d'), bub=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(bc),transparent:true,depthTest:false,depthWrite:false}));
+bub.renderOrder=10; bub.visible=false; bub.scale.set(5.9,2.19,1); scene.add(bub);
+
+function say(who,text){
+  bubWho=who||null; if(!who){bub.visible=false;return}
+  bx.clearRect(0,0,680,250); bx.fillStyle='#f8fafc'; bx.strokeStyle=hex(N[who][1]); bx.lineWidth=6; bx.beginPath();
+  if(bx.roundRect)bx.roundRect(4,4,672,196,26); else bx.rect(4,4,672,196); bx.fill(); bx.stroke();
+  bx.beginPath(); bx.moveTo(316,199); bx.lineTo(340,244); bx.lineTo(366,199); bx.fill();
+  bx.fillStyle='#0f1626'; bx.font='600 29px system-ui,sans-serif'; bx.textBaseline='top';
+  let line='',y=20;
+  for(const w of text.split(' ')){
+    const tl=line?line+' '+w:w;
+    if(bx.measureText(tl).width>628&&line){bx.fillText(line,24,y);y+=36;line=w}else line=tl;
+  }
+  bx.fillText(line,24,y);
+  bub.material.map.needsUpdate=true;
+  const q=nodes[who].g.position; bub.position.set(q.x,nodes[who].type==='human'?6.1:3.5,q.z); bub.visible=true;
+}
+
+function human(id){
+  const [name,col,p]=N[id],O=id==='owner',g=new THREE.Group(); g.position.set(p[0],0,-p[1]*1.25+p[2]);
+  const M=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r||.7,metalness:.05});
+  const skin=M(O?0xe3b48e:0xb07a52,.6),hair=M(O?0x2a1a14:0x120d0b,.9),shirt=M(O?0xf5f7fa:0x8b9099,.8),pants=M(0x15171d,.8),teal=M(0x12a5a5,.5),dark=M(0x1c1f27,.6);
+  const pad=new THREE.MeshStandardMaterial({color:new THREE.Color(col).multiplyScalar(.3),emissive:col,emissiveIntensity:.55});
+  const pm=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.4,.2,32),pad); pm.position.y=.1; g.add(pm);
+  const body=new THREE.Group(); body.position.y=.2; g.add(body);
+  const put=(geo,m,x,y,z,par)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);(par||body).add(o);return o};
+  [-.22,.22].forEach(x=>put(new THREE.CylinderGeometry(.17,.14,1.2,12),pants,x,.6,0));
+  put(new THREE.CylinderGeometry(.5,.42,1.3,16),shirt,0,1.85,0);
+  put(new THREE.CylinderGeometry(.09,.09,.2,10),skin,0,2.55,0);
+  if(O){put(new THREE.BoxGeometry(.13,.75,.04),teal,0,2.05,.47);put(new THREE.BoxGeometry(.18,.14,.07),teal,0,2.42,.47);
+    [-1,1].forEach(sg=>{const c=put(new THREE.BoxGeometry(.2,.1,.05),shirt,sg*.1,2.5,.45);c.rotation.z=sg*.6})}
+  else{put(new THREE.BoxGeometry(.05,.45,.03),dark,0,2.28,.48);
+    [-1,1].forEach(sg=>{const c=put(new THREE.BoxGeometry(.22,.12,.06),dark,sg*.13,2.5,.45);c.rotation.z=-sg*.5})}
+  const arm=sg=>{
+    const a=new THREE.Group();a.position.set(sg*.62,2.4,0);body.add(a);
+    const sl=O?1:.45; a.add(new THREE.Mesh(new THREE.CylinderGeometry(.1,.09,sl,10).translate(0,-sl/2,0),shirt));
+    if(!O)a.add(new THREE.Mesh(new THREE.CylinderGeometry(.08,.07,.55,10).translate(0,-.725,0),skin));
+    const h=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),skin);h.position.y=-1;a.add(h);return a;
+  };
+  const L=arm(1),R=arm(-1), head=new THREE.Group(); head.position.y=2.6; body.add(head);
+  put(new THREE.SphereGeometry(.38,20,16),skin,0,.4,0,head);
+  [-1,1].forEach(sg=>put(new THREE.SphereGeometry(.045,8,6),dark,sg*.13,.44,.34,head));
+  put(new THREE.BoxGeometry(.13,.025,.03),M(0x7a3a3a),0,.27,.37,head);
+  const cap=put(new THREE.SphereGeometry(.42,20,12,0,Math.PI*2,0,Math.PI*.58),hair,0,.42,-.02,head); cap.rotation.x=-.3;
+  if(O){put(new THREE.SphereGeometry(.17,12,10),hair,0,.88,-.3,head);put(new THREE.SphereGeometry(.38,12,10),hair,0,.28,-.2,head).scale.set(1,1.1,.6)}
+  else{
+    const cg=new THREE.SphereGeometry(.15,8,6);
+    for(let i=0;i<14;i++){const a=i/14*Math.PI*2,x=Math.sin(a)*.44,z=Math.cos(a)*.44-.05;if(z>.22)continue;put(cg,hair,x,.5+(i%3)*.1,z,head)}
+    [[0,.9,-.05],[.22,.84,.05],[-.22,.84,.05],[.2,.82,-.22],[-.2,.82,-.22],[0,.8,.18]].forEach(q=>put(cg,hair,q[0],q[1],q[2],head));
+    [[.46,.2,-.12],[-.46,.2,-.12],[.4,0,-.3],[-.4,0,-.3],[0,.05,-.46]].forEach(q=>put(new THREE.SphereGeometry(.17,8,6),hair,q[0],q[1],q[2],head));
+  }
+  const lab=label(name,col,'human'); lab.position.y=4.4; g.add(lab); scene.add(g);
+  return {g,mesh:null,mat:pad,mats:[],ring:null,type:'human',pulse:0,dim:1,grp:'all',h:{L,R,head,body}};
+}
+
+for(const id in N){
+  if(N[id][3]==='human'){nodes[id]=human(id);continue}
+  const [name,col,p,type,par]=N[id], g=new THREE.Group(), [w,h,d]=DIM[type];
+  g.position.set(p[0],0,-p[1]*1.25+p[2]);
+  const bodyM=new THREE.MeshStandardMaterial({color:0x151a26,roughness:.5,metalness:.35,transparent:true,opacity:.98});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bodyM); body.position.y=h/2+.04;
+  const dieM=new THREE.MeshStandardMaterial({color:new THREE.Color(col).multiplyScalar(.3),emissive:col,emissiveIntensity:.55,roughness:.4,transparent:true,opacity:.98});
+  const die=new THREE.Mesh(new THREE.BoxGeometry(w*.5,.04,d*.5),dieM); die.position.y=h+.06;
+  const pinM=new THREE.MeshStandardMaterial({color:0xcfd3dc,metalness:.8,roughness:.3,transparent:true});
+  const lab=label(name,col,type); lab.position.y=type==='sub'?1.05:1.4;
+  g.add(body,die,pins(w,d,PINS[type],pinM),lab);
+  let ring=null;
+  if(type==='hub'){
+    ring=new THREE.Group(); ring.position.y=h+.22;
+    const bl=new THREE.BoxGeometry(1.5,.03,.3), fm=new THREE.MeshStandardMaterial({color:0x2a3350,metalness:.5,roughness:.4});
+    for(let k=0;k<3;k++){const b=new THREE.Mesh(bl,fm);b.rotation.y=k*Math.PI/3;ring.add(b)}
+    g.add(ring);
+  }
+  scene.add(g);
+  nodes[id]={g,mesh:body,mat:dieM,mats:[[bodyM,.98],[dieM,.98],[pinM,1],[lab.material,1]],ring,type,pulse:0,dim:1,grp:type==='sub'?par:type==='div'?id:'all'};
+}
+
+const edges={},edgeList=[],TY=.04;
+LINKS.forEach(([a,b,ox,ln,ex])=>{
+  if(nodes[a].type==='human'||nodes[b].type==='human'){
+    const anc=id=>nodes[id].g.position.clone().add(new THREE.Vector3(0,nodes[id].type==='human'?2.3:.9,nodes[id].type==='human'?.6:0));
+    const P0=anc(a),P2=anc(b),P1=P0.clone().add(P2).multiplyScalar(.5).add(new THREE.Vector3(0,1.6,0));
+    const pts=new THREE.QuadraticBezierCurve3(P0,P1,P2).getPoints(16),cum=[0];
+    for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0x8d9bff,dashSize:.22,gapSize:.18,transparent:true,opacity:.85}));
+    line.computeLineDistances(); scene.add(line);
+    const e={l:line,a,b,pts,cum,total:cum[cum.length-1],glow:0,gc:new THREE.Color(),arc:true,base:new THREE.Color(0x8d9bff)};
+    edges[a+'|'+b]=edges[b+'|'+a]=e; edgeList.push(e); return;
+  }
+  const A=nodes[a].g.position,B=nodes[b].g.position,mz=(A.z+B.z)/2+ln;
+  const pts=[new THREE.Vector3(A.x+ox,TY,A.z),new THREE.Vector3(A.x+ox,TY,mz),new THREE.Vector3(B.x+ex,TY,mz),new THREE.Vector3(B.x+ex,TY,B.z)];
+  const mat=new THREE.MeshBasicMaterial({color:0xc79a3f,transparent:true,opacity:.9}), cum=[0];
+  for(let i=1;i<4;i++){
+    const s0=pts[i-1],q=pts[i],len=s0.distanceTo(q); cum.push(cum[i-1]+len);
+    if(len<.001)continue;
+    const hz=Math.abs(q.x-s0.x)>Math.abs(q.z-s0.z), m=new THREE.Mesh(new THREE.BoxGeometry(hz?len+.1:.1,.03,hz?.1:len+.1),mat);
+    m.position.set((s0.x+q.x)/2,TY,(s0.z+q.z)/2); scene.add(m);
+  }
+  const e={l:{material:mat},a,b,pts,cum,total:cum[3],glow:0,gc:new THREE.Color()};
+  edges[a+'|'+b]=edges[b+'|'+a]=e; edgeList.push(e);
+});
+function along(e,u,rev,out){
+  const d=(rev?1-u:u)*e.total; let i=1; while(i<e.pts.length-1&&e.cum[i]<d)i++;
+  const l=e.cum[i]-e.cum[i-1]||1; return out.lerpVectors(e.pts[i-1],e.pts[i],cl((d-e.cum[i-1])/l,0,1));
+}
+
+/* ---------- Paket Sinyal & Pool Paket Multi-Jalur ---------- */
+function makePacket(){
+  const g=new THREE.Group(), cM=new THREE.MeshBasicMaterial({color:0xffffff}), hM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false});
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(.18,16,16),cM),new THREE.Mesh(new THREE.SphereGeometry(.42,16,16),hM));
+  g.visible=false; scene.add(g);
+  return {g,cM,hM};
+}
+const pkMain=makePacket(), pk=pkMain.g, pCore=pkMain.cM, pHalo=pkMain.hM;
+const pkPool=[makePacket(),makePacket(),makePacket(),makePacket(),makePacket(),makePacket()];
+
+const gring=new THREE.Mesh(new THREE.TorusGeometry(1.55,.06,10,48),new THREE.MeshBasicMaterial({color:0xf2b84b,transparent:true,opacity:.95}));
+gring.visible=false; scene.add(gring);
+
+/* ---------- Kamera & Interaksi Orbit ---------- */
+let az=0,pol=.9,zoom=1,rad=20,sway=0,userT=-99,now=0,camAuto=true;
+const tgt=new THREE.Vector3(0,1.5,-1.2), camGoalTgt=new THREE.Vector3(0,1.5,-1.2);
+let goalAz=0, goalPol=.9, goalZm=1;
+const ptr=new Map(); let lastD=0;
+
+function resize(){
+  const w=stage.clientWidth,h=stage.clientHeight; if(!w||!h)return;
+  renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); rad=cl(36/cam.aspect,24,74);
+}
+new ResizeObserver(resize).observe(stage); resize();
+
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);lastD=0});
+cv.addEventListener('pointermove',e=>{
+  const p=ptr.get(e.pointerId); if(!p)return;
+  const dx=e.clientX-p[0],dy=e.clientY-p[1]; p[0]=e.clientX;p[1]=e.clientY;
+  if(ptr.size===1){az-=dx*.006;if(e.pointerType==='mouse')pol=cl(pol-dy*.005,.35,1.4)}
+  else if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(lastD)zoom=cl(zoom*lastD/d,.5,1.8);lastD=d}
+  userT=now;
+});
+const up=e=>{ptr.delete(e.pointerId);lastD=0};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();zoom=cl(zoom*(1+Math.sign(e.deltaY)*.08),.5,1.8);userT=now},{passive:false});
+cv.addEventListener('dblclick',()=>{az=0;pol=.9;zoom=1;tgt.set(0,1.5,-1.2)});
+$('zi').onclick=()=>{zoom=cl(zoom*.85,.5,1.8);userT=now};
+$('zo').onclick=()=>{zoom=cl(zoom*1.18,.5,1.8);userT=now};
+
+$('camBtn').onclick=()=>{
+  camAuto=!camAuto;
+  $('camBtn').setAttribute('aria-pressed',String(camAuto));
+  $('camBtn').textContent='Kamera Sinematik: '+(camAuto?'ON':'OFF');
+};
+$('sfxBtn').onclick=()=>{
+  sfxOn=!sfxOn;
+  $('sfxBtn').setAttribute('aria-pressed',String(sfxOn));
+  $('sfxBtn').textContent='Audio SFX: '+(sfxOn?'ON':'OFF');
+  if(sfxOn)playTone(660,0.12,'sine',0.05);
+};
+
+/* ---------- Mode & Alur Kerja (Full 30s vs Divisi Interaktif) ---------- */
+const HOP=1.15, tabs=$('tabs'), scrubber=$('scrubber'), chapterSpans=[...$('chapterBar').querySelectorAll('span')];
+let key='movie', steps=S.sales, active='all', si=0, cur=null, hop=0, t=0, phase='movie', wait=0, jump=null, gateNode=null, playing=true, pkCol=0xffffff;
+let movieTime=0, lastEvIdx=-1;
+
+const TABNAME={movie:'🎬 Full Video (30s)',sales:'PioSales',learn:'PioLearn',studio:'PioStudio'};
+Object.keys(TABNAME).forEach(k=>{
+  const b=document.createElement('button'); b.type='button'; b.textContent=TABNAME[k]; b.dataset.k=k;
+  const colHex = k==='movie'?'#8d9bff':hex(N[k][1]);
+  b.style.setProperty('--c',colHex);
+  b.onclick=()=>start(k); tabs.appendChild(b);
+});
+
+$('play').textContent=playing?'Jeda':'Putar';
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Jeda':'Putar'};
+$('again').onclick=()=>start(key);
+
+function hideGate(){$('gate').hidden=true}
+function hidePool(){pkPool.forEach(p=>{p.g.visible=false})}
+
+function fmtTime(sec){
+  const s=cl(sec,0,30);
+  const mm=Math.floor(s/60), ss=Math.floor(s%60), ms=Math.floor((s%1)*10);
+  return String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+ms;
+}
+
+function start(k){
+  key=k; hideGate(); hidePool();
+  playing=!reduce;
+  $('play').textContent=playing?'Jeda':'Putar';
+  [...tabs.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));
+  if(k==='movie'){
+    phase='movie'; movieTime=0; lastEvIdx=-1;
+    $('timelineWrap').classList.remove('timeline-Wrap-hidden');
+    applyMovieAt(0, true);
+    return;
+  }
+  $('timelineWrap').classList.add('timeline-Wrap-hidden');
+  active=k; steps=S[k]; si=0; jump=null;
+  camGoalTgt.set(0,1.5,-1.2); goalAz=0; goalPol=.9; goalZm=1;
+  $('actTag').textContent='MODE INTERAKTIF · '+TABNAME[k].toUpperCase();
+  $('actTitle').textContent='Simulasi Langkah demi Langkah & Gate ACC';
+  $('actPill').style.setProperty('--act-col',hex(N[k][1]));
+  run(steps[0]);
+}
+
+function applyMovieAt(sec, forceTrigger){
+  movieTime = cl(sec, 0, MOVIE_DURATION);
+  scrubber.value = movieTime.toFixed(2);
+  $('timecode').textContent = fmtTime(movieTime) + ' / 00:30.0';
+
+  chapterSpans.forEach((sp,idx)=>{
+    const tStart=parseFloat(sp.dataset.t);
+    const tEnd=idx<chapterSpans.length-1?parseFloat(chapterSpans[idx+1].dataset.t):30.01;
+    sp.classList.toggle('active', movieTime>=tStart && movieTime<tEnd);
+  });
+
+  if(movieTime>=MOVIE_DURATION){
+    pk.visible=false; hidePool(); gring.visible=false; say(null);
+    $('chain').textContent='Selesai · Full Video 3D (30.0 Detik)';
+    $('txt').textContent='Seluruh alur kerja 3D PioAssist (Chat → PioBot → PioSales, PioLearn, PioStudio → ACC Owner) selesai dalam 30 detik.';
+    $('no').textContent='30.0s / 30.0s';
+    if(isRecording) stopRecording();
+    return;
+  }
+
+  let evIdx = MOVIE_EVENTS.findIndex(e=>movieTime>=e.t0 && movieTime<e.t1);
+  if(evIdx<0) evIdx = MOVIE_EVENTS.length-1;
+  const ev = MOVIE_EVENTS[evIdx];
+
+  if(evIdx !== lastEvIdx || forceTrigger){
+    lastEvIdx = evIdx;
+    active = ev.active;
+    $('actTag').textContent = ev.act;
+    $('actTitle').textContent = ev.title;
+    $('actPill').style.setProperty('--act-col', hex(ev.col));
+    $('chain').textContent = ev.p.map(i=>N[i][0]).join(' → ');
+    $('txt').textContent = ev.t;
+    $('no').textContent = 'Adegan '+(evIdx+1)+'/'+MOVIE_EVENTS.length+' · '+movieTime.toFixed(1)+'s';
+    if(ev.b){bubPose=ev.b[2]||null; say(ev.b[0], ev.b[1])} else say(null);
+    nodes[ev.p[0]].pulse = 1;
+    if(ev.sfx && !forceTrigger){
+      if(ev.finale) playChord([523.25,659.25,783.99,1046.5],0.45);
+      else playTone(ev.sfx, 0.16, 'triangle', 0.05);
+    }
+    if(ev.cam){
+      camGoalTgt.set(ev.cam.tx, ev.cam.ty, ev.cam.tz);
+      goalAz = ev.cam.az; goalPol = ev.cam.pol; goalZm = ev.cam.zm;
+    }
+  }
+
+  const uEvent = cl((movieTime - ev.t0) / (ev.t1 - ev.t0), 0, 0.9999);
+
+  if(ev.gate){
+    gring.visible=true;
+    gring.position.copy(nodes[ev.gate].g.position);
+    gring.position.y=.32; gring.rotation.set(Math.PI/2,0,0);
+    gring.material.color.setHex(0x46d39a);
+    gring.scale.setScalar(1+.14*Math.sin(now*7));
+    nodes[ev.gate].pulse = Math.max(nodes[ev.gate].pulse, 0.75);
+  } else {
+    gring.visible=false;
+  }
+
+  if(ev.finale && ev.multiPaths){
+    pk.visible=false;
+    for(const id in nodes) nodes[id].pulse = Math.max(nodes[id].pulse, 0.65);
+    ev.multiPaths.forEach((pathArr, idx)=>{
+      const pkt = pkPool[idx];
+      if(!pkt) return;
+      pkt.g.visible = true;
+      const segs = pathArr.length - 1;
+      const cyc = ((uEvent * 2.2) + idx * 0.15) % 1;
+      const sFloat = cyc * segs;
+      const sIdx = Math.min(segs - 1, Math.floor(sFloat));
+      const locU = sFloat - sIdx;
+      const ease = locU*locU*(3-2*locU);
+      const A = pathArr[sIdx], B = pathArr[sIdx+1], ed = edges[A+'|'+B];
+      if(ed){
+        const colH = N[pathArr[1]][1] || 0x46d39a;
+        pkt.cM.color.setHex(colH); pkt.hM.color.setHex(colH);
+        along(ed, ease, ed.a!==A, pkt.g.position);
+        pkt.g.position.y += ed.arc ? 0 : .18;
+        ed.glow = 1; ed.gc.setHex(colH);
+      }
+    });
+  } else {
+    hidePool();
+    pk.visible=true;
+    pCore.color.setHex(ev.col); pHalo.color.setHex(ev.col);
+    const segs = ev.p.length - 1;
+    const sFloat = uEvent * segs;
+    const sIdx = Math.min(segs - 1, Math.floor(sFloat));
+    const locU = sFloat - sIdx;
+    const ease = locU*locU*(3-2*locU);
+    const A = ev.p[sIdx], B = ev.p[sIdx+1], ed = edges[A+'|'+B];
+    if(ed){
+      along(ed, ease, ed.a!==A, pk.position);
+      pk.position.y += ed.arc ? 0 : .18;
+      ed.glow = 1; ed.gc.setHex(ev.col);
+      if(locU > 0.85) nodes[B].pulse = Math.max(nodes[B].pulse, 0.9);
+    }
+  }
+}
+
+scrubber.addEventListener('input', ()=>{
+  if(key!=='movie') start('movie');
+  applyMovieAt(parseFloat(scrubber.value), true);
+});
+chapterSpans.forEach(sp=>{
+  sp.addEventListener('click', ()=>{
+    if(key!=='movie') start('movie');
+    playing = true; $('play').textContent = 'Jeda';
+    applyMovieAt(parseFloat(sp.dataset.t), true);
+  });
+});
+
+/* ---------- Fungsi Mode Interaktif Per Divisi ---------- */
+function run(s){
+  cur=s; hop=0; t=0; phase='move'; pk.visible=true;
+  pkCol=s.rvMode?0xff6b6b:N[key][1]; pCore.color.setHex(pkCol); pHalo.color.setHex(pkCol);
+  $('chain').textContent=(s.rvMode?'Revisi: ':'')+s.p.map(i=>N[i][0]).join(' → ');
+  $('txt').textContent=s.t; $('no').textContent=s.rvMode?'Revisi':'Langkah '+(si+1)+' dari '+steps.length;
+  nodes[s.p[0]].pulse=1;
+  if(s.b){bubPose=s.b[2]||null;say(s.b[0],s.b[1])}else say(null);
+}
+function end(){
+  if(cur.g){
+    phase='gate'; gateNode=cur.p[cur.p.length-1];
+    $('glabel').textContent=cur.g;
+    $('acc').textContent=gateNode==='owner'?'ACC Owner':'ACC PioCheck';
+    $('gate').hidden=false;
+  } else {phase='wait';wait=.9}
+}
+function advance(){
+  si=jump!==null?jump:si+1; jump=null;
+  if(si>=steps.length){
+    phase='done'; wait=3.5; pk.visible=false; say(null);
+    $('chain').textContent='Selesai';
+    $('txt').textContent='Alur '+N[key][0]+' selesai. Hasil dan status kembali ke pengguna lewat PioBot.';
+    $('no').textContent=''; return;
+  }
+  run(steps[si]);
+}
+$('acc').onclick=()=>{if(phase!=='gate')return;hideGate();si++;jump=null;run(steps[si])};
+$('rev').onclick=()=>{if(phase!=='gate')return;const rv=cur.rv;hideGate();jump=rv.to;run({p:rv.p,t:rv.t,rvMode:true})};
+
+/* ---------- Perekam Video WebM 30 Detik Langsung dari Canvas ---------- */
+let mediaRec=null, recChunks=[], isRecording=false;
+function stopRecording(){
+  if(mediaRec && mediaRec.state!=='inactive') mediaRec.stop();
+  isRecording=false;
+  $('recBtn').dataset.rec='false';
+  $('recBtn').textContent='Rekam WebM (30s)';
+}
+$('recBtn').onclick=()=>{
+  if(isRecording){stopRecording();return}
+  if(!cv.captureStream || typeof MediaRecorder==='undefined'){
+    $('txt').textContent='Browser ini belum mendukung perekaman aliran WebGL langsung.';
+    return;
+  }
+  try{
+    start('movie');
+    playing=true;
+    $('play').textContent='Jeda';
+    const stream=cv.captureStream(30);
+    recChunks=[];
+    mediaRec=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm'});
+    mediaRec.ondataavailable=e=>{if(e.data&&e.data.size>0)recChunks.push(e.data)};
+    mediaRec.onstop=()=>{
+      const blob=new Blob(recChunks,{type:'video/webm'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url; a.download='PioAssist_3D_Animasi_30s.webm';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),4000);
+    };
+    mediaRec.start();
+    isRecording=true;
+    $('recBtn').dataset.rec='true';
+    $('recBtn').textContent='⏹ Hentikan & Unduh';
+  }catch(e){
+    $('txt').textContent='Perekaman selesai atau tidak didukung pada perangkat ini.';
+  }
+};
+
+/* ---------- Loop Pembaruan 3D ---------- */
+function update(dt){
+  for(const e of edgeList)e.glow=Math.max(0,e.glow-dt*.85);
+
+  if(key==='movie'){
+    if(playing && movieTime < MOVIE_DURATION){
+      movieTime = Math.min(MOVIE_DURATION, movieTime + dt);
+      applyMovieAt(movieTime, false);
+    }
+  } else {
+    $('timecode').textContent = 'MODE INTERAKTIF';
+    if(phase==='move'){
+      if(playing)t+=dt/HOP;
+      const tt=Math.min(t,1),e=tt*tt*(3-2*tt),A=cur.p[hop],B=cur.p[hop+1],ed=edges[A+'|'+B];
+      along(ed,e,ed.a!==A,pk.position); pk.position.y+=ed.arc?0:.18; ed.glow=1; ed.gc.setHex(pkCol);
+      if(t>=1){nodes[B].pulse=1;hop++;t=0;if(hop>=cur.p.length-1)end()}
+    }else if(phase==='wait'&&playing){wait-=dt;if(wait<=0)advance()}
+    else if(phase==='done'&&playing){wait-=dt;if(wait<=0)start(key)}
+
+    if(phase==='gate'){
+      gring.visible=true; gring.position.copy(nodes[gateNode].g.position);
+      gring.position.y=.3; gring.rotation.set(Math.PI/2,0,0);
+      gring.material.color.setHex(0xf2b84b);
+      gring.scale.setScalar(1+.1*Math.sin(now*5));
+    }else gring.visible=false;
+  }
+
+  for(const id in nodes){
+    const n=nodes[id]; n.pulse=Math.max(0,n.pulse-dt*1.4);
+    if(key!=='movie' && phase==='gate' && id===gateNode) n.pulse=Math.max(n.pulse,.6);
+    const shouldBright = (active==='all' || n.grp==='all' || n.grp===active);
+    n.dim+=((shouldBright?1:.22)-n.dim)*Math.min(1,dt*5);
+    n.mat.emissiveIntensity=.55+n.pulse*1.65;
+    n.g.scale.setScalar(n.type==='human'?1:1+n.pulse*.22);
+    for(const [m,b] of n.mats)m.opacity=b*n.dim;
+    if(n.ring&&!reduce)n.ring.rotation.y+=dt*(2.2+n.pulse*9);
+  }
+
+  for(const id of ['owner','check']){
+    const n=nodes[id],H=n.h,talk=bubWho===id,sg=id==='owner'?1:-1,A=sg>0?H.L:H.R,O=sg>0?H.R:H.L,k=Math.min(1,dt*6);
+    let tx=0,tz=0;
+    if(talk&&bubPose==='point')tz=sg*1.3+Math.sin(now*5)*.1;
+    else if(talk&&bubPose==='type'){tx=-1+Math.sin(now*14)*.07;tz=sg*.12}
+    A.rotation.x+=(tx-A.rotation.x)*k; A.rotation.z+=(tz-A.rotation.z)*k;
+    O.rotation.z+=(-sg*.06+Math.sin(now*1.5)*.03-O.rotation.z)*k;
+    H.head.rotation.x=Math.sin(now*10)*.14*n.pulse+(talk?Math.sin(now*6)*.05:0);
+    H.body.position.y=.2+Math.sin(now*2+(sg>0?0:1.5))*.02;
+  }
+
+  for(const e of edgeList){
+    e.l.material.color.copy(e.base||LINEc).lerp(e.gc,e.glow);
+    e.l.material.opacity=.9*Math.min(nodes[e.a].dim,nodes[e.b].dim);
+  }
+
+  const manualActive = (now - userT) < 4.0;
+  if(camAuto && key==='movie' && !manualActive){
+    const ck = Math.min(1, dt * 2.4);
+    tgt.lerp(camGoalTgt, ck);
+    az += (goalAz - az) * ck;
+    pol += (goalPol - pol) * ck;
+    zoom += (goalZm - zoom) * ck;
+    sway = Math.sin(now * 0.6) * 0.06;
+  } else {
+    const idle=!reduce&&!manualActive;
+    sway+=((idle?Math.sin(now*.25)*.2:0)-sway)*Math.min(1,dt*2);
+  }
+
+  const a=az+sway, r=rad*zoom;
+  cam.position.set(tgt.x+r*Math.sin(pol)*Math.sin(a),tgt.y+r*Math.cos(pol),tgt.z+r*Math.sin(pol)*Math.cos(a));
+  cam.lookAt(tgt);
+}
+
+let last=performance.now();
+function loop(ms){
+  const dt=Math.min(.05,(ms-last)/1000); last=ms; now=ms/1000;
+  update(dt); renderer.render(scene,cam); requestAnimationFrame(loop);
+}
+sfxOn = false; $('sfxBtn').setAttribute('aria-pressed','false'); $('sfxBtn').textContent='Audio SFX: OFF'; start('movie'); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

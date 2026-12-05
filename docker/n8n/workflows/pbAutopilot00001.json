@@ -1,0 +1,117 @@
+{
+  "id": "pbAutopilot00001",
+  "name": "PioBot · Autopilot PioStudio + PioLearn",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all"
+  },
+  "nodes": [
+    {
+      "id": "cron-hermes-tiap-hari-08-00",
+      "name": "Cron Hermes · tiap hari 08.00",
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "c41e7b90-2d5a-4f63-8e1c-9b7a0d3f5e03",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pio-autopilot",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pbWebhookSecret1",
+          "name": "PioBot Webhook Secret (cron Hermes)"
+        }
+      }
+    },
+    {
+      "id": "pilih-tugas-hari-ini",
+      "name": "Pilih tugas hari ini",
+      "position": [
+        240,
+        300
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "\nconst now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));\nconst day = now.getDay(); // 0 Minggu\nconst tanggal = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });\nconst week = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2026, 0, 5)) / (7 * 86400000));\nconst STUDIO = ['Pilih perangkat dengan tepat', 'Perangkat tetap berfungsi', 'AI yang bisa langsung dipakai', 'Digitalisasi usaha'];\nconst LEARN = ['Kelas AI untuk pemula', 'AI untuk UMKM dan jualan online', 'AI untuk kerja kantoran', 'Komputer dasar dan produktivitas'];\nconst forced = String(($json.body && $json.body.kind) || '');\nconst out = [];\nif (forced === 'psdraft' || (!forced && [1, 3, 5].includes(day))) {\n  const pillar = STUDIO[(week * 3 + [1, 3, 5].indexOf(day) + 4) % STUDIO.length];\n  out.push({ json: { p_kind: 'psdraft', p_title: 'Autopilot PioStudio · ' + tanggal, p_request: {\n    pillar, channel: 'TikTok + YouTube Shorts', audience: 'UMKM, profesional, pelajar, dan pemula AI',\n    brief: 'Tugas rutin tanpa perintah. Pilih 1 topik konten dari pilar \"' + pillar + '\" yang belum dipakai 30 hari terakhir, lalu susun draf sesuai skill.'\n  } } });\n}\nif (forced === 'plmateri' || (!forced && [2, 4].includes(day))) {\n  const pillar = LEARN[(week * 2 + [2, 4].indexOf(day) + 4) % LEARN.length];\n  out.push({ json: { p_kind: 'plmateri', p_title: 'Autopilot PioLearn · ' + tanggal, p_request: {\n    pillar, audience: 'Peserta kelas ITPIO tingkat pemula sampai menengah',\n    brief: 'Tugas rutin tanpa perintah. Siapkan 1 paket kelas dari jalur \"' + pillar + '\" yang belum dibuat 30 hari terakhir: PioLearn memilih modul dan memberi arahan, PLScan membuat asesmen, PLBuild menyusun materi dan latihan, PLNote melengkapi paket kelas.'\n  } } });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "buat-tiket-otomatis-db-lokal-",
+      "name": "Buat tiket otomatis (DB lokal)",
+      "position": [
+        480,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://piobot-rest:3000/rpc/piobot_agent_autopilot",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pbAgentSecret001",
+          "name": "PioBot Agent Secret (Supabase RPC)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cron Hermes · tiap hari 08.00": {
+      "main": [
+        [
+          {
+            "node": "Pilih tugas hari ini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pilih tugas hari ini": {
+      "main": [
+        [
+          {
+            "node": "Buat tiket otomatis (DB lokal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}

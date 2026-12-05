@@ -1,0 +1,54 @@
+# Stack CADANGAN di PC Owner (tiket 10). Tidak dijalankan langsung: nyalakan-cadangan.ps1 memakainya bersama
+# docker-compose.yml server DARI COMMIT YANG TERCATAT DI BACKUP (worktree git terpisah), kira-kira:
+#
+#   docker compose -p piobot-cadangan -f <worktree>/deploy/ec2/docker-compose.yml \
+#     -f deploy/cadangan/compose.cadangan.yml --env-file <cadangan.env> up -d --build
+#
+# Bedanya dengan server:
+#   - Tidak ada port di host. Satu-satunya jalan masuk: Cloudflare Tunnel (cadangan.itpio.id) -> cloudflared -> Caddy -> web.
+#   - Caddy memakai Caddyfile.cadangan: HTTP di jaringan internal (TLS di Cloudflare), IP pengunjung dari
+#     Cf-Connecting-Ip supaya pembatas login tetap tidak bisa diakali header palsu (spec R3).
+#   - restart "no" di semua layanan: cadangan tidak boleh menyala sendiri setelah PC/Docker Desktop restart,
+#     karena server dan cadangan tidak boleh hidup bersamaan (jadwal dobel, token bot Telegram bentrok).
+#
+# Path di file ini sengaja dari env (diisi script), karena path relatif dibaca relatif ke folder
+# docker-compose.yml server di worktree, bukan folder ini.
+services:
+  caddy:
+    restart: "no"
+    ports: !reset []
+    volumes: !override
+      - ${CADANGAN_CADDYFILE:?diisi nyalakan-cadangan.ps1}:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  piobot-web:
+    restart: "no"
+
+  n8n:
+    restart: "no"
+
+  9router:
+    restart: "no"
+
+  hermes-agent:
+    restart: "no"
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.1
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config.yml", "run"]
+    environment:
+      # Token tunnel cadangan dari password manager. Hanya lewat env proses script, tidak ditulis ke file.
+      TUNNEL_TOKEN: ${CADANGAN_TUNNEL_TOKEN:?diisi nyalakan-cadangan.ps1}
+    volumes:
+      - ${CADANGAN_TUNNEL_CONFIG:?diisi nyalakan-cadangan.ps1}:/etc/cloudflared/config.yml:ro
+    depends_on:
+      - caddy
+    networks:
+      default:

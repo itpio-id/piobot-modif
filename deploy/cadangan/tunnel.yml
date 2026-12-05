@@ -1,0 +1,16 @@
+# Ingress Cloudflare Tunnel cadangan (tunnel piobot-cadangan, dibuat siapkan-tunnel.ps1).
+# Templat: nyalakan-cadangan.ps1 menyalinnya ke folder state dan mengganti cadangan.itpio.id dengan host -StandbyUrl.
+# Token tunnel lewat env TUNNEL_TOKEN (compose.cadangan.yml), jadi tidak ada kunci `tunnel:`/`credentials-file:` di sini.
+# Allowlist path sama dengan cloudflare/config.yml (lapis kedua di depan daftar putih web, W1).
+
+ingress:
+  # Tolak dot-segment dan separator ter-encode (mis. /api/../docker/README.md).
+  - hostname: cadangan.itpio.id
+    path: (\.\.|%2[eEfF]|%5[cC]|\\)
+    service: http_status:404
+  - hostname: cadangan.itpio.id
+    path: ^/(index\.html|blueprint/?|acc/?|acc\.html|manifest\.webmanifest|service-worker\.js|favicon\.ico|api/.*|assets/.*|icons/.*|piosales(/.*)?)?$
+    service: http://caddy:80
+    originRequest:
+      connectTimeout: 10s
+  - service: http_status:404

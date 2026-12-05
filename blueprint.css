@@ -133,6 +133,36 @@
   padding: clamp(18px, 2.5vw, 26px);
 }
 
+.bp-role-grid,
+.bp-team-leads {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bp-role-grid .bp-problem-card:last-child {
+  grid-column: 1 / -1;
+}
+
+.bp-role-grid .bp-problem-card p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bp-team-leads .bp-route-hub {
+  width: 100%;
+  max-width: none;
+}
+
+@media (max-width: 620px) {
+  .bp-role-grid,
+  .bp-team-leads {
+    grid-template-columns: 1fr;
+  }
+}
+
 .bp-section-head {
   display: flex;
   align-items: end;
@@ -402,6 +432,15 @@
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
+}
+
+.bp-subagents {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 0 0 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
 }
 
 .bp-checkrail {
@@ -688,6 +727,25 @@
   color: var(--ink);
 }
 
+.bp-video-demo {
+  margin: 0;
+}
+
+.bp-video-demo summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 700;
+}
+
+.bp-video-demo iframe {
+  display: block;
+  width: min(100%, 640px);
+  height: clamp(540px, 85svh, 720px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0a0e1a;
+}
+
 .bp-demo-lab {
   margin-top: 15px;
   padding: clamp(14px, 2.4vw, 21px);
@@ -838,6 +896,35 @@
   border-top: 2px solid var(--demo-accent);
   border-radius: 10px;
   background: var(--list-bg);
+}
+
+.bp-demo-sequence li.bp-demo-step-current {
+  border-color: var(--demo-accent);
+  background: color-mix(in srgb, var(--demo-accent) 8%, var(--list-bg));
+  animation: bp-demo-step-arrive 420ms ease-out;
+}
+
+@keyframes bp-demo-step-arrive {
+  from {
+    transform: translateY(5px);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--demo-accent) 35%, transparent);
+  }
+
+  to {
+    transform: translateY(0);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.bp-demo-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-demo-sequence li.bp-demo-step-current {
+    animation: none;
+  }
 }
 
 .bp-demo-step-no {
@@ -1444,3 +1531,18 @@
   }
 }
 
+
+.bp-workflow-diagram { margin: 16px 0 0; max-width: 100%; }
+.bp-workflow-diagram figcaption { margin-bottom: 16px; color: var(--muted); }
+.bp-diagram-path { list-style: none; padding: 0; margin: 0; }
+.bp-flow-node { padding: 16px 20px; border: 1px solid var(--line); border-left: 3px solid var(--mint); border-radius: 8px; background: var(--list-bg); }
+.bp-flow-node h3 { margin: 6px 0; font-size: 16px; }
+.bp-flow-node small { color: var(--muted); overflow-wrap: anywhere; }
+.bp-flow-node p, .bp-flow-return p { margin: 8px 0 0; font-size: 13px; line-height: 1.65; }
+.bp-flow-arrow { display: block; padding: 6px 24px; font-size: 22px; color: var(--muted); }
+.bp-flow-return { padding: 16px 20px; border: 1px dashed var(--bp-amber); border-radius: 8px; }
+.bp-diagram-path .bp-flow-return { margin: 10px 0 0 24px; }
+.bp-flow-decision { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.bp-flow-branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.bp-delegation-note { color: var(--muted); font-size: 13px; line-height: 1.65; margin: 16px 0; }
+@media (max-width: 640px) { .bp-flow-branches { grid-template-columns: 1fr; } }

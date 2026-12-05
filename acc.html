@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c1115">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/piobot-32.png">
+<title>ACC Gate PioAssist</title>
+<meta name="description" content="Pengajuan PioAssist: draf PioSales, PioStudio, dan PioLearn menunggu ACC Owner atau PioCheck.">
+<style>
+:root{--bg:#0b1014;--surface:#11191f;--surface2:#172229;--line:#25343c;--ink:#eef4f4;--muted:#96a9ae;--mint:#75efc0;--blue:#82b9ff;--gold:#e2b47a;--danger:#ff8b83;--input-bg:#0b1216;--soft-border:#304149;--radius:16px}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f2f6f7;--surface:#fff;--surface2:#f3f7f8;--line:#d5e0e3;--ink:#182b32;--muted:#4d626a;--mint:#087f66;--blue:#347ac4;--gold:#835710;--danger:#b73530;--input-bg:#fbfcfd;--soft-border:#c7d5d9}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--mint)}
+.wrap{max-width:1100px;margin:auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+header h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.04em;margin:0}
+.eyebrow{font:10px ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+header .sp{flex:1}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.full{grid-column:1/-1}
+label{display:grid;gap:5px;font-size:12px;color:var(--muted)}
+input,textarea,select{width:100%;background:var(--input-bg);border:1px solid var(--soft-border);border-radius:10px;padding:10px 12px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--mint)}
+textarea{min-height:84px;resize:vertical}
+.btn{border:1px solid var(--soft-border);background:var(--surface2);border-radius:10px;padding:9px 14px;cursor:pointer;font-size:13px}
+.btn.primary{background:var(--mint);border-color:var(--mint);color:#071310;font-weight:600}
+.btn.warn{border-color:var(--gold);color:var(--gold)}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+.btn:disabled{opacity:.5;cursor:default}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border:1px solid var(--soft-border);background:transparent;border-radius:99px;padding:6px 12px;font-size:12px;cursor:pointer}
+.tabs button.on{border-color:var(--mint);color:var(--mint)}
+.ticket{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px;background:var(--surface2)}
+.ticket .top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ticket strong{font-size:14px}
+.pill{font:11px ui-monospace,monospace;border-radius:99px;padding:2px 8px;border:1px solid var(--soft-border);color:var(--muted)}
+.pill.awaiting_acc{border-color:var(--gold);color:var(--gold)}
+.pill.p-urgent{border-color:var(--danger);color:#fff;background:var(--danger)}
+.pill.p-hard{border-color:var(--danger);color:var(--danger)}
+.pill.p-medium{border-color:var(--gold);color:var(--gold)}
+.pill.p-low{border-color:var(--soft-border);color:var(--muted)}
+.pill.done,.pill.approved,.pill.finalizing{border-color:var(--mint);color:var(--mint)}
+.pill.failed,.pill.rejected{border-color:var(--danger);color:var(--danger)}
+.pill.processing,.pill.new,.pill.revision{border-color:var(--blue);color:var(--blue)}
+.pill.ditahan_owner{border-color:var(--danger);color:var(--danger)}
+.dirs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:8px}
+.dir{border:1px solid var(--soft-border);border-radius:10px;padding:10px;background:var(--surface2);display:grid;gap:6px;align-content:start}
+.dir p{margin:0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rule{margin-top:8px;font-size:13px;color:var(--gold)}
+.box{margin-top:10px;display:grid;gap:6px}
+.box textarea{min-height:44px}
+.check{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.check input{width:auto}
+.dot{display:inline-block;width:8px;height:8px;border-radius:99px;background:var(--danger);margin-left:6px;vertical-align:middle}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.report h3{font-size:13px;margin:14px 0 4px}
+.report ul{margin:0;padding-left:18px;font-size:13px;overflow-wrap:anywhere}
+.meta{font-size:12px;color:var(--muted)}
+.result{white-space:pre-wrap;margin:10px 0 0;padding:12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:14px;max-height:420px;overflow:auto}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:flex-start}
+.actions textarea{min-height:44px;flex:1 1 240px}
+details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
+.log{font:12px ui-monospace,monospace;color:var(--muted);margin:6px 0 0;padding-left:16px}
+.status{min-height:20px;font-size:13px;color:var(--muted);margin-top:8px}
+.empty{color:var(--muted);font-size:14px;padding:12px 0}
+.ask{margin:10px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--gold);background:var(--surface)}
+.ask strong{color:var(--gold);font-size:13px}
+.ask ol{margin:6px 0 0;padding-left:20px;font-size:14px}
+.pill.auto{border-color:var(--mint);color:var(--mint)}
+.div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--surface2)}
+.div.warn{border-color:var(--gold)}
+.div-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
+.agent{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 6px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.agent:first-of-type{border-top:0}
+.agent .who{font-weight:600}
+.agent .who small{font-weight:400;color:var(--muted)}
+.agent ul{grid-column:2;margin:2px 0 0;padding-left:16px;color:var(--muted);font-size:12px}
+.agent.warn .st{color:var(--gold)}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">PioAssist · PioBot + PioSales + PioStudio + PioLearn</div>
+      <h1>ACC Gate</h1>
+    </div>
+    <span class="sp"></span>
+    <a href="/" class="btn">← Workspace</a>
+    <button class="btn" id="report-open" type="button" hidden>Laporan harian<span class="dot" id="report-dot" hidden></span></button>
+    <button class="btn" id="notify" type="button" hidden>Aktifkan notifikasi HP</button>
+    <button class="btn" id="refresh" type="button">Muat ulang</button>
+  </header>
+
+  <section class="card" id="login-card" hidden>
+    <h2>Masuk dulu</h2>
+    <p class="meta">Halaman ini hanya untuk Owner dan PioCheck. Masuk di <a href="/">Workspace PioBot</a>, lalu kembali ke sini.</p>
+  </section>
+
+  <section class="card report" id="report-card" hidden>
+    <h2>Laporan harian</h2>
+    <p class="meta">Ringkasan PioBot untuk Owner dan PioCheck, ditutup tiap pukul 21.00 WIB. Tidak ada notifikasi berbunyi; titik merah berarti ada laporan baru.</p>
+    <label>Tanggal laporan <select id="report-day"></select></label>
+    <div id="report-body"></div>
+  </section>
+
+  <section class="card" id="create-card" hidden>
+    <h2>Tugas baru untuk agen</h2>
+    <form id="create" class="grid">
+      <label>Jenis
+        <select name="kind" required>
+          <option value="pgquo">PGQuo · quotation PioSales</option>
+          <option value="psdraft" selected>PSDraft · brief & ide konten</option>
+          <option value="psmedia">PSMedia · aset visual / video 10 dtk / audio</option>
+          <option value="pspost">PSPost · rencana posting bulanan</option>
+          <option value="plmateri">PioLearn · materi kelas / pelatihan</option>
+          <option value="help">PioBot · pertanyaan / bantuan</option>
+        </select>
+      </label>
+      <label id="f-channel">Kanal
+        <input name="channel" value="TikTok + YouTube Shorts" maxlength="60">
+      </label>
+      <label class="full">Judul
+        <input name="title" required maxlength="200" placeholder="Contoh: 3 ide konten servis laptop minggu depan">
+      </label>
+      <label class="full">Brief
+        <textarea name="brief" maxlength="4000" placeholder="Tujuan, produk/layanan, gaya bahasa, hal yang wajib/terlarang…"></textarea>
+      </label>
+      <label class="full" id="f-recipients" hidden>Akun Google penerima materi (boleh diisi nanti)
+        <textarea name="recipients" maxlength="20000" placeholder="peserta1@gmail.com, peserta2@gmail.com"></textarea>
+      </label>
+      <label>Target audiens
+        <input name="audience" maxlength="200" placeholder="UMKM lokal">
+      </label>
+      <label>Tenggat
+        <input name="deadline" type="date">
+      </label>
+      <div class="full actions"><button class="btn primary" type="submit">Kirim ke agen</button></div>
+    </form>
+    <div class="status" id="create-status" role="status"></div>
+  </section>
+
+  <section class="card" id="list-card" hidden>
+    <h2>Pengajuan agen</h2>
+    <p class="meta">Hasil kerja PioBot dan tim divisi yang menunggu ACC. Sebutan "tiket" hanya untuk keluhan pelanggan itpio.id. Hak ACC: PioCheck cukup untuk media, brief, jawaban, dan quotation. Rencana posting, quotation yang barang/jumlah/harganya berubah, dan usulan perubahan menunggu Owner. Materi PioLearn perlu keduanya.</p>
+    <p class="meta">Autopilot: PioStudio menyiapkan draf konten tiap Senin, Rabu, Jumat dan PioLearn menyiapkan materi kelas tiap Selasa, Kamis (08.00 WIB). Kalau agen ragu, pertanyaannya muncul di kotak kuning; jawab di kolom catatan lalu tekan Revisi.</p>
+    <div class="tabs" id="tabs">
+      <button type="button" data-f="awaiting_acc" class="on">Menunggu ACC</button>
+      <button type="button" data-f="active">Diproses</button>
+      <button type="button" data-f="closed">Selesai</button>
+      <button type="button" data-f="all">Semua</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section class="card" id="keluhan" hidden>
+    <h2>Keluhan pelanggan</h2>
+    <p class="meta">Chat di <a href="/bantuan" target="_blank" rel="noopener">/bantuan</a> dijawab PioBot langsung. <strong>Urgent</strong> (calon pembeli) hanya untuk Owner. <strong>Hard</strong> (klaim garansi, rusak, refund, marah, bayar bermasalah) ke Owner + PioCheck. <strong>Medium</strong> (di luar data kebijakan, PioBot gagal 2 kali, minta bicara dengan orang) ke PioCheck jam 08.00–21.00. <strong>Low</strong> dijawab PioBot sendiri.</p>
+    <div class="tabs" id="ktabs">
+      <button type="button" data-k="perlu" class="on">Perlu ditangani</button>
+      <button type="button" data-k="bot">Dijawab PioBot</button>
+      <button type="button" data-k="selesai">Selesai</button>
+    </div>
+    <div id="klist"></div>
+  </section>
+
+  <section class="card" id="kebijakan" hidden>
+    <h2>Data kebijakan untuk PioBot</h2>
+    <p class="meta">PioBot hanya boleh menjawab pelanggan dari data di sini (jam buka, garansi per layanan, alur refund, harga jasa dasar, estimasi waktu service). Topik yang belum diisi otomatis dialihkan ke Admin. Hanya Owner yang bisa mengubah.</p>
+    <div id="plist"></div>
+    <form id="pform" class="grid">
+      <label>Topik<input name="topic" required maxlength="60" placeholder="Contoh: Jam buka"></label>
+      <label class="full">Isi<textarea name="content" required maxlength="4000" placeholder="Tulis persis seperti yang boleh disampaikan ke pelanggan."></textarea></label>
+      <div class="full actions"><button class="btn primary" type="submit">Simpan topik</button></div>
+    </form>
+    <div class="status" id="pstatus" role="status"></div>
+  </section>
+
+  <section class="card" id="hp" hidden>
+    <h2>HP terdaftar di aplikasi PioBot</h2>
+    <p class="meta">HP yang login di aplikasi Android PioBot. Sesi berlaku 30 hari. Cabut HP yang hilang atau tidak dipakai lagi: aplikasi di HP itu langsung keluar dan tidak menerima notifikasi.</p>
+    <div id="hpwarn"></div>
+    <div id="hplist"></div>
+  </section>
+</div>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const ACTIVE = ["new", "processing", "revision", "approved", "finalizing"];
+  const HUMAN = ["awaiting_acc", "ditahan_owner"];
+  const CLOSED = ["done", "rejected", "failed"];
+  const LABEL = { new: "baru", processing: "diproses agen", awaiting_acc: "menunggu ACC", revision: "revisi", approved: "di-ACC", finalizing: "finalisasi", done: "selesai", rejected: "ditolak", failed: "gagal", ditahan_owner: "menunggu putusan Owner" };
+  const WHO = { owner: "Owner", piocheck: "PioCheck", piobot: "PioBot" };
+  const ACT = { create: "arahan awal", approve: "ACC", revise: "minta revisi", reject: "tolak", arahan: "arahan baru" };
+  let me = "";
+  let items = [];
+  let filter = "awaiting_acc";
+  try { filter = localStorage.getItem("acc-filter") || filter; } catch {}
+
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const when = v => v ? new Date(v).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "";
+
+  async function api(method, body) {
+    const res = await fetch("/api/tickets", {
+      method, credentials: "same-origin",
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || "Permintaan gagal."), { status: res.status });
+    return data;
+  }
+
+  function renderBotText(t){const e=String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));return e.split("\n").map(l=>{const h=l.match(/^\s{0,3}#{1,6}\s+(.*)$/);if(h)return "<strong>"+h[1].replace(/\*\*/g,"")+"</strong>";if(/^\s*([-*_])\1{2,}\s*$/.test(l))return "";return l.replace(/^(\s*)[*-]\s+/,"$1• ")}).join("\n").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/`([^`\n]+)`/g,"$1").replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/gm,"$1<em>$2</em>")}
+
+  function resultText(r) {
+    if (!r) return "";
+    if (typeof r.content === "string") return r.content;
+    return JSON.stringify(r, null, 2);
+  }
+
+  function questionsOf(t) {
+    const q = t.status === "awaiting_acc" && t.result && Array.isArray(t.result.questions) ? t.result.questions : [];
+    return q.filter(x => typeof x === "string" && x.trim());
+  }
+
+  const short = v => v.length > 600 ? v.slice(0, 600) + "…" : v;
+
+  // Pengajuan yang ditahan: Owner melihat tiap arahan dan memutuskan.
+  function holdBox(t) {
+    const hold = t.status === "ditahan_owner" && t.hold;
+    if (!hold) return "";
+    const owner = me === "owner";
+    const clash = hold.type === "konflik";
+    return `<div class="ask"><strong>${clash ? "Ditahan: dua arahan bertentangan" : "Usulan perubahan dari PioCheck"}</strong>
+      <div class="dirs">${hold.items.map((i, n) => `<div class="dir"><div class="meta">${esc(WHO[i.actor] || i.actor)} · ${esc(ACT[i.action] || i.action)} · ${esc(when(i.at))}</div><p>${esc(short(i.text || "(tanpa catatan)"))}</p>${owner ? `<div><button class="btn primary" data-a="decide" data-pick="${n}" type="button">${clash ? "Pakai arahan ini" : "Setujui usulan"}</button></div>` : ""}</div>`).join("")}</div>
+      ${owner ? `<div class="box"><textarea data-f="decide" placeholder="Koreksi atau tambahan Owner" maxlength="2000"></textarea><div class="actions"><button class="btn warn" data-a="decide" data-pick="koreksi" type="button">Kirim koreksi saya</button><button class="btn danger" data-a="decide" data-pick="batal" type="button">${clash ? "Batalkan arahan baru" : "Tolak usulan"}</button></div></div>` : '<div class="meta">Pekerjaan ditahan sampai Owner memutuskan.</div>'}
+    </div>`;
+  }
+
+  function recipientBox(t) {
+    if (t.kind !== "plmateri") return "";
+    const editable = !["finalizing", "rejected", "failed", "ditahan_owner"].includes(t.status);
+    const marks = t.status === "awaiting_acc" ? `<div class="meta">Isi diperiksa PioCheck: ${t.approvals.piocheck ? "sudah ✓" : "belum"} · Versi final + penerima disahkan Owner: ${t.approvals.owner ? "sudah ✓" : "belum"}</div>` : "";
+    if (!editable) return t.recipients.length ? `<div class="meta">Penerima (${t.recipients.length}): ${esc(t.recipients.join(", "))}</div>` : "";
+    return `${marks}<div class="box"><label>Akun Google penerima (${t.recipients.length})<textarea data-f="recipients" maxlength="20000" placeholder="peserta1@gmail.com, peserta2@gmail.com">${esc(t.recipients.join("\n"))}</textarea></label><div><button class="btn" data-a="recipients" type="button">Simpan penerima</button></div></div>`;
+  }
+
+  function decisionBox(t) {
+    const material = t.kind === "plmateri";
+    const done = material && t.approvals[me];
+    const label = material ? (me === "owner" ? "Sahkan versi final + penerima" : "ACC isi materi") : "ACC";
+    return `${t.policy.reason ? `<div class="rule">${esc(t.policy.reason)}</div>` : ""}
+      ${t.kind === "psdraft" ? '<label class="check"><input type="checkbox" data-f="forward" checked> Setelah ACC, teruskan ke PSMedia</label>' : ""}
+      <div class="actions">
+        <textarea data-f="note" placeholder="${questionsOf(t).length ? "Jawab pertanyaan agen di sini, lalu tekan tombol revisi" : "Catatan (wajib untuk revisi)"}" maxlength="2000"></textarea>
+        <button class="btn primary" data-a="approve" type="button"${t.canApprove && !done ? "" : " disabled"}>${done ? "Sudah kamu ACC ✓" : label}</button>
+        <button class="btn warn" data-a="revise" type="button">${me === "owner" ? "Revisi" : "Usulkan revisi ke Owner"}</button>
+        <button class="btn danger" data-a="reject" type="button">Tolak</button>
+      </div>`;
+  }
+
+  function render() {
+    for (const b of document.querySelectorAll("#tabs button")) b.classList.toggle("on", b.dataset.f === filter);
+    const shown = items.filter(t => filter === "all" || (filter === "active" ? ACTIVE.includes(t.status) : filter === "closed" ? CLOSED.includes(t.status) : HUMAN.includes(t.status)));
+    if (!shown.length) { $("#list").innerHTML = '<div class="empty">Tidak ada pengajuan di sini.</div>'; return; }
+    $("#list").innerHTML = shown.map(t => `
+      <article class="ticket" data-id="${esc(t.id)}" data-version="${esc(t.version)}">
+        <div class="top"><strong>${esc(t.title)}</strong><span class="pill ${esc(t.status)}">${esc(LABEL[t.status] || t.status)}</span>${t.version ? `<span class="pill">v${esc(t.version)}</span>` : ""}${t.request && t.request.auto ? '<span class="pill auto">otomatis</span>' : ""}</div>
+        <div class="meta">${esc(t.kindLabel)} · oleh ${esc(WHO[t.createdBy] || t.createdBy)} · diperbarui ${esc(when(t.updatedAt))}</div>
+        ${t.request && t.request.brief ? `<div class="meta">Brief: ${esc(short(t.request.brief))}</div>` : ""}
+        ${t.revisionNote ? `<div class="meta">Catatan revisi: ${esc(t.revisionNote)}</div>` : ""}
+        ${holdBox(t)}
+        ${questionsOf(t).length ? `<div class="ask"><strong>Pertanyaan agen untukmu</strong><ol>${questionsOf(t).map(q => `<li>${esc(q)}</li>`).join("")}</ol></div>` : ""}
+        ${t.result ? `<div class="result">${renderBotText(resultText(t.result))}</div>` : ""}
+        ${t.result && t.result.next_step ? `<div class="meta">Langkah berikutnya: ${esc(t.result.next_step)}</div>` : ""}
+        ${recipientBox(t)}
+        ${t.status === "awaiting_acc" ? decisionBox(t) : ""}
+        ${t.kind === "psdraft" && ["approved", "finalizing", "done"].includes(t.status) && !t.forwarded ? '<div class="actions"><button class="btn primary" data-a="forward" type="button">Lanjut ke PSMedia</button></div>' : ""}
+        ${["new", "processing", "revision", "approved"].includes(t.status) ? `<details><summary>Beri arahan lain</summary><div class="box"><textarea data-f="arahan" placeholder="Arahan baru. Bila berbeda dengan arahan orang lain, pengajuan ditahan untuk putusan Owner." maxlength="2000"></textarea><div><button class="btn warn" data-a="arahan" type="button">Kirim arahan</button></div></div></details>` : ""}
+        ${t.events && t.events.length ? `<details><summary>Riwayat (${t.events.length})</summary><ul class="log">${t.events.map(e => `<li>${esc(when(e.at))} · ${esc(WHO[e.actor] || e.actor)} · ${esc(e.action)}${e.version ? " · v" + esc(e.version) : ""}${e.note ? " — " + esc(e.note) : ""}</li>`).join("")}</ul></details>` : ""}
+        <div class="status" role="status"></div>
+      </article>`).join("");
+  }
+
+  // Jangan menimpa catatan atau daftar penerima yang sedang diketik.
+  const dirty = () => [...document.querySelectorAll("#list textarea")].some(x => x === document.activeElement || x.value !== x.defaultValue);
+
+  async function load(force) {
+    try {
+      const data = await api("GET");
+      if (!force && dirty()) return;
+      items = data.items || [];
+      me = data.me || "";
+      $("#login-card").hidden = true;
+      $("#create-card").hidden = false;
+      $("#list-card").hidden = false;
+      render();
+      syncNotify();
+      loadReport();
+    } catch (e) {
+      if (e.status === 401 || e.status === 403) { $("#login-card").hidden = false; return; }
+      $("#list-card").hidden = false;
+      $("#list").innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+    }
+  }
+
+  $("#tabs").addEventListener("click", e => {
+    const b = e.target.closest("button[data-f]");
+    if (!b) return;
+    filter = b.dataset.f;
+    try { localStorage.setItem("acc-filter", filter); } catch {}
+    render();
+  });
+
+  // Menu Laporan harian.
+  let report = null;
+  const seenKey = "acc-report-seen";
+  const seen = () => { try { return localStorage.getItem(seenKey) || ""; } catch { return ""; } };
+  const listOf = (title, rows) => rows.length ? `<h3>${esc(title)} (${rows.length})</h3><ul>${rows.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : "";
+  const ROLE = { piobot: "pengawas kepala divisi", kepala: "kepala divisi", staf: "staf" };
+  function agentRow(a) {
+    const warn = a.level !== "ok";
+    const items = [...a.final.map(t => "Final: " + t), ...a.izin.map(t => "Izin kecil: " + t), ...a.flags].slice(0, 8);
+    return `<div class="agent ${warn ? "warn" : ""}"><span>${warn ? "⚠️" : "✅"}</span><div><span class="who">${esc(a.name)} <small>${esc(ROLE[a.role] || a.role)}</small></span> · <span class="st">${esc(a.status)}</span></div>${items.length ? `<ul>${items.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div>`;
+  }
+  function teamSection(team) {
+    if (!report.activityReady) return '<div class="ask"><strong>Kegiatan per agen belum lengkap</strong><div class="meta">Catatan kegiatan kantor 3D belum aktif: jalankan supabase/piobot_kegiatan_agen.sql di Supabase dan pasang ulang adapter kantor 3D. Sementara ini hanya pengajuan ACC Gate yang terhitung.</div></div>' + (team ? teamBody(team) : "");
+    return team ? teamBody(team) : "";
+  }
+  function teamBody(team) {
+    const piobot = team.agents.find(a => a.role === "piobot");
+    const divs = team.divisions.map(d => `<div class="div ${d.ok ? "" : "warn"}"><div class="div-head"><strong>${esc(d.name)}</strong><span class="pill ${d.ok ? "done" : "awaiting_acc"}">${d.ok ? "✅" : "⚠️"} ${esc(d.text)}</span></div>${team.agents.filter(a => a.division === d.id).map(agentRow).join("")}</div>`).join("");
+    return `<h3>Kegiatan per agen</h3><div class="meta">Jalur kerja: staf → kepala divisi (memeriksa) → PioBot → Owner/PioCheck. ⚠️ = perlu kamu koreksi. Target: tiap divisi minimal 1 tugas selesai sampai final per hari.</div>
+      <div class="div">${agentRow(piobot)}</div>${divs}
+      ${listOf("Alur kerja yang salah / teguran PioBot", team.flow)}
+      ${listOf("Izin kecil yang diputuskan kepala divisi (untuk audit)", team.izin)}`;
+  }
+  function renderReport() {
+    const day = report.reports.find(r => r.id === $("#report-day").value) || report.reports[0];
+    const c = day.complaints;
+    const prio = Object.entries(c.byPriority).map(([k, n]) => k + " " + n).join(", ");
+    $("#report-body").innerHTML = `
+      <div class="meta">${esc(when(day.from))} sampai ${esc(when(day.to))}</div>
+      ${teamSection(day.team)}
+      <h3>Pengajuan ACC Gate</h3>
+      <div class="stats"><span class="pill">${day.created.length} pengajuan baru</span><span class="pill">${day.drafted.length} draf</span><span class="pill done">${day.done.length} selesai</span><span class="pill ${day.failed.length ? "failed" : ""}">${day.failed.length} gagal</span><span class="pill">${c.total} chat pelanggan${prio ? " (" + esc(prio) + ")" : ""}</span></div>
+      ${listOf("Keputusan dan arahan", day.decisions.map(d => (WHO[d.actor] || d.actor) + " " + d.text + ": " + d.title + (d.note ? " (" + short(d.note) + ")" : "")))}
+      ${listOf("Draf baru dari agen", day.drafted)}
+      ${listOf("Selesai", day.done)}
+      ${listOf("Gagal", day.failed)}
+      ${listOf("Saat ini menunggu putusan Owner", report.held.map(t => t.title + " · " + t.hours + " jam"))}
+      ${listOf("Saat ini menunggu ACC", report.waiting.map(t => t.title + " · " + t.hours + " jam"))}
+      ${!day.decisions.length && !day.drafted.length && !day.done.length ? '<div class="empty">Tidak ada pengajuan pada periode ini.</div>' : ""}`;
+  }
+  async function loadReport() {
+    try {
+      const res = await fetch("/api/tickets?report=harian", { credentials: "same-origin" });
+      if (!res.ok) return;
+      report = await res.json();
+      if (!report.reports || !report.reports.length) return;
+      const select = $("#report-day"), keep = select.value;
+      select.innerHTML = report.reports.map(r => `<option value="${esc(r.id)}">${esc(new Date(r.id + "T12:00:00+07:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" }))}</option>`).join("");
+      if (report.reports.some(r => r.id === keep)) select.value = keep;
+      $("#report-open").hidden = false;
+      $("#report-dot").hidden = seen() === report.reports[0].id || !$("#report-card").hidden;
+      renderReport();
+    } catch {}
+  }
+  $("#report-day").addEventListener("change", renderReport);
+  $("#report-open").addEventListener("click", () => {
+    const card = $("#report-card");
+    card.hidden = !card.hidden;
+    if (!card.hidden) {
+      try { localStorage.setItem(seenKey, report.reports[0].id); } catch {}
+      $("#report-dot").hidden = true;
+      card.scrollIntoView({ behavior: "smooth" });
+    }
+  });
+  $("#create").kind.addEventListener("change", syncForm);
+  function syncForm() {
+    const kind = $("#create").kind.value;
+    $("#f-channel").hidden = kind === "pgquo" || kind === "plmateri";
+    $("#f-recipients").hidden = kind !== "plmateri";
+    $("#create").brief.placeholder = kind === "pgquo" ? "Identitas customer, barang dan spesifikasi, jumlah, anggaran…" : "Tujuan, produk/layanan, gaya bahasa, hal yang wajib/terlarang…";
+  }
+
+  $("#list").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-a]");
+    if (!b) return;
+    const card = b.closest(".ticket");
+    const action = b.dataset.a;
+    const field = name => card.querySelector(`[data-f="${name}"]`);
+    const text = name => field(name) ? field(name).value.trim() : "";
+    const status = card.querySelector(".status");
+    const body = { action, id: card.dataset.id };
+    if (["approve", "revise", "reject"].includes(action)) {
+      body.note = text("note");
+      body.version = Number(card.dataset.version);
+      if (field("forward")) body.forward = field("forward").checked;
+    } else if (action === "arahan") body.note = text("arahan");
+    else if (action === "decide") { body.pick = b.dataset.pick; body.note = text("decide"); }
+    else if (action === "recipients") body.recipients = text("recipients");
+    const buttons = [...card.querySelectorAll("button")], was = buttons.map(x => x.disabled);
+    buttons.forEach(x => x.disabled = true);
+    try {
+      const data = await api("POST", body);
+      status.textContent = data.message || (action === "approve" ? "Di-ACC. Agen akan memfinalisasi." : action === "revise" ? "Dikirim balik ke agen untuk revisi." : action === "reject" ? "Pengajuan ditolak." : "Tersimpan.");
+      setTimeout(() => load(true), 1500);
+    } catch (err) {
+      status.textContent = err.message;
+      buttons.forEach((x, n) => x.disabled = was[n]);
+    }
+  });
+
+  $("#create").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const st = $("#create-status");
+    st.textContent = "Mengirim…";
+    try {
+      await api("POST", { action: "create", ...Object.fromEntries(f) });
+      st.textContent = "Tugas terkirim. Agen mengambilnya dalam ±1 menit.";
+      e.target.reset(); syncForm();
+      filter = "active"; load(true);
+    } catch (err) { st.textContent = err.message; }
+  });
+
+  // Notifikasi HP dari PioBot: Owner dan PioCheck sama-sama bisa berlangganan dari halaman ini.
+  const pushReady = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const b64 = s => { const p = "=".repeat((4 - s.length % 4) % 4); const raw = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+  async function pushApi(method, body, query) {
+    const res = await fetch("/api/push/subscriptions" + (query || ""), { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Notifikasi belum bisa disimpan.");
+    return data;
+  }
+  async function currentSub() {
+    const reg = await navigator.serviceWorker.getRegistration("/");
+    return reg && await reg.pushManager.getSubscription();
+  }
+  async function syncNotify() {
+    const b = $("#notify");
+    if (!pushReady) return;
+    b.hidden = false;
+    try {
+      const sub = await currentSub();
+      const stored = sub ? (await pushApi("GET", null, "?endpoint=" + encodeURIComponent(sub.endpoint))).stored : false;
+      b.textContent = stored ? "Notifikasi HP aktif ✓" : "Aktifkan notifikasi HP";
+      b.dataset.on = stored ? "1" : "";
+      b.disabled = Notification.permission === "denied";
+    } catch { b.textContent = "Aktifkan notifikasi HP"; b.dataset.on = ""; }
+  }
+  $("#notify").addEventListener("click", async () => {
+    const b = $("#notify");
+    b.disabled = true;
+    try {
+      let sub = await currentSub();
+      if (b.dataset.on && sub) {
+        if (!confirm("Matikan notifikasi PioBot di perangkat ini?")) return;
+        await pushApi("DELETE", { endpoint: sub.endpoint });
+        await sub.unsubscribe();
+      } else {
+        if (await Notification.requestPermission() !== "granted") throw new Error("Izin notifikasi belum diberikan di browser.");
+        const reg = await navigator.serviceWorker.register("/service-worker.js");
+        sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          const key = await fetch("/api/push/vapid", { credentials: "same-origin" }).then(r => r.json());
+          if (!key.publicKey) throw new Error(key.error || "Notifikasi belum disetel di server.");
+          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key.publicKey) });
+        }
+        await pushApi("POST", { subscription: sub.toJSON() });
+      }
+    } catch (err) { alert(err.message); }
+    finally { b.disabled = false; syncNotify(); }
+  });
+
+  $("#refresh").addEventListener("click", () => load(true));
+  setInterval(() => { if (!document.hidden) load(); }, 30000);
+  load(true);
+})();
+</script>
+<script>
+// Keluhan pelanggan (/api/help/complaints) dan data kebijakan (/api/help/policies).
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const when = v => v ? new Date(v).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "";
+  const WHO = { pelanggan: "Pelanggan", piobot: "PioBot", admin: "Admin" };
+  let kfilter = "perlu";
+  const LEVEL = { urgent: "Urgent", hard: "Hard", medium: "Medium", low: "Low" };
+  async function call(url, body) {
+    const res = await fetch(url, { method: body ? "POST" : "GET", credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || "Permintaan gagal."), { status: res.status });
+    return data;
+  }
+  async function loadComplaints() {
+    try {
+      const data = await call("/api/help/complaints?status=" + kfilter);
+      $("#keluhan").hidden = false;
+      for (const b of document.querySelectorAll("#ktabs button")) b.classList.toggle("on", b.dataset.k === kfilter);
+      const rows = data.complaints || [];
+      $("#klist").innerHTML = rows.length ? rows.map(c => `
+        <article class="ticket" data-id="${esc(c.id)}">
+          <div class="top"><strong>${esc(c.code)}</strong><span><span class="pill p-${esc(c.priority || "low")}">${esc(LEVEL[c.priority] || "Low")}</span> <span class="pill ${c.status === "menunggu_admin" ? "awaiting_acc" : c.status === "selesai" ? "done" : "processing"}">${esc(c.status === "menunggu_admin" ? "butuh Admin" : c.status === "selesai" ? "selesai" : "PioBot")}</span>${c.flagged ? ' <span class="pill p-medium">perlu dicek</span>' : ""}</span></div>
+          <div class="meta">${esc(c.name || (c.customer_username ? "@" + c.customer_username : "Pengunjung"))}${c.service ? " · " + esc(c.service) : ""} · ${c.whatsapp ? `<a class="btn" href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">Buka WA pelanggan</a>` : "WhatsApp belum diberikan"} · ${esc(when(c.updated_at))}</div>
+          ${c.priority_reason || c.escalation_reason ? `<div class="ask"><strong>Alasan:</strong> ${esc(c.priority_reason || c.escalation_reason)}</div>` : ""}
+          <div class="result">${(c.messages || []).map(m => `<strong>${esc(WHO[m.role] || m.role)}:</strong> ${esc(m.content)}`).join("\n")}</div>
+          ${c.status !== "selesai" ? `<div class="actions">
+            <textarea placeholder="Balasan Admin (tampil di chat pelanggan)" maxlength="2000"></textarea>
+            <button class="btn primary" data-k="balas" type="button">Kirim balasan</button>
+            <button class="btn" data-k="selesai" type="button">Tandai selesai</button>
+            ${c.status === "menunggu_admin" ? '<button class="btn" data-k="kembalikan" type="button">Kembalikan ke PioBot</button>' : ""}
+            <label>Prioritas <select data-prio>${["urgent", "hard", "medium", "low"].map(l => `<option value="${l}"${(c.priority || "low") === l ? " selected" : ""}>${LEVEL[l]}</option>`).join("")}</select></label>
+          </div>` : ""}
+          <div class="status" role="status"></div>
+        </article>`).join("") : '<div class="empty">Tidak ada keluhan di sini.</div>';
+    } catch (e) { if (e.status !== 401 && e.status !== 403) { $("#keluhan").hidden = false; $("#klist").innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
+  }
+  async function loadPolicies() {
+    try {
+      const data = await call("/api/help/policies");
+      $("#kebijakan").hidden = false;
+      const rows = data.policies || [];
+      $("#plist").innerHTML = rows.length ? rows.map(p => `
+        <article class="ticket" data-topic="${esc(p.topic)}">
+          <div class="top"><strong>${esc(p.topic)}</strong><span class="meta">berlaku sejak ${esc(p.valid_from)}</span></div>
+          <div class="result">${esc(p.content)}</div>
+          <div class="actions"><button class="btn" data-p="edit" type="button">Ubah</button><button class="btn danger" data-p="hapus" type="button">Hapus</button></div>
+        </article>`).join("") : '<div class="ask"><strong>Belum ada data kebijakan.</strong> Sampai diisi, semua pertanyaan soal harga, garansi, refund, atau jadwal akan dialihkan ke Admin.</div>';
+      $("#plist").dataset.rows = JSON.stringify(rows);
+    } catch (e) { /* bukan Owner/PioCheck */ }
+  }
+  $("#ktabs").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; kfilter = b.dataset.k; loadComplaints(); });
+  $("#klist").addEventListener("change", async e => {
+    const sel = e.target.closest("select[data-prio]"); if (!sel) return;
+    const card = sel.closest(".ticket"), st = card.querySelector(".status");
+    sel.disabled = true;
+    try { await call("/api/help/complaints", { id: card.dataset.id, action: "prioritas", priority: sel.value }); st.textContent = "Prioritas diubah."; setTimeout(loadComplaints, 500); }
+    catch (err) { st.textContent = err.message; sel.disabled = false; }
+  });
+  $("#klist").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-k]"); if (!b) return;
+    const card = b.closest(".ticket"), st = card.querySelector(".status");
+    const message = card.querySelector("textarea").value.trim();
+    if (b.dataset.k === "balas" && !message) { st.textContent = "Tulis balasannya dulu."; return; }
+    card.querySelectorAll("button").forEach(x => x.disabled = true);
+    try { await call("/api/help/complaints", { id: card.dataset.id, action: b.dataset.k, message }); st.textContent = "Tersimpan."; setTimeout(loadComplaints, 500); }
+    catch (err) { st.textContent = err.message; card.querySelectorAll("button").forEach(x => x.disabled = false); }
+  });
+  $("#plist").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-p]"); if (!b) return;
+    const topic = b.closest(".ticket").dataset.topic;
+    if (b.dataset.p === "edit") {
+      const row = JSON.parse($("#plist").dataset.rows || "[]").find(r => r.topic === topic);
+      $("#pform").topic.value = topic; $("#pform").content.value = row ? row.content : ""; $("#pform").content.focus(); return;
+    }
+    if (!confirm("Hapus topik \"" + topic + "\"? PioBot tidak akan menjawab topik ini lagi.")) return;
+    try { await call("/api/help/policies", { topic, remove: true }); loadPolicies(); } catch (err) { $("#pstatus").textContent = err.message; }
+  });
+  $("#pform").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    try { await call("/api/help/policies", f); $("#pstatus").textContent = "Topik tersimpan. PioBot langsung memakainya."; e.target.reset(); loadPolicies(); }
+    catch (err) { $("#pstatus").textContent = err.message; }
+  });
+  async function loadDevices() {
+    try {
+      const data = await call("/api/app/devices");
+      $("#hp").hidden = false;
+      $("#hpwarn").innerHTML = data.warning ? `<div class="ask"><strong>Perhatian:</strong> ${esc(data.warning)}</div>` : "";
+      const rows = data.devices || [];
+      $("#hplist").innerHTML = rows.length ? rows.map(d => `
+        <article class="ticket" data-id="${esc(d.id)}">
+          <div class="top"><strong>${esc(d.name)}</strong><span class="pill ${d.stale ? "failed" : "done"}">${d.stale ? "tidak aktif 24 jam" : "aktif"}</span></div>
+          <div class="meta">${esc(d.who)} · aplikasi ${esc(d.appVersion || "-")} · ${d.notifications ? "notifikasi tersambung" : "notifikasi belum tersambung"} · terakhir aktif ${esc(when(d.lastSeenAt))} · berlaku sampai ${esc(when(d.expiresAt))}</div>
+          <div class="actions"><button class="btn danger" data-hp="revoke" type="button">Cabut HP ini</button></div>
+          <div class="status" role="status"></div>
+        </article>`).join("") : '<div class="empty">Belum ada HP yang login di aplikasi.</div>';
+    } catch (e) { if (e.status === 503) { $("#hp").hidden = false; $("#hplist").innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
+  }
+  $("#hplist").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-hp]"); if (!b) return;
+    const card = b.closest(".ticket"), st = card.querySelector(".status");
+    if (!confirm("Cabut HP ini? Aplikasi di HP itu akan keluar.")) return;
+    b.disabled = true;
+    try { const r = await call("/api/app/devices", { id: card.dataset.id, action: "revoke" }); st.textContent = r.message || "Dicabut."; setTimeout(loadDevices, 600); }
+    catch (err) { st.textContent = err.message; b.disabled = false; }
+  });
+  loadComplaints(); loadPolicies(); loadDevices();
+  setInterval(() => { if (!document.hidden) loadComplaints(); }, 30000);
+  if (location.hash === "#keluhan") setTimeout(() => $("#keluhan").scrollIntoView({ behavior: "smooth" }), 600);
+})();
+</script>
+</body>
+</html>

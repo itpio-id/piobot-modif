@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1014" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f6f7" media="(prefers-color-scheme: light)">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/piobot-32.png">
+<title>Unduh PioBot Assist untuk Android</title>
+<meta name="description" content="Unduhan resmi aplikasi Android PioBot Assist untuk Owner dan PioCheck ITPIO.">
+<style>
+:root{color-scheme:dark;--bg:#0b1014;--surface:#11191f;--line:#25343c;--ink:#eef4f4;--muted:#96a9ae;--mint:#75efc0;--danger:#ff8b83;--shadow:0 12px 32px #0006}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f2f6f7;--surface:#fff;--line:#d5e0e3;--ink:#182b32;--muted:#4d626a;--mint:#087f66;--danger:#b73530;--shadow:0 12px 32px #07131824}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px 16px}
+main{width:min(100%,460px)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px 24px;box-shadow:var(--shadow);text-align:center}
+.logo{width:96px;height:96px;border-radius:50%;display:block;margin:0 auto 14px}
+h1{font-size:24px;line-height:1.2;margin:0 0 6px;letter-spacing:-.02em}
+.meta{color:var(--muted);font-size:14px;margin:0 0 22px;min-height:22px}
+.download{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;background:var(--mint);color:var(--bg);font-weight:700;text-decoration:none;font-size:17px;transition:filter .15s}
+.download:hover{filter:brightness(1.08)}
+.download:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.download[aria-disabled="true"]{opacity:.55;pointer-events:none}
+.download svg{width:22px;height:22px}
+.err{color:var(--danger);font-size:14px;margin:12px 0 0}
+ol{text-align:left;margin:24px 0 0;padding-left:22px;font-size:15px}
+ol li{margin:6px 0}
+ol b{font-weight:650}
+details{text-align:left;margin-top:18px;font-size:13px;color:var(--muted)}
+summary{cursor:pointer}
+code{font:12px/1.5 ui-monospace,monospace;word-break:break-all}
+.foot{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
+a{color:var(--mint)}
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <img class="logo" src="/icons/piobot-192.png" alt="Logo PioBot" width="96" height="96">
+    <h1>PioBot Assist untuk Android</h1>
+    <p class="meta" id="meta" aria-live="polite">Memeriksa versi terbaru…</p>
+    <a class="download" id="download" href="#" aria-disabled="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      <span id="label">Unduh APK</span>
+    </a>
+    <p class="err" id="err" hidden></p>
+    <ol>
+      <li>Ketuk <b>Unduh APK</b>. Kalau browser memperingatkan file APK, pilih <b>Tetap download</b>.</li>
+      <li>Buka file dari notifikasi unduhan atau folder Download, lalu ketuk <b>Instal</b>.</li>
+      <li>Kalau diminta, izinkan <b>Instal aplikasi tidak dikenal</b> untuk browser ini. Kalau Play Protect memperingatkan, pilih <b>Detail lainnya → Tetap instal</b>.</li>
+      <li>Buka PioBot Assist, lalu masuk dengan Google (Owner) atau username PioCheck.</li>
+    </ol>
+    <details>
+      <summary>Sudah punya versi lama?</summary>
+      <p>Pasang saja versi baru ini, tidak perlu uninstall. Data login tetap tersimpan. Setelah memasang, matikan lagi izin "Instal aplikasi tidak dikenal" untuk browser.</p>
+    </details>
+  </div>
+  <p class="foot">Hanya untuk Owner dan PioCheck ITPIO. Aplikasi perlu login.</p>
+</main>
+<script>
+(async function () {
+  const meta = document.getElementById("meta"), link = document.getElementById("download"), err = document.getElementById("err");
+  try {
+    const response = await fetch("/api/app/release", { headers: { Accept: "application/json" } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.url) throw new Error(data.error || "Versi terbaru belum bisa dibaca.");
+    const size = data.size ? " · " + (data.size / 1048576).toFixed(1).replace(".", ",") + " MB" : "";
+    const date = data.publishedAt ? " · " + new Date(data.publishedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "";
+    meta.textContent = "Versi " + data.version + size + date;
+    link.href = data.url;
+    link.setAttribute("download", data.name || "");
+    link.removeAttribute("aria-disabled");
+    document.getElementById("label").textContent = "Unduh APK " + data.version;
+  } catch (e) {
+    meta.textContent = "";
+    err.textContent = e.message + " Coba muat ulang halaman ini sebentar lagi.";
+    err.hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

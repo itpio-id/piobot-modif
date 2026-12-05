@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1014" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/piobot-32.png">
+<title>Bantuan ITPIO · Chat dengan PioBot</title>
+<meta name="description" content="Tanya atau sampaikan keluhan ke ITPIO. PioBot menjawab langsung; hal yang perlu Admin diteruskan ke tim ITPIO.">
+<style>
+:root{color-scheme:dark;--bg:#0b1014;--surface:#11191f;--surface2:#172229;--line:#25343c;--ink:#eef4f4;--muted:#96a9ae;--mint:#75efc0;--gold:#e2b47a;--danger:#ff8b83;--input-bg:#0b1216;--soft-border:#304149;--list-bg:#141f25;--shadow:0 12px 32px #0006}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f2f6f7;--surface:#fff;--surface2:#f3f7f8;--line:#d5e0e3;--ink:#182b32;--muted:#4d626a;--mint:#087f66;--gold:#835710;--danger:#b73530;--input-bg:#fbfcfd;--soft-border:#c7d5d9;--list-bg:#fff;--shadow:0 12px 32px #07131824}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+a{color:var(--mint)}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+header img{width:40px;height:40px;border-radius:10px}
+header strong{display:block;font-size:16px}
+header small{color:var(--muted);font-size:12px}
+header .sp{flex:1}
+.who{font-size:12px;color:var(--muted);text-align:right}
+main{flex:1;display:flex;flex-direction:column;max-width:760px;width:100%;margin:0 auto;min-height:0}
+.ticket{display:none;margin:12px 16px 0;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);font-size:13px}
+.ticket b{font-family:ui-monospace,monospace}
+.ticket.admin{border-color:var(--gold)}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+/* Gelembung sama dengan chat PioAssist: pesan pelanggan gradasi mint-biru muda dengan teks gelap
+   (kontras > 10:1 di tema terang maupun gelap), balasan di kartu netral bergaris tipis. */
+.msg{max-width:min(85%,620px);padding:11px 14px;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.6}
+.msg.pelanggan{align-self:flex-end;background:linear-gradient(130deg,#72e8ba,#8cb9f4);color:#071511;border-bottom-right-radius:4px}
+.msg.piobot{align-self:flex-start;background:var(--list-bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.admin{align-self:flex-start;background:var(--list-bg);border:1px solid var(--gold);border-bottom-left-radius:4px}
+.msg .by{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:2px}
+.msg.pelanggan .by{color:#0d3b30}
+.msg.admin .by{color:var(--gold)}
+.hello{color:var(--muted);font-size:14px;padding:4px 2px}
+form{display:flex;align-items:flex-end;gap:8px;margin:8px 16px max(16px,env(safe-area-inset-bottom));padding:10px 10px 10px 14px;border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:var(--shadow)}
+form:focus-within{border-color:var(--mint)}
+textarea{flex:1;min-height:44px;max-height:160px;field-sizing:content;resize:none;background:transparent;border:0;padding:10px 2px;color:inherit;font:inherit;font-size:16px;line-height:1.45;outline:none}
+textarea::placeholder{color:var(--muted)}
+button{flex:none;min-width:84px;min-height:44px;border:0;background:var(--mint);color:var(--bg);font:inherit;font-weight:650;border-radius:14px;padding:0 18px;cursor:pointer;transition:filter .15s}
+button:hover{filter:brightness(1.08)}
+button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+button:disabled{opacity:.6;cursor:wait}
+.err{color:var(--danger);font-size:13px;padding:0 16px}
+</style>
+</head>
+<body>
+<header>
+  <img src="/assets/logo.png" alt="ITPIO" width="40" height="40">
+  <div><strong>Bantuan ITPIO</strong><small>Chat dengan PioBot</small></div>
+  <div class="sp"></div>
+  <div class="who" id="who">Memuat…</div>
+</header>
+<main>
+  <div class="ticket" id="ticket" role="status"></div>
+  <div id="log" aria-live="polite">
+    <p class="hello" id="hello">Halo Kak! Kami PioBot dari ITPIO. Silakan tulis pertanyaan atau keluhannya, kami bantu jawab langsung. Kalau perlu ditangani Admin, kami teruskan ke tim ITPIO.</p>
+  </div>
+  <p class="err" id="err" hidden></p>
+  <form id="form">
+    <label for="input" hidden>Pesan</label>
+    <textarea id="input" maxlength="1500" placeholder="Tulis pesan Kakak…" required></textarea>
+    <button id="send" type="submit">Kirim</button>
+  </form>
+</main>
+<script>
+const qs = s => document.querySelector(s);
+const log = qs("#log"), input = qs("#input"), send = qs("#send"), err = qs("#err");
+const LABEL = { pelanggan: "Kakak", piobot: "PioBot", admin: "Admin ITPIO" };
+// Label gelembung pelanggan: nama dari tiket / akun / tautan itpio.id; "Kakak" hanya bila nama belum diketahui.
+function setCustomerName(name) {
+  const clean = String(name || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  if (!clean) return;
+  LABEL.pelanggan = clean;
+  log.querySelectorAll(".msg.pelanggan .by").forEach(el => { el.textContent = clean; });
+  input.placeholder = "Tulis pesan, Kak " + clean.split(" ")[0] + "…";
+}
+let extra = {}, status = "", poll = null;
+
+function bubble(role, text) {
+  const el = document.createElement("div");
+  el.className = "msg " + role;
+  const by = document.createElement("span");
+  by.className = "by"; by.textContent = LABEL[role] || "";
+  el.append(by, document.createTextNode(text));
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+}
+function showTicket(ticket) {
+  const box = qs("#ticket");
+  if (!ticket) { box.style.display = "none"; return; }
+  status = ticket.status;
+  box.style.display = "block";
+  box.classList.toggle("admin", ticket.status === "menunggu_admin");
+  box.innerHTML = "";
+  const code = document.createElement("b"); code.textContent = ticket.code;
+  box.append("Tiket ", code, " · ", ticket.status === "menunggu_admin" ? "ditangani Admin ITPIO" : ticket.status === "selesai" ? "selesai" : "dijawab PioBot");
+  clearInterval(poll);
+  if (ticket.status === "menunggu_admin") poll = setInterval(refresh, 20000);
+}
+function render(ticket) {
+  if (ticket && ticket.name) setCustomerName(ticket.name);
+  log.querySelectorAll(".msg").forEach(el => el.remove());
+  (ticket && ticket.messages || []).forEach(m => bubble(m.role, m.content));
+  showTicket(ticket);
+}
+async function api(url, options) {
+  const response = await fetch(url, { credentials: "same-origin", ...(options || {}) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Server sedang bermasalah (HTTP " + response.status + ").");
+  return data;
+}
+async function refresh() {
+  try {
+    const data = await api("/api/help/chat");
+    qs("#who").innerHTML = "";
+    if (data.signedIn === "customer") { qs("#who").textContent = "Masuk sebagai " + (data.displayName || "pelanggan"); setCustomerName(data.displayName); }
+    else if (data.signedIn === "owner" || data.signedIn === "staff") { const a = document.createElement("a"); a.href = "/"; a.textContent = "Buka PioAssist"; qs("#who").append(a); }
+    else { const a = document.createElement("a"); a.href = "/masuk#masuk"; a.textContent = "Punya akun? Masuk"; qs("#who").append(a); }
+    render(data.ticket);
+  } catch (e) { qs("#who").textContent = ""; }
+}
+async function sendMessage(text) {
+  err.hidden = true;
+  bubble("pelanggan", text);
+  send.disabled = input.disabled = true;
+  try {
+    const data = await api("/api/help/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: text, ...extra }) });
+    render(data.ticket);
+  } catch (e) {
+    err.textContent = e.message; err.hidden = false;
+    if (!input.value) input.value = text;
+  } finally {
+    send.disabled = input.disabled = false;
+    input.focus();
+  }
+}
+qs("#form").addEventListener("submit", event => {
+  event.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  sendMessage(text);
+});
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); qs("#form").requestSubmit(); }
+});
+
+// Data dari itpio.id datang lewat fragmen (#), jadi tidak terkirim ke server dan tidak tercatat di log:
+// #sso=<token login itpio.id>&name=..&service=..&message=..   (tautan lama #daftar&.. juga diterima)
+(async function start() {
+  const intent = new URLSearchParams(location.hash.slice(1));
+  if (location.hash.length > 1) history.replaceState(null, "", location.pathname);
+  const token = intent.get("sso");
+  if (token) {
+    try {
+      const result = await api("/api/auth/itpio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      if (result.role === "owner") { location.replace("/"); return; }
+    } catch (e) { /* itpio.id bermasalah: tetap bisa chat sebagai pengunjung */ }
+  }
+  const name = (intent.get("name") || "").trim().slice(0, 100);
+  const service = (intent.get("service") || "").trim().slice(0, 80);
+  if (name) { extra.name = name; setCustomerName(name); }
+  if (service) extra.service = service;
+  await refresh();
+  const message = (intent.get("message") || "").trim().slice(0, 1500);
+  if (message) sendMessage(message);
+  else input.focus();
+})();
+</script>
+</body>
+</html>

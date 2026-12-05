@@ -25,14 +25,44 @@
       "destination": "/index.html"
     },
     {
-      "source": "/api/auth/callback/google",
-      "destination": "/api/google/callback"
-    }
-  ],
-  "crons": [
+      "source": "/bantuan",
+      "destination": "/bantuan.html"
+    },
     {
-      "path": "/api/cron/reminders",
-      "schedule": "* * * * *"
+      "source": "/bantuan/",
+      "destination": "/bantuan.html"
+    },
+    {
+      "source": "/masuk",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/masuk/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/acc",
+      "destination": "/acc.html"
+    },
+    {
+      "source": "/app",
+      "destination": "/unduh.html"
+    },
+    {
+      "source": "/app/",
+      "destination": "/unduh.html"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/api/workspace?__pioWorkspaceRoute=/api/health"
+    },
+    {
+      "source": "/api/auth/callback/google",
+      "destination": "/api/workspace?__pioWorkspaceRoute=/api/auth/callback/google"
+    },
+    {
+      "source": "/api/:group(auth|google|clickup|push|help|app)/:action",
+      "destination": "/api/workspace?__pioWorkspaceRoute=/api/:group/:action"
     }
   ],
   "headers": [

@@ -1,0 +1,441 @@
+diff --git a/server/access-gate.js b/server/access-gate.js
+index 3c75d2c..56df6cc 100644
+--- a/server/access-gate.js
++++ b/server/access-gate.js
+@@ -1,5 +1,21 @@
+ const crypto = require("node:crypto");
+ 
++// Login gate for a publicly reachable Studio (patched for PioBot / Hermes Office).
++// - GET  /login   -> login page; POST /login -> checks STUDIO_ACCESS_TOKEN
++// - GET  /logout  -> clears the session cookie
++// - every other request needs a valid session cookie:
++//     pages      -> 303 redirect to /login?next=...
++//     /api/*     -> 401 JSON
++//     WebSocket  -> rejected (see allowUpgrade)
++// - failed attempts (wrong key or wrong cookie) are limited to 10 per minute per IP.
++// The cookie holds an HMAC of the key, never the key itself, so changing
++// STUDIO_ACCESS_TOKEN logs every browser out.
++
++const LOGIN_PATH = "/login";
++const LOGOUT_PATH = "/logout";
++const SESSION_MAX_AGE_S = 30 * 24 * 60 * 60;
++const MAX_BODY_BYTES = 4096;
++const MIN_TOKEN_LENGTH = 24;
+ 
+ const parseCookies = (header) => {
+   const raw = typeof header === "string" ? header : "";
+@@ -19,17 +35,12 @@ const parseCookies = (header) => {
+ /** Constant-time string comparison to prevent timing attacks. */
+ const safeCompare = (a, b) => {
+   if (typeof a !== "string" || typeof b !== "string") return false;
+-  const bufA = Buffer.from(a, "utf8");
+-  const bufB = Buffer.from(b, "utf8");
+-  if (bufA.length !== bufB.length) {
+-    // Compare against self to burn constant time, then return false
+-    crypto.timingSafeEqual(bufA, bufA);
+-    return false;
+-  }
+-  return crypto.timingSafeEqual(bufA, bufB);
++  const bufA = crypto.createHash("sha256").update(a, "utf8").digest();
++  const bufB = crypto.createHash("sha256").update(b, "utf8").digest();
++  return crypto.timingSafeEqual(bufA, bufB) && a.length === b.length;
+ };
+ 
+-/** Simple in-memory rate limiter for auth attempts. */
++/** Simple in-memory rate limiter for failed auth attempts. */
+ const createRateLimiter = (maxAttempts = 10, windowMs = 60_000) => {
+   const attempts = new Map();
+   const cleanup = setInterval(() => {
+@@ -40,17 +51,25 @@ const createRateLimiter = (maxAttempts = 10, windowMs = 60_000) => {
+   }, windowMs);
+   cleanup.unref();
+ 
++  const current = (ip) => {
++    const entry = attempts.get(ip);
++    if (!entry) return null;
++    if (Date.now() - entry.start > windowMs) {
++      attempts.delete(ip);
++      return null;
++    }
++    return entry;
++  };
++
+   return {
+     isLimited(ip) {
+-      const entry = attempts.get(ip);
+-      if (!entry) return false;
+-      return entry.count >= maxAttempts;
++      const entry = current(ip);
++      return Boolean(entry && entry.count >= maxAttempts);
+     },
+     recordFailure(ip) {
+-      const now = Date.now();
+-      const entry = attempts.get(ip);
+-      if (!entry || now - entry.start > windowMs) {
+-        attempts.set(ip, { count: 1, start: now });
++      const entry = current(ip);
++      if (!entry) {
++        attempts.set(ip, { count: 1, start: Date.now() });
+         return;
+       }
+       entry.count++;
+@@ -61,22 +80,105 @@ const createRateLimiter = (maxAttempts = 10, windowMs = 60_000) => {
+   };
+ };
+ 
++const isLoopback = (addr) => {
++  const a = String(addr || "");
++  return a === "::1" || a.startsWith("127.") || a.startsWith("::ffff:127.");
++};
++
+ /**
+  * Resolve client IP for rate limiting.
+- * When TRUSTED_PROXY=1 is set, the first value of X-Forwarded-For is used.
+- * Only set TRUSTED_PROXY=1 when this server sits behind a reverse proxy that
+- * you control (nginx, Caddy, Vercel edge). Without it, X-Forwarded-For is
+- * ignored to prevent spoofing by direct clients.
++ * With TRUSTED_PROXY=1 (only when the sole client is a local reverse proxy such
++ * as Tailscale Funnel), the LAST X-Forwarded-For entry is used: that is the hop
++ * the proxy itself appended. Earlier entries are client-controlled and ignored.
+  */
+ const resolveClientIp = (req) => {
+-  if (process.env.TRUSTED_PROXY === "1") {
++  const remote = req.socket?.remoteAddress || "unknown";
++  if (process.env.TRUSTED_PROXY === "1" && isLoopback(remote)) {
+     const forwarded = req.headers?.["x-forwarded-for"];
+     if (typeof forwarded === "string") {
+-      const first = forwarded.split(",")[0]?.trim();
+-      if (first) return first;
++      const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean);
++      const last = parts[parts.length - 1];
++      if (last) return last;
+     }
+   }
+-  return req.socket?.remoteAddress || "unknown";
++  return remote;
++};
++
++const resolvePathname = (url) => {
++  const raw = typeof url === "string" ? url : "";
++  const idx = raw.indexOf("?");
++  return (idx === -1 ? raw : raw.slice(0, idx)) || "/";
++};
++
++const resolveQuery = (url) => {
++  const raw = typeof url === "string" ? url : "";
++  const idx = raw.indexOf("?");
++  return new URLSearchParams(idx === -1 ? "" : raw.slice(idx + 1));
++};
++
++/** Only same-site absolute paths are allowed as post-login targets. */
++const safeNext = (value) => {
++  const raw = typeof value === "string" ? value : "";
++  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/office";
++  if (/[\r\n]/.test(raw)) return "/office";
++  const path = resolvePathname(raw);
++  if (path === LOGIN_PATH || path === LOGOUT_PATH) return "/office";
++  return raw;
++};
++
++const escapeHtml = (value) =>
++  String(value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
++
++const SECURITY_HEADERS = {
++  "Cache-Control": "no-store",
++  "X-Frame-Options": "DENY",
++  "X-Content-Type-Options": "nosniff",
++  "Referrer-Policy": "no-referrer",
++};
++
++const renderLoginPage = ({ next, error }) => {
++  const message =
++    error === "limit"
++      ? "Terlalu banyak percobaan. Tunggu 1 menit lalu coba lagi."
++      : error === "wrong"
++        ? "Kunci salah. Coba lagi."
++        : "";
++  return `<!doctype html>
++<html lang="id">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<meta name="robots" content="noindex, nofollow">
++<title>Masuk · Hermes Office</title>
++<style>
++  :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --text:#16181d; --muted:#5b6170; --line:#d9dce3; --accent:#3b5bdb; --err:#c92a2a; }
++  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b22; --text:#e9ebf0; --muted:#9aa1b2; --line:#2a2f3a; --accent:#748ffc; --err:#ff8787; } }
++  * { box-sizing: border-box; }
++  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:16px; background:var(--bg); color:var(--text); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
++  main { width:100%; max-width:380px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:28px 24px; }
++  h1 { margin:0 0 4px; font-size:22px; }
++  p { margin:0 0 20px; color:var(--muted); font-size:14px; }
++  label { display:block; font-size:14px; font-weight:600; margin-bottom:6px; }
++  input { width:100%; padding:12px; font:inherit; color:inherit; background:transparent; border:1px solid var(--line); border-radius:10px; }
++  input:focus { outline:2px solid var(--accent); outline-offset:1px; }
++  button { margin-top:16px; width:100%; padding:12px; font:inherit; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:10px; cursor:pointer; }
++  .err { margin:0 0 16px; color:var(--err); font-size:14px; font-weight:600; }
++</style>
++</head>
++<body>
++<main>
++  <h1>Hermes Office</h1>
++  <p>Masukkan kunci akses untuk membuka kantor agen.</p>
++  ${message ? `<div class="err" role="alert">${escapeHtml(message)}</div>` : ""}
++  <form method="post" action="${LOGIN_PATH}" autocomplete="on">
++    <input type="hidden" name="next" value="${escapeHtml(next)}">
++    <label for="key">Kunci akses</label>
++    <input id="key" name="key" type="password" autocomplete="current-password" required autofocus>
++    <button type="submit">Masuk</button>
++  </form>
++</main>
++</body>
++</html>`;
+ };
+ 
+ function createAccessGate(options) {
+@@ -84,57 +186,155 @@ function createAccessGate(options) {
+   const cookieName = String(options?.cookieName ?? "studio_access").trim() || "studio_access";
+ 
+   const enabled = Boolean(token);
++  if (enabled && token.length < MIN_TOKEN_LENGTH) {
++    throw new Error(`STUDIO_ACCESS_TOKEN must be at least ${MIN_TOKEN_LENGTH} characters.`);
++  }
++  const sessionValue = enabled
++    ? crypto.createHmac("sha256", token).update("hermes3d-session-v1").digest("base64url")
++    : "";
+   const rateLimiter = createRateLimiter(10, 60_000);
+ 
+-  const getAuthState = (req) => {
+-    if (!enabled) return { authorized: true, limited: false };
+-    const ip = resolveClientIp(req);
+-    const cookieHeader = req.headers?.cookie;
+-    const cookies = parseCookies(cookieHeader);
+-    const authorized = safeCompare(cookies[cookieName] || "", token);
+-    if (authorized) {
+-      rateLimiter.reset(ip);
+-      return { authorized: true, limited: false };
++  const sessionCookie = (value, maxAge) =>
++    `${cookieName}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
++
++  /** "ok" | "missing" | "invalid" */
++  const checkSession = (req) => {
++    const cookies = parseCookies(req.headers?.cookie);
++    const value = cookies[cookieName];
++    if (!value) return "missing";
++    return safeCompare(value, sessionValue) ? "ok" : "invalid";
++  };
++
++  const sendHtml = (res, statusCode, html, extraHeaders = {}) => {
++    res.writeHead(statusCode, {
++      ...SECURITY_HEADERS,
++      "Content-Type": "text/html; charset=utf-8",
++      "Content-Security-Policy":
++        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
++      ...extraHeaders,
++    });
++    res.end(html);
++  };
++
++  const redirect = (res, location, extraHeaders = {}) => {
++    res.writeHead(303, { ...SECURITY_HEADERS, Location: location, ...extraHeaders });
++    res.end();
++  };
++
++  const readBody = (req) =>
++    new Promise((resolve, reject) => {
++      let size = 0;
++      const chunks = [];
++      req.on("data", (chunk) => {
++        size += chunk.length;
++        if (size > MAX_BODY_BYTES) {
++          reject(new Error("body too large"));
++          req.destroy();
++          return;
++        }
++        chunks.push(chunk);
++      });
++      req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
++      req.on("error", reject);
++    });
++
++  const handleLogin = (req, res, ip) => {
++    const method = String(req.method || "GET").toUpperCase();
++    if (method === "GET" || method === "HEAD") {
++      const query = resolveQuery(req.url);
++      const next = safeNext(query.get("next"));
++      if (checkSession(req) === "ok") return redirect(res, next);
++      const error = rateLimiter.isLimited(ip) ? "limit" : query.get("e") === "1" ? "wrong" : "";
++      return sendHtml(res, error === "limit" ? 429 : 200, renderLoginPage({ next, error }));
++    }
++    if (method !== "POST") {
++      res.writeHead(405, { ...SECURITY_HEADERS, Allow: "GET, POST" });
++      return res.end();
+     }
+     if (rateLimiter.isLimited(ip)) {
+-      return { authorized: false, limited: true };
++      return sendHtml(res, 429, renderLoginPage({ next: "/office", error: "limit" }));
+     }
+-    rateLimiter.recordFailure(ip);
+-    return { authorized: false, limited: rateLimiter.isLimited(ip) };
++    readBody(req)
++      .then((body) => {
++        const form = new URLSearchParams(body);
++        const next = safeNext(form.get("next"));
++        const key = String(form.get("key") ?? "").trim();
++        if (key && safeCompare(key, token)) {
++          rateLimiter.reset(ip);
++          return redirect(res, next, { "Set-Cookie": sessionCookie(sessionValue, SESSION_MAX_AGE_S) });
++        }
++        rateLimiter.recordFailure(ip);
++        if (rateLimiter.isLimited(ip)) {
++          return sendHtml(res, 429, renderLoginPage({ next, error: "limit" }));
++        }
++        return redirect(res, `${LOGIN_PATH}?e=1&next=${encodeURIComponent(next)}`);
++      })
++      .catch(() => {
++        if (!res.headersSent) {
++          res.writeHead(400, SECURITY_HEADERS);
++          res.end();
++        }
++      });
+   };
+ 
+   const handleHttp = (req, res) => {
+     if (!enabled) return false;
+-    const auth = getAuthState(req);
+-    if (!auth.authorized) {
+-      const statusCode = auth.limited ? 429 : 401;
+-      if (String(req.url || "/").startsWith("/api/")) {
+-        res.statusCode = statusCode;
+-        res.setHeader("Content-Type", "application/json");
+-        res.end(
+-          JSON.stringify({
+-            error: auth.limited
+-              ? "Too many failed studio access attempts. Wait a minute and retry."
+-              : "Studio access token required. Send the configured Studio access cookie and retry.",
+-          })
+-        );
+-      } else {
+-        res.statusCode = statusCode;
+-        res.setHeader("Content-Type", "text/plain");
+-        res.end(
+-          auth.limited
+-            ? "Too many failed studio access attempts. Wait a minute and retry."
+-            : "Studio access token required. Set the studio_access cookie to access this page."
+-        );
+-      }
++    const ip = resolveClientIp(req);
++    const path = resolvePathname(req.url);
++
++    if (path === LOGIN_PATH) {
++      handleLogin(req, res, ip);
++      return true;
++    }
++    if (path === LOGOUT_PATH) {
++      redirect(res, LOGIN_PATH, { "Set-Cookie": sessionCookie("", 0) });
+       return true;
+     }
+-    return false;
++
++    const session = checkSession(req);
++    if (session === "ok") return false;
++    if (session === "invalid") rateLimiter.recordFailure(ip);
++    const limited = rateLimiter.isLimited(ip);
++
++    if (path.startsWith("/api/")) {
++      res.writeHead(limited ? 429 : 401, { ...SECURITY_HEADERS, "Content-Type": "application/json" });
++      res.end(JSON.stringify({ error: limited ? "Too many failed attempts. Wait a minute." : "Login required." }));
++      return true;
++    }
++    const method = String(req.method || "GET").toUpperCase();
++    if (method === "GET" || method === "HEAD") {
++      redirect(res, `${LOGIN_PATH}?next=${encodeURIComponent(safeNext(req.url))}`);
++      return true;
++    }
++    res.writeHead(limited ? 429 : 401, SECURITY_HEADERS);
++    res.end();
++    return true;
++  };
++
++  /** Same-origin check for WebSocket upgrades (blocks cross-site WebSocket hijacking). */
++  const originAllowed = (req) => {
++    const origin = req.headers?.origin;
++    if (!origin) return true;
++    let originHost = "";
++    try {
++      originHost = new URL(origin).host.toLowerCase();
++    } catch {
++      return false;
++    }
++    const hosts = [req.headers?.host];
++    if (process.env.TRUSTED_PROXY === "1" && isLoopback(req.socket?.remoteAddress)) {
++      hosts.push(req.headers?.["x-forwarded-host"]);
++    }
++    return hosts.some((h) => typeof h === "string" && h.toLowerCase() === originHost);
+   };
+ 
+   const allowUpgrade = (req) => {
+     if (!enabled) return true;
+-    return getAuthState(req).authorized;
++    const ip = resolveClientIp(req);
++    if (rateLimiter.isLimited(ip)) return false;
++    const session = checkSession(req);
++    if (session === "invalid") rateLimiter.recordFailure(ip);
++    return session === "ok" && originAllowed(req);
+   };
+ 
+   return { enabled, handleHttp, allowUpgrade };
+diff --git a/server/index.js b/server/index.js
+index 0dd2769..d78792f 100644
+--- a/server/index.js
++++ b/server/index.js
+@@ -4,7 +4,7 @@ const next = require("next");
+ 
+ const { createAccessGate } = require("./access-gate");
+ const { createGatewayProxy } = require("./gateway-proxy");
+-const { assertPublicHostAllowed, resolveHosts } = require("./network-policy");
++const { assertPublicHostAllowed, isPublicHost, resolveHosts } = require("./network-policy");
+ const { loadUpstreamGatewaySettings } = require("./studio-settings");
+ 
+ const resolvePort = () => {
+@@ -70,6 +70,11 @@ async function main() {
+   const hostname = hostnames[0] ?? "127.0.0.1";
+   const port = resolvePort();
+   for (const host of hostnames) {
++    // Hermes Office: the public URL is served by a local proxy (Tailscale Funnel),
++    // so Studio itself must only ever listen on loopback.
++    if (process.env.HERMES3D_LOOPBACK_ONLY === "1" && isPublicHost(host)) {
++      throw new Error(`Refusing to bind Studio to "${host}": HERMES3D_LOOPBACK_ONLY=1 allows loopback only.`);
++    }
+     assertPublicHostAllowed({
+       host,
+       studioAccessToken: process.env.STUDIO_ACCESS_TOKEN,
+@@ -104,11 +109,28 @@ async function main() {
+ 
+   await app.prepare();
+   const handleUpgrade = app.getUpgradeHandler();
++  const rejectUpgrade = (socket, status) => {
++    try {
++      socket.write(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
++    } catch {}
++    socket.destroy();
++  };
+   const handleServerUpgrade = (req, socket, head) => {
++    // Every WebSocket needs a valid login session (checked before any proxying).
++    if (!accessGate.allowUpgrade(req)) {
++      rejectUpgrade(socket, "401 Unauthorized");
++      return;
++    }
+     if (resolvePathname(req.url) === "/api/gateway/ws") {
+       proxy.handleUpgrade(req, socket, head);
+       return;
+     }
++    // Only the gateway socket is used in production; other upgrade paths
++    // (Next.js dev HMR) are allowed in --dev mode only.
++    if (!dev) {
++      rejectUpgrade(socket, "404 Not Found");
++      return;
++    }
+     handleUpgrade(req, socket, head);
+   };
+ 
