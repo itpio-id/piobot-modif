@@ -247,6 +247,70 @@ test("J1: the daily report closes at 21.00 WIB and hides Urgent chats from PioCh
   assert.equal(res.payload.reports.length, 7);
 });
 
+test("J1: the daily report lists PioBot, 3 heads and 9 staff and flags who did not work", () => {
+  const at = "2026-12-04T05:00:00.000Z";
+  const out = dailyReport({
+    now: new Date("2026-12-04T15:00:00.000Z"), days: 1, complaints: [],
+    tickets: [
+      { id: "q1", kind: "pgquo", title: "Quotation laptop Bu Rina", status: "done", created_by: "kantor-3d", request: { kepala: "piosales" }, created_at: at },
+      { id: "m1", kind: "plmateri", title: "Materi AI UMKM", status: "awaiting_acc", created_by: "autopilot", request: {}, created_at: at },
+      { id: "x1", kind: "psdraft", title: "Brief tanpa kepala", status: "awaiting_acc", created_by: "kantor-3d", request: {}, created_at: at }
+    ],
+    events: [
+      { ticket_id: "q1", actor: "piocheck", action: "acc:approve", created_at: at },
+      { ticket_id: "m1", actor: "autopilot", action: "create", created_at: at },
+      { ticket_id: "m1", actor: "n8n", action: "report:awaiting_acc", created_at: at }
+    ],
+    activity: [
+      { agent: "piobot", action: "tugas", peer: "pengguna", title: "Cari laptop", created_at: at },
+      { agent: "piosales", action: "tugas", peer: "piobot", title: "Cari laptop", created_at: at },
+      { agent: "pgask", action: "tugas", peer: "piosales", title: "Tanya spek", created_at: at },
+      { agent: "pgriset", action: "laporan", peer: "piosales", title: "Riset harga", created_at: at },
+      { agent: "piosales", action: "izin", peer: "piobot", title: "PGRiset pakai FB Marketplace", created_at: at },
+      { agent: "piostudio", action: "teguran", peer: "piobot", title: "PSMedia tidak dilibatkan", created_at: at },
+      { agent: "psmedia", action: "langsung", peer: "pengguna", title: "Bikin poster", created_at: at },
+      { agent: "pspost", action: "final", title: "Lama sekali", created_at: "2026-12-02T05:00:00.000Z" }
+    ]
+  });
+  const team = out.reports[0].team;
+  const a = id => team.agents.find(x => x.id === id);
+  assert.equal(out.activityReady, true);
+  assert.deepEqual(team.agents.map(x => x.id), ["piobot", "piosales", "pgask", "pgriset", "pgquo", "piolearn", "plscan", "plbuild", "plnote", "piostudio", "psdraft", "psmedia", "pspost"]);
+  assert.equal(a("piobot").level, "ok");
+  assert.match(a("piobot").status, /1 teguran/);
+  // ACC pengajuan = final untuk staf pembuat dan kepala divisinya.
+  assert.deepEqual([a("pgquo").level, a("piosales").level], ["ok", "ok"]);
+  assert.deepEqual(a("pgquo").final, ["Quotation laptop Bu Rina"]);
+  assert.match(a("pgask").status, /tidak melapor/);
+  assert.match(a("pgriset").status, /belum ada tugas yang sampai final/);
+  assert.match(a("plscan").status, /Tidak ada kegiatan.*PioLearn/);
+  assert.match(a("plbuild").status, /belum ada tugas yang sampai final/);
+  assert.equal(a("piostudio").level, "warn");
+  assert.match(a("piostudio").flags[0], /Ditegur PioBot: PSMedia tidak dilibatkan/);
+  assert.match(a("psmedia").flags[0], /chat langsung tanpa lewat kepala divisi dan PioBot/);
+  assert.match(a("pspost").status, /Tidak ada kegiatan/); // final hari lain tidak dihitung
+  assert.deepEqual(team.izin, ["PioSales: PGRiset pakai FB Marketplace"]);
+  assert.ok(team.flow.some(f => /Brief tanpa kepala.*tanpa pemeriksaan kepala divisi/.test(f)));
+  // Target: tiap divisi minimal 1 tugas final.
+  assert.deepEqual(team.divisions.map(d => [d.id, d.ok]), [["piosales", true], ["piolearn", false], ["piostudio", false]]);
+  assert.match(team.divisions[1].text, /minimal 1/);
+});
+
+test("J1: the report says when office activity is not installed yet; agent work is called pengajuan", async () => {
+  reset();
+  delete db.piobot_agent_activity;
+  let res = await call(OWNER, null, "/api/tickets?report=harian");
+  assert.equal(res.payload.activityReady, false);
+  assert.equal(res.payload.reports[0].team.agents.length, 13);
+  db.piobot_agent_activity = [{ agent: "pgquo", action: "final", title: "Quotation A", created_at: new Date(Date.now() - 3600e3).toISOString() }];
+  res = await call(OWNER, null, "/api/tickets?report=harian");
+  assert.equal(res.payload.activityReady, true);
+  delete db.piobot_agent_activity;
+  res = await call(OWNER, { action: "approve", id: crypto.randomUUID() });
+  assert.equal(res.statusCode, 404);
+  assert.equal(res.payload.error, "Pengajuan tidak ditemukan.");
+});
+
 test("held tickets page the Owner only; Medium complaints reach PioCheck devices", async () => {
   reset();
   const webpush = require("web-push");

@@ -317,7 +317,14 @@ const kind = String(b.kind || '');
 const title = String(b.title || '').trim().slice(0, 200);
 const content = String(b.content || '').trim().slice(0, 40000);
 if (!['pgquo', 'psdraft', 'psmedia', 'pspost', 'plmateri'].includes(kind) || !title || !content) throw new Error('isian pengajuan tidak lengkap');
-return { json: { p_kind: kind, p_title: title, p_content: content, p_request: { brief: String(b.brief || '').slice(0, 4000) } } };`;
+// Jalur blueprint: staf -> kepala divisi (memeriksa) -> PioBot -> ACC. Kepala dan catatan periksa wajib.
+const HEAD = { pgquo: 'piosales', plmateri: 'piolearn', psdraft: 'piostudio', psmedia: 'piostudio', pspost: 'piostudio' };
+const kepala = String(b.kepala || '').toLowerCase();
+const diperiksa = String(b.diperiksa || '').trim().slice(0, 2000);
+if (kepala !== HEAD[kind]) throw new Error('pengajuan ' + kind + ' harus lewat kepala divisi ' + HEAD[kind]);
+if (diperiksa.length < 10) throw new Error('catatan pemeriksaan kepala divisi wajib diisi');
+const staf = String(b.staf || '').toLowerCase().split(/[\s,]+/).filter(s => /^[a-z]{4,10}$/.test(s)).slice(0, 3);
+return { json: { p_kind: kind, p_title: title, p_content: content, p_request: { brief: String(b.brief || '').slice(0, 4000), kepala, diperiksa, staf } } };`;
 
 const ajukanHook = webhook("Kantor 3D · ajukan ACC", [0, 300], "pio-ajukan", "7b2f4c18-93ad-4e07-a1c5-5d8e6f0b2a04");
 ajukanHook.parameters.responseMode = "lastNode";
@@ -341,10 +348,44 @@ const ajukan = {
   pinData: {}
 };
 
+// ---------------------------------------------------------------- Kegiatan agen kantor 3D
+// Dipanggil adapter Hermes3D (team.patch) tiap ada tugas, laporan, pemeriksaan, final, izin, teguran.
+// Isian diperiksa lagi oleh RPC piobot_agent_activity_log (supabase/piobot_kegiatan_agen.sql).
+const KEGIATAN_JS = String.raw`
+const b = ($json.body && typeof $json.body === 'object') ? $json.body : {};
+const items = (Array.isArray(b.items) ? b.items : []).slice(0, 50).map(i => ({
+  agent: String(i && i.agent || '').slice(0, 20), action: String(i && i.action || '').slice(0, 20),
+  peer: String(i && i.peer || '').slice(0, 40), title: String(i && i.title || '').slice(0, 200),
+  note: String(i && i.note || '').slice(0, 2000), ref: String(i && i.ref || '').slice(0, 80)
+}));
+if (!items.length) throw new Error('tidak ada kegiatan');
+return { json: { p_items: items } };`;
+
+const kegiatanHook = webhook("Kantor 3D · catat kegiatan", [0, 300], "pio-kegiatan", "3c9a1e57-b0d4-4f86-9a2e-7d1b6c4f8e21");
+const kegiatan = {
+  id: "pbKegiatan000001",
+  name: "PioBot · Catat Kegiatan Agen Kantor 3D",
+  active: true,
+  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "none", saveDataErrorExecution: "all" },
+  nodes: [
+    kegiatanHook,
+    code("Periksa kegiatan", [240, 300], KEGIATAN_JS, "runOnceForEachItem"),
+    http(`Simpan kegiatan (${DB})`, [480, 300], {
+      url: SUPABASE + "piobot_agent_activity_log", cred: "agent", headers: supaHeaders,
+      jsonBody: "={{ JSON.stringify($json) }}"
+    })
+  ],
+  connections: {
+    "Kantor 3D · catat kegiatan": link("Periksa kegiatan"),
+    "Periksa kegiatan": link(`Simpan kegiatan (${DB})`)
+  },
+  pinData: {}
+};
+
 const outArg = process.argv.indexOf("--out");
 const out = outArg > 1 && process.argv[outArg + 1] ? path.resolve(process.argv[outArg + 1]) : path.join(__dirname, "workflows");
 fs.mkdirSync(out, { recursive: true });
-for (const wf of [router, pspost, autopilot, ajukan]) {
+for (const wf of [router, pspost, autopilot, ajukan, kegiatan]) {
   const file = path.join(out, wf.id + ".json");
   fs.writeFileSync(file, JSON.stringify(wf, null, 2) + "\n");
   console.log("wrote", path.relative(process.cwd(), file));

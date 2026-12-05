@@ -16,7 +16,9 @@ Environment=HERMES_AGENT_NAME=PioBot
 Environment=HERMES_ADAPTER_PORT=18789
 # Tim tetap PioBot -> 3 kepala divisi -> 9 staf (team.patch + tim-pio.json).
 Environment=HERMES3D_TEAM_FILE=/etc/hermes3d/tim-pio.json
-# HERMES_API_KEY: kunci API Hermes, hanya di server (tidak pernah ke browser).
+# Kegiatan agen (tugas, laporan, final, izin, teguran) untuk Laporan harian 21.00: webhook n8n pio-kegiatan.
+Environment=HERMES3D_ACTIVITY_URL=http://172.30.10.10:5678/webhook/pio-kegiatan
+# HERMES_API_KEY: kunci API Hermes; PIOBOT_N8N_WEBHOOK_SECRET: secret webhook n8n. Hanya di server.
 EnvironmentFile=/etc/hermes3d/adapter.env
 ExecStart=/usr/bin/node server/hermes-gateway-adapter.js
 Restart=always

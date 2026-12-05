@@ -87,6 +87,16 @@ if [ ! -s "$ETC/adapter.env" ]; then
   printf '# Kunci API Hermes PioBot; hanya dipakai adapter di server, tidak pernah ke browser.\nHERMES_API_KEY=%s\n' "$key" > "$ETC/adapter.env")
   unset key
 fi
+# Secret webhook n8n untuk mencatat kegiatan agen (sama dengan cron Hermes). Tanpa ini laporan per agen kosong.
+if ! grep -q '^PIOBOT_N8N_WEBHOOK_SECRET=' "$ETC/adapter.env"; then
+  hook="$(docker exec "$HERMES_CONTAINER" sh -c 'grep "^PIOBOT_N8N_WEBHOOK_SECRET=" /opt/data/.env | cut -d= -f2-')"
+  if [ "${#hook}" -ge 16 ]; then
+    printf 'PIOBOT_N8N_WEBHOOK_SECRET=%s\n' "$hook" >> "$ETC/adapter.env"
+  else
+    echo "PERINGATAN: PIOBOT_N8N_WEBHOOK_SECRET tidak ada di container $HERMES_CONTAINER; kegiatan agen tidak tercatat." >&2
+  fi
+  unset hook
+fi
 chown root:hermes3d "$ETC"/*.env
 chmod 640 "$ETC"/*.env
 

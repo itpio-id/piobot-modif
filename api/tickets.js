@@ -1,4 +1,5 @@
-// Tiket PioAssist + ACC Gate untuk Owner dan PioCheck (Admin).
+// Pengajuan agen PioAssist + ACC Gate untuk Owner dan PioCheck (Admin).
+// Ke Owner/PioCheck hasil agen disebut "pengajuan"; "tiket" hanya untuk keluhan pelanggan itpio.id.
 // Agen (n8n + Hermes) memproses tiket lewat RPC piobot_agent_* di Supabase; endpoint ini
 // hanya untuk manusia: membuat tiket, melihat hasil draf, dan memberi ACC / revisi / tolak.
 // Siapa boleh meng-ACC apa diputuskan di api/_lib/acc/rules.js (ditolak server, bukan hanya disembunyikan).
@@ -73,7 +74,7 @@ async function logEvent(ticketId, actor, action, note, data) {
 async function findTicket(id) {
   const rows = await supabaseRequest("piobot_tickets?select=*&id=eq." + id + "&limit=1");
   const row = rows && rows[0];
-  if (!row) throw fail(404, "Tiket tidak ditemukan.");
+  if (!row) throw fail(404, "Pengajuan tidak ditemukan.");
   return row;
 }
 
@@ -89,7 +90,7 @@ async function change(row, guard, patch) {
     headers: { Prefer: "return=representation" },
     body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() })
   });
-  if (!rows || !rows.length) throw fail(409, "Tiket baru saja berubah. Muat ulang lalu coba lagi.");
+  if (!rows || !rows.length) throw fail(409, "Pengajuan baru saja berubah. Muat ulang lalu coba lagi.");
   return rows[0];
 }
 
@@ -122,7 +123,7 @@ async function forwardToMedia(row) {
   const next = rows && rows[0];
   if (next) {
     await logEvent(next.id, "piobot", "create", "Diteruskan PioBot setelah ACC brief: " + row.title);
-    await logEvent(row.id, "piobot", "lanjut:psmedia", "Tiket PSMedia dibuat.", { version: row.version, next_ticket: next.id });
+    await logEvent(row.id, "piobot", "lanjut:psmedia", "Pengajuan PSMedia dibuat.", { version: row.version, next_ticket: next.id });
   }
   return next;
 }
@@ -161,10 +162,10 @@ async function decide(body, actor) {
       const last = rules.lastDirection(row, await eventsOf(row.id));
       if (last && last.actor !== actor && ["approve", "revise", "reject"].includes(last.action) && last.action !== body.action) {
         const held = await holdForOwner(row, "konflik", [last, { actor, action: body.action, text: note, at: new Date().toISOString() }]);
-        return { item: held, message: "Arahanmu bertentangan dengan arahan " + WHO[last.actor] + ". Tiket ditahan sampai Owner memutuskan." };
+        return { item: held, message: "Arahanmu bertentangan dengan arahan " + WHO[last.actor] + ". Pengajuan ditahan sampai Owner memutuskan." };
       }
     }
-    throw fail(409, staleVersion ? "Draf sudah berganti versi. Muat ulang dan tinjau versi terbaru." : "Tiket ini tidak sedang menunggu ACC.");
+    throw fail(409, staleVersion ? "Draf sudah berganti versi. Muat ulang dan tinjau versi terbaru." : "Pengajuan ini tidak sedang menunggu ACC.");
   }
   if (body.action === "approve" && migrated(row) && row.version > 0 && seen === null) throw fail(400, "Sebutkan versi draf yang di-ACC. Muat ulang halaman.");
 
@@ -172,7 +173,7 @@ async function decide(body, actor) {
   if (actor === "piocheck" && body.action !== "approve" && migrated(row) && approvalsOf(row).owner) {
     const mine = { actor, action: body.action, text: note, at: new Date().toISOString() };
     const owners = { actor: "owner", action: "approve", text: "Versi " + row.version + " disahkan Owner.", at: approvalsOf(row).owner.at };
-    return { item: await holdForOwner(row, "konflik", [owners, mine]), message: "Owner sudah mengesahkan versi ini. Tiket ditahan sampai Owner memutuskan." };
+    return { item: await holdForOwner(row, "konflik", [owners, mine]), message: "Owner sudah mengesahkan versi ini. Pengajuan ditahan sampai Owner memutuskan." };
   }
 
   let patch = {}, complete = true, forward = false;
@@ -200,7 +201,7 @@ async function decide(body, actor) {
       if (await forwardToMedia(updated)) message = "Di-ACC. PioBot sudah meneruskannya ke PSMedia.";
     } catch (error) {
       console.error("Forward to PSMedia failed", error && error.status || error && error.name || "unknown");
-      message = "Di-ACC, tetapi tiket PSMedia belum terbuat. Pakai tombol Lanjut ke PSMedia.";
+      message = "Di-ACC, tetapi pengajuan PSMedia belum terbuat. Pakai tombol Lanjut ke PSMedia.";
     }
   }
   return { item: updated, message };
@@ -208,10 +209,10 @@ async function decide(body, actor) {
 
 // Putusan Owner atas tiket yang ditahan (usulan perubahan atau arahan bertentangan).
 async function resolveHold(body, actor) {
-  if (actor !== "owner") throw fail(403, "Hanya Owner yang memutuskan tiket yang ditahan.");
+  if (actor !== "owner") throw fail(403, "Hanya Owner yang memutuskan pengajuan yang ditahan.");
   const row = await findTicket(clean(body.id, 36));
   const hold = row.hold;
-  if (row.status !== "ditahan_owner" || !hold || !Array.isArray(hold.items)) throw fail(409, "Tiket ini tidak sedang ditahan.");
+  if (row.status !== "ditahan_owner" || !hold || !Array.isArray(hold.items)) throw fail(409, "Pengajuan ini tidak sedang ditahan.");
   const pick = clean(String(body.pick == null ? "" : body.pick), 10);
   const note = clean(body.note, 2000);
   const patch = { hold: null };
@@ -247,11 +248,11 @@ async function direct(body, actor) {
   const note = clean(body.note, 2000);
   if (!note) throw fail(400, "Tulis arahannya.");
   if (!migrated(row)) throw fail(503, NEEDS_MIGRATION);
-  if (!["new", "processing", "awaiting_acc", "revision", "approved"].includes(row.status)) throw fail(409, "Tiket ini tidak bisa diberi arahan baru pada status sekarang.");
+  if (!["new", "processing", "awaiting_acc", "revision", "approved"].includes(row.status)) throw fail(409, "Pengajuan ini tidak bisa diberi arahan baru pada status sekarang.");
   const last = rules.lastDirection(row, await eventsOf(row.id));
   const mine = { actor, action: "arahan", text: note, at: new Date().toISOString() };
   if (last && last.actor !== actor) {
-    return { item: await holdForOwner(row, "konflik", [last, mine]), message: "Arahan ini berbeda dari arahan " + WHO[last.actor] + ". Tiket ditahan sampai Owner memutuskan." };
+    return { item: await holdForOwner(row, "konflik", [last, mine]), message: "Arahan ini berbeda dari arahan " + WHO[last.actor] + ". Pengajuan ditahan sampai Owner memutuskan." };
   }
   if (actor === "piocheck") {
     return { item: await holdForOwner(row, "usulan", [mine]), message: "Usulan perubahan diteruskan ke Owner." };
@@ -268,7 +269,7 @@ async function setRecipients(body, actor) {
   if (!["new", "processing", "awaiting_acc", "revision", "approved", "done"].includes(row.status)) throw fail(409, "Daftar penerima tidak bisa diubah pada status sekarang.");
   const parsed = rules.parseRecipients(clean(body.recipients, 20000));
   if (parsed.invalid.length) throw fail(400, "Alamat tidak valid: " + parsed.invalid.slice(0, 3).join(", "));
-  if (parsed.tooMany) throw fail(400, "Maksimal 200 penerima per tiket.");
+  if (parsed.tooMany) throw fail(400, "Maksimal 200 penerima per pengajuan.");
   if (parsed.valid.join(",") === (row.recipients || []).join(",")) return { item: row, message: "Daftar penerima tidak berubah." };
   // Penerima berubah: pengesahan Owner gugur, materi yang sudah di-ACC kembali menunggu Owner.
   const acc = { ...(row.acc || {}) };
@@ -284,7 +285,7 @@ async function setRecipients(body, actor) {
 async function forward(body) {
   const row = await findTicket(clean(body.id, 36));
   if (row.kind !== "psdraft" || !["approved", "finalizing", "done"].includes(row.status)) throw fail(409, "Hanya brief PSDraft yang sudah di-ACC yang bisa dilanjutkan.");
-  if (!await forwardToMedia(row)) throw fail(409, "Tiket PSMedia untuk brief ini sudah ada.");
+  if (!await forwardToMedia(row)) throw fail(409, "Pengajuan PSMedia untuk brief ini sudah ada.");
   return { item: row, message: "PioBot meneruskan brief ke PSMedia." };
 }
 
@@ -292,8 +293,8 @@ async function create(body, actor) {
   const kind = clean(body.kind, 20);
   const title = clean(body.title, 200);
   const brief = clean(body.brief, 4000);
-  if (!KINDS[kind]) throw fail(400, "Jenis tiket tidak dikenal.");
-  if (!title) throw fail(400, "Judul tiket wajib diisi.");
+  if (!KINDS[kind]) throw fail(400, "Jenis tugas tidak dikenal.");
+  if (!title) throw fail(400, "Judul tugas wajib diisi.");
   const request = {
     brief,
     channel: clean(body.channel, 60) || "TikTok + YouTube Shorts",
@@ -333,11 +334,21 @@ async function readComplaints(since) {
   }
 }
 
+// Kegiatan kantor 3D per agen. null = supabase/piobot_kegiatan_agen.sql belum dijalankan.
+async function readActivity(since) {
+  try {
+    return await supabaseRequest("piobot_agent_activity?select=agent,action,peer,title,note,created_at&created_at=gte." + encodeURIComponent(since) + "&order=created_at.asc&limit=5000") || [];
+  } catch (error) {
+    if (error && [400, 404].includes(error.status)) return null;
+    throw error;
+  }
+}
+
 async function report(session) {
   const since = new Date(Date.now() - 8 * 86400000).toISOString();
-  const tickets = await supabaseRequest("piobot_tickets?select=id,kind,title,status,created_at,updated_at&order=updated_at.desc&limit=500") || [];
+  const tickets = await supabaseRequest("piobot_tickets?select=id,kind,title,status,created_by,request,created_at,updated_at&order=updated_at.desc&limit=500") || [];
   const events = await supabaseRequest("piobot_ticket_events?select=ticket_id,actor,action,note,created_at&created_at=gte." + encodeURIComponent(since) + "&order=created_at.desc&limit=1000") || [];
-  return dailyReport({ tickets, events: events.reverse(), complaints: await readComplaints(since), role: session.role });
+  return dailyReport({ tickets, events: events.reverse(), complaints: await readComplaints(since), activity: await readActivity(since), role: session.role });
 }
 
 module.exports = async function handler(req, res) {
@@ -380,7 +391,7 @@ async function handle(session, req, res) {
 
     const handlers = { approve: decide, revise: decide, reject: decide, decide: resolveHold, arahan: direct, recipients: setRecipients, forward };
     if (Object.prototype.hasOwnProperty.call(handlers, body.action)) {
-      if (!UUID.test(clean(body.id, 36))) return res.status(400).json({ error: "ID tiket tidak valid." });
+      if (!UUID.test(clean(body.id, 36))) return res.status(400).json({ error: "ID pengajuan tidak valid." });
       const { item, message } = await handlers[body.action](body, actor);
       return res.status(200).json({ item: ticketView(item, [], actor), message });
     }
@@ -390,7 +401,7 @@ async function handle(session, req, res) {
     if (error && error.expose) return res.status(error.status).json({ error: error.message });
     console.error("Tickets backend unavailable", error && error.status || error && error.name || "unknown");
     if (error && error.status === 404) return res.status(503).json({ error: "Migrasi supabase/pioassist_phase1.sql belum dijalankan." });
-    return res.status(503).json({ error: "Tiket belum tersambung ke database server." });
+    return res.status(503).json({ error: "Pengajuan belum tersambung ke database server." });
   }
 }
 

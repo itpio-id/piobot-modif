@@ -423,8 +423,15 @@ test("tombol aksi notifikasi kedaluwarsa 7 hari dan hanya berlaku di HP penerima
 
 test("laporan harian bisa dibuka dari aplikasi; PioCheck tidak melihat hitungan Urgent", async () => {
   reset();
-  complaint("urgent", { created_at: new Date(Date.now() - 3 * 3600_000).toISOString() });
-  complaint("hard", { created_at: new Date(Date.now() - 3 * 3600_000).toISOString() });
+  // Laporan hanya memuat periode yang sudah ditutup (21.00 WIB): keluhan dibuat 1 jam sebelum penutupan terakhir,
+  // supaya tes tidak bergantung pada jam berapa ia dijalankan.
+  const WIB = 7 * 3600_000;
+  const local = new Date(Date.now() + WIB);
+  let close = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 21) - WIB;
+  if (close > Date.now()) close -= 86400_000;
+  const at = new Date(close - 3600_000).toISOString();
+  complaint("urgent", { created_at: at });
+  complaint("hard", { created_at: at });
   const checker = await loginChecker();
   const owner = await loginOwner();
   const mine = await call("/api/app/report", { token: checker });

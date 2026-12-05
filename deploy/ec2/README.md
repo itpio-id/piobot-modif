@@ -80,6 +80,14 @@ Urutannya penting. Sebelum langkah 1, web lama tetap jalan; web baru tanpa langk
 3. `./n8n-workflows.sh` (router baru + workflow `pbAccSubmit00001`).
 4. Salin `deploy/ec2/hermes3d/tim-pio.json` ke `/opt/hermes3d-kit/`, lalu
    `sudo bash /opt/hermes3d-kit/pasang-ulang.sh` (instruksi PioBot mengajukan hasil kantor ke ACC Gate).
+
+### Laporan per agen + jalur lewat kepala divisi
+
+1. Supabase SQL Editor: jalankan `supabase/piobot_kegiatan_agen.sql` (sesudah `piobot_blueprint_acc.sql`; aman diulang).
+2. Web baru + `docker compose restart hermes-agent` (skrip `acc_ajukan.py` dan skill baru).
+3. `./n8n-workflows.sh` (workflow `pbKegiatan000001` + `pbAccSubmit00001` yang mewajibkan kepala divisi).
+4. `sudo cp -r ~/pioassist/deploy/ec2/hermes3d/. /opt/hermes3d-kit/`, lalu
+   `sudo bash /opt/hermes3d-kit/pasang-ulang.sh` (adapter dengan pencatat kegiatan dan `tim-pio.json` baru).
 5. Cek: `node scripts/audit-blueprint.cjs --live --json` di kontainer web.
 
 ## Cek kesehatan

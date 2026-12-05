@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0c1115">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/piobot-32.png">
 <title>ACC Gate PioAssist</title>
-<meta name="description" content="Tiket PioAssist: draf PioSales, PioStudio, dan PioLearn menunggu ACC Owner atau PioCheck.">
+<meta name="description" content="Pengajuan PioAssist: draf PioSales, PioStudio, dan PioLearn menunggu ACC Owner atau PioCheck.">
 <style>
 :root{--bg:#0b1014;--surface:#11191f;--surface2:#172229;--line:#25343c;--ink:#eef4f4;--muted:#96a9ae;--mint:#75efc0;--blue:#82b9ff;--gold:#e2b47a;--danger:#ff8b83;--input-bg:#0b1216;--soft-border:#304149;--radius:16px}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f2f6f7;--surface:#fff;--surface2:#f3f7f8;--line:#d5e0e3;--ink:#182b32;--muted:#4d626a;--mint:#087f66;--blue:#347ac4;--gold:#835710;--danger:#b73530;--input-bg:#fbfcfd;--soft-border:#c7d5d9}}
@@ -72,6 +72,15 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
 .ask strong{color:var(--gold);font-size:13px}
 .ask ol{margin:6px 0 0;padding-left:20px;font-size:14px}
 .pill.auto{border-color:var(--mint);color:var(--mint)}
+.div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--surface2)}
+.div.warn{border-color:var(--gold)}
+.div-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
+.agent{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 6px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.agent:first-of-type{border-top:0}
+.agent .who{font-weight:600}
+.agent .who small{font-weight:400;color:var(--muted)}
+.agent ul{grid-column:2;margin:2px 0 0;padding-left:16px;color:var(--muted);font-size:12px}
+.agent.warn .st{color:var(--gold)}
 @media(max-width:640px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -102,7 +111,7 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
   </section>
 
   <section class="card" id="create-card" hidden>
-    <h2>Tiket baru untuk agen</h2>
+    <h2>Tugas baru untuk agen</h2>
     <form id="create" class="grid">
       <label>Jenis
         <select name="kind" required>
@@ -138,8 +147,8 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
   </section>
 
   <section class="card" id="list-card" hidden>
-    <h2>Tiket</h2>
-    <p class="meta">Hak ACC: PioCheck cukup untuk media, brief, jawaban, dan quotation. Rencana posting, quotation yang barang/jumlah/harganya berubah, dan usulan perubahan menunggu Owner. Materi PioLearn perlu keduanya.</p>
+    <h2>Pengajuan agen</h2>
+    <p class="meta">Hasil kerja PioBot dan tim divisi yang menunggu ACC. Sebutan "tiket" hanya untuk keluhan pelanggan itpio.id. Hak ACC: PioCheck cukup untuk media, brief, jawaban, dan quotation. Rencana posting, quotation yang barang/jumlah/harganya berubah, dan usulan perubahan menunggu Owner. Materi PioLearn perlu keduanya.</p>
     <p class="meta">Autopilot: PioStudio menyiapkan draf konten tiap Senin, Rabu, Jumat dan PioLearn menyiapkan materi kelas tiap Selasa, Kamis (08.00 WIB). Kalau agen ragu, pertanyaannya muncul di kotak kuning; jawab di kolom catatan lalu tekan Revisi.</p>
     <div class="tabs" id="tabs">
       <button type="button" data-f="awaiting_acc" class="on">Menunggu ACC</button>
@@ -223,7 +232,7 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
 
   const short = v => v.length > 600 ? v.slice(0, 600) + "…" : v;
 
-  // Tiket yang ditahan: Owner melihat tiap arahan dan memutuskan.
+  // Pengajuan yang ditahan: Owner melihat tiap arahan dan memutuskan.
   function holdBox(t) {
     const hold = t.status === "ditahan_owner" && t.hold;
     if (!hold) return "";
@@ -260,7 +269,7 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
   function render() {
     for (const b of document.querySelectorAll("#tabs button")) b.classList.toggle("on", b.dataset.f === filter);
     const shown = items.filter(t => filter === "all" || (filter === "active" ? ACTIVE.includes(t.status) : filter === "closed" ? CLOSED.includes(t.status) : HUMAN.includes(t.status)));
-    if (!shown.length) { $("#list").innerHTML = '<div class="empty">Tidak ada tiket di sini.</div>'; return; }
+    if (!shown.length) { $("#list").innerHTML = '<div class="empty">Tidak ada pengajuan di sini.</div>'; return; }
     $("#list").innerHTML = shown.map(t => `
       <article class="ticket" data-id="${esc(t.id)}" data-version="${esc(t.version)}">
         <div class="top"><strong>${esc(t.title)}</strong><span class="pill ${esc(t.status)}">${esc(LABEL[t.status] || t.status)}</span>${t.version ? `<span class="pill">v${esc(t.version)}</span>` : ""}${t.request && t.request.auto ? '<span class="pill auto">otomatis</span>' : ""}</div>
@@ -274,7 +283,7 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
         ${recipientBox(t)}
         ${t.status === "awaiting_acc" ? decisionBox(t) : ""}
         ${t.kind === "psdraft" && ["approved", "finalizing", "done"].includes(t.status) && !t.forwarded ? '<div class="actions"><button class="btn primary" data-a="forward" type="button">Lanjut ke PSMedia</button></div>' : ""}
-        ${["new", "processing", "revision", "approved"].includes(t.status) ? `<details><summary>Beri arahan lain</summary><div class="box"><textarea data-f="arahan" placeholder="Arahan baru. Bila berbeda dengan arahan orang lain, tiket ditahan untuk putusan Owner." maxlength="2000"></textarea><div><button class="btn warn" data-a="arahan" type="button">Kirim arahan</button></div></div></details>` : ""}
+        ${["new", "processing", "revision", "approved"].includes(t.status) ? `<details><summary>Beri arahan lain</summary><div class="box"><textarea data-f="arahan" placeholder="Arahan baru. Bila berbeda dengan arahan orang lain, pengajuan ditahan untuk putusan Owner." maxlength="2000"></textarea><div><button class="btn warn" data-a="arahan" type="button">Kirim arahan</button></div></div></details>` : ""}
         ${t.events && t.events.length ? `<details><summary>Riwayat (${t.events.length})</summary><ul class="log">${t.events.map(e => `<li>${esc(when(e.at))} · ${esc(WHO[e.actor] || e.actor)} · ${esc(e.action)}${e.version ? " · v" + esc(e.version) : ""}${e.note ? " — " + esc(e.note) : ""}</li>`).join("")}</ul></details>` : ""}
         <div class="status" role="status"></div>
       </article>`).join("");
@@ -315,20 +324,40 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
   const seenKey = "acc-report-seen";
   const seen = () => { try { return localStorage.getItem(seenKey) || ""; } catch { return ""; } };
   const listOf = (title, rows) => rows.length ? `<h3>${esc(title)} (${rows.length})</h3><ul>${rows.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : "";
+  const ROLE = { piobot: "pengawas kepala divisi", kepala: "kepala divisi", staf: "staf" };
+  function agentRow(a) {
+    const warn = a.level !== "ok";
+    const items = [...a.final.map(t => "Final: " + t), ...a.izin.map(t => "Izin kecil: " + t), ...a.flags].slice(0, 8);
+    return `<div class="agent ${warn ? "warn" : ""}"><span>${warn ? "⚠️" : "✅"}</span><div><span class="who">${esc(a.name)} <small>${esc(ROLE[a.role] || a.role)}</small></span> · <span class="st">${esc(a.status)}</span></div>${items.length ? `<ul>${items.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div>`;
+  }
+  function teamSection(team) {
+    if (!report.activityReady) return '<div class="ask"><strong>Kegiatan per agen belum lengkap</strong><div class="meta">Catatan kegiatan kantor 3D belum aktif: jalankan supabase/piobot_kegiatan_agen.sql di Supabase dan pasang ulang adapter kantor 3D. Sementara ini hanya pengajuan ACC Gate yang terhitung.</div></div>' + (team ? teamBody(team) : "");
+    return team ? teamBody(team) : "";
+  }
+  function teamBody(team) {
+    const piobot = team.agents.find(a => a.role === "piobot");
+    const divs = team.divisions.map(d => `<div class="div ${d.ok ? "" : "warn"}"><div class="div-head"><strong>${esc(d.name)}</strong><span class="pill ${d.ok ? "done" : "awaiting_acc"}">${d.ok ? "✅" : "⚠️"} ${esc(d.text)}</span></div>${team.agents.filter(a => a.division === d.id).map(agentRow).join("")}</div>`).join("");
+    return `<h3>Kegiatan per agen</h3><div class="meta">Jalur kerja: staf → kepala divisi (memeriksa) → PioBot → Owner/PioCheck. ⚠️ = perlu kamu koreksi. Target: tiap divisi minimal 1 tugas selesai sampai final per hari.</div>
+      <div class="div">${agentRow(piobot)}</div>${divs}
+      ${listOf("Alur kerja yang salah / teguran PioBot", team.flow)}
+      ${listOf("Izin kecil yang diputuskan kepala divisi (untuk audit)", team.izin)}`;
+  }
   function renderReport() {
     const day = report.reports.find(r => r.id === $("#report-day").value) || report.reports[0];
     const c = day.complaints;
     const prio = Object.entries(c.byPriority).map(([k, n]) => k + " " + n).join(", ");
     $("#report-body").innerHTML = `
       <div class="meta">${esc(when(day.from))} sampai ${esc(when(day.to))}</div>
-      <div class="stats"><span class="pill">${day.created.length} tugas baru</span><span class="pill">${day.drafted.length} draf</span><span class="pill done">${day.done.length} selesai</span><span class="pill ${day.failed.length ? "failed" : ""}">${day.failed.length} gagal</span><span class="pill">${c.total} chat pelanggan${prio ? " (" + esc(prio) + ")" : ""}</span></div>
+      ${teamSection(day.team)}
+      <h3>Pengajuan ACC Gate</h3>
+      <div class="stats"><span class="pill">${day.created.length} pengajuan baru</span><span class="pill">${day.drafted.length} draf</span><span class="pill done">${day.done.length} selesai</span><span class="pill ${day.failed.length ? "failed" : ""}">${day.failed.length} gagal</span><span class="pill">${c.total} chat pelanggan${prio ? " (" + esc(prio) + ")" : ""}</span></div>
       ${listOf("Keputusan dan arahan", day.decisions.map(d => (WHO[d.actor] || d.actor) + " " + d.text + ": " + d.title + (d.note ? " (" + short(d.note) + ")" : "")))}
       ${listOf("Draf baru dari agen", day.drafted)}
       ${listOf("Selesai", day.done)}
       ${listOf("Gagal", day.failed)}
       ${listOf("Saat ini menunggu putusan Owner", report.held.map(t => t.title + " · " + t.hours + " jam"))}
       ${listOf("Saat ini menunggu ACC", report.waiting.map(t => t.title + " · " + t.hours + " jam"))}
-      ${!day.decisions.length && !day.drafted.length && !day.done.length ? '<div class="empty">Tidak ada kegiatan tiket pada periode ini.</div>' : ""}`;
+      ${!day.decisions.length && !day.drafted.length && !day.done.length ? '<div class="empty">Tidak ada pengajuan pada periode ini.</div>' : ""}`;
   }
   async function loadReport() {
     try {
@@ -382,7 +411,7 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     buttons.forEach(x => x.disabled = true);
     try {
       const data = await api("POST", body);
-      status.textContent = data.message || (action === "approve" ? "Di-ACC. Agen akan memfinalisasi." : action === "revise" ? "Dikirim balik ke agen untuk revisi." : action === "reject" ? "Tiket ditolak." : "Tersimpan.");
+      status.textContent = data.message || (action === "approve" ? "Di-ACC. Agen akan memfinalisasi." : action === "revise" ? "Dikirim balik ke agen untuk revisi." : action === "reject" ? "Pengajuan ditolak." : "Tersimpan.");
       setTimeout(() => load(true), 1500);
     } catch (err) {
       status.textContent = err.message;
@@ -397,7 +426,7 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     st.textContent = "Mengirim…";
     try {
       await api("POST", { action: "create", ...Object.fromEntries(f) });
-      st.textContent = "Tiket terkirim. Agen mengambilnya dalam ±1 menit.";
+      st.textContent = "Tugas terkirim. Agen mengambilnya dalam ±1 menit.";
       e.target.reset(); syncForm();
       filter = "active"; load(true);
     } catch (err) { st.textContent = err.message; }
