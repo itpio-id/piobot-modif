@@ -55,6 +55,7 @@ function test1(value, raw) {
   const [op, ...rest] = raw.split(".");
   const arg = rest.join(".");
   if (op === "eq") return String(value) === arg;
+  if (op === "neq") return String(value) !== arg;
   if (op === "in") return arg.slice(1, -1).split(",").includes(String(value));
   if (op === "gt") return String(value) > arg || (typeof value === "number" && value > Number(arg));
   if (op === "gte") return String(value) >= arg;
@@ -294,6 +295,46 @@ test("sandi PioCheck diganti atau akun dinonaktifkan: semua HP-nya keluar", asyn
   accounts.checkers.get("cek").updated_at = "v1";
   accounts.checkers.get("cek").active = false;
   assert.equal((await call("/api/app/me", { token })).statusCode, 401);
+});
+
+test("satu HP satu sesi: login baru di HP yang sama mencabut sesi lamanya, HP lain tidak tersentuh", async () => {
+  reset();
+  const samePhone = "a".repeat(64);
+  const checkerToken = await loginChecker({ ...DEVICE, name: "Xiaomi 23049PCD8G", installId: samePhone });
+  const otherToken = await loginOwner({ ...DEVICE, name: "Xiaomi 23049PCD8G", installId: "b".repeat(64) });
+  const ownerToken = await loginOwner({ ...DEVICE, name: "Xiaomi 23049PCD8G", installId: samePhone });
+  assert.equal((await call("/api/app/me", { token: checkerToken })).statusCode, 401, "sesi lama di HP yang sama dicabut");
+  assert.equal((await call("/api/app/me", { token: otherToken })).statusCode, 200, "HP lain dengan model sama tetap masuk");
+  const list = await call("/api/app/devices", { token: ownerToken });
+  assert.equal(list.payload.devices.length, 2);
+  assert.equal(list.payload.devices.filter(d => d.current).length, 1);
+  assert.match(db.piobot_app_devices.find(d => d.role === "piocheck").revoked_by, /HP yang sama/);
+});
+
+test("sesi lama tanpa penanda HP dirapikan saat aplikasi baru mengirim penandanya", async () => {
+  reset();
+  const oldToken = await loginChecker({ ...DEVICE, name: "Xiaomi", installId: "c".repeat(64) });
+  const token = await loginOwner({ ...DEVICE, name: "Xiaomi" });
+  assert.equal((await call("/api/app/me", { token: oldToken })).statusCode, 200);
+  const res = await call("/api/app/fcm", { token, body: { fcmToken: "fcm-token-baru-0123456789abcdef", installId: "c".repeat(64) } });
+  assert.equal(res.statusCode, 200);
+  assert.equal((await call("/api/app/me", { token: oldToken })).statusCode, 401);
+  assert.equal((await call("/api/app/me", { token })).statusCode, 200);
+  assert.equal(require("../api/_lib/app/devices").installId("bukan-penanda"), null);
+});
+
+test("kolom install_id belum dibuat di database: login dan token FCM tetap jalan", async () => {
+  reset();
+  const real = integrations.supabaseRequest;
+  integrations.supabaseRequest = async (path, options = {}) => {
+    if (/install_id/.test(path) || /install_id/.test(options.body || "")) throw Object.assign(new Error("Could not find the 'install_id' column of 'piobot_app_devices' in the schema cache"), { status: 400 });
+    return real(path, options);
+  };
+  try {
+    const token = await loginOwner({ ...DEVICE, installId: "d".repeat(64) });
+    assert.equal((await call("/api/app/fcm", { token, body: { fcmToken: "fcm-token-baru-0123456789abcdef", installId: "d".repeat(64) } })).statusCode, 200);
+    assert.equal((await call("/api/app/me", { token })).statusCode, 200);
+  } finally { integrations.supabaseRequest = real; }
 });
 
 test("keluar dari aplikasi mencabut token HP itu", async () => {

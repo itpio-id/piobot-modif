@@ -24,6 +24,9 @@ create table if not exists public.piobot_app_devices (
   revoked_by text
 );
 create index if not exists piobot_app_devices_active_idx on public.piobot_app_devices (role) where revoked_at is null;
+-- Penanda HP (hash ANDROID_ID): satu HP satu sesi aktif.
+alter table public.piobot_app_devices add column if not exists install_id text;
+create index if not exists piobot_app_devices_install_idx on public.piobot_app_devices (install_id) where revoked_at is null;
 
 -- Notifikasi yang dikirim ke HP. received_at diisi aplikasi ("notif diterima").
 -- Urgent/Hard yang belum diterima 10 menit dikirim ulang oleh /api/cron/reminders.

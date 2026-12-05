@@ -37,7 +37,7 @@ class PioMessagingService : FirebaseMessagingService() {
         store.pendingFcmToken = token
         if (store.token == null) return
         try {
-            Api(applicationContext).postBlocking("fcm", JSONObject().put("fcmToken", token).put("appVersion", BuildConfig.VERSION_NAME))
+            Api(applicationContext).postBlocking("fcm", JSONObject().put("fcmToken", token).put("appVersion", BuildConfig.VERSION_NAME).put("installId", Api.installId(applicationContext) ?: JSONObject.NULL))
         } catch (_: Exception) {
             // Dicoba lagi oleh HeartbeatWorker.
         }

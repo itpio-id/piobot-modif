@@ -232,8 +232,8 @@ class MainActivity : FragmentActivity() {
 
     @Composable
     private fun Home() {
-        // Urutan menu bawah. Indeks dipakai di bawah: 0 Keluhan, 1 Tugas agen, 2 Chat, 3 Laporan, 4 HP & Akun.
-        val tabs = listOf("Keluhan", "Tugas agen", "Chat", "Laporan", "HP & Akun")
+        // Urutan menu bawah. Indeks dipakai di bawah: 0 Keluhan, 1 Tugas, 2 Chat, 3 Laporan, 4 Akun.
+        val tabs = listOf("Keluhan", "Tugas", "Chat", "Laporan", "Akun")
         var tab by remember { mutableStateOf(0) }
         val snackbar = remember { SnackbarHostState() }
         LaunchedEffect(Unit) { PioApp.inAppNotices.collect { snackbar.showSnackbar(it) } }

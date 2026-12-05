@@ -7,7 +7,7 @@
 //   GET/POST owner-password { password }                Owner (web atau HP): status / buat / ganti sandi aplikasi
 //   POST logout                                         HP ini keluar (token dicabut)
 //   GET  me                                             siapa yang login di HP ini
-//   POST fcm               { fcmToken }                 simpan/ganti token FCM HP ini
+//   POST fcm               { fcmToken, installId }      simpan/ganti token FCM HP ini (+ rapikan sesi lama HP ini)
 //   POST heartbeat         { foreground }               tanda aktif (aplikasi terbuka = tiap 1 menit)
 //   POST receipt           { id }                       tanda "notif diterima"
 //   GET/POST devices       { id, action: "revoke" }     daftar HP + cabut HP (juga dari PioAssist web)
@@ -185,6 +185,7 @@ async function appRoute(action, req, res, body) {
     const token = devices.fcmToken(body.fcmToken);
     if (!token) throw fail(400, "Token notifikasi tidak valid.");
     await devices.updateDevice(device.id, { fcm_token: token, ...(body.appVersion ? { app_version: String(body.appVersion).slice(0, 30) } : {}) });
+    if (body.installId) await devices.claimInstall(device.id, body.installId).catch(error => console.error("[app] penanda HP gagal disimpan:", error.message));
     return res.status(200).json({ ok: true });
   }
   if (action === "heartbeat") {

@@ -24,7 +24,7 @@ import androidx.core.view.WindowCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Warna PioAssist (acc.html :root). Bawaan ikut tema HP; bisa dipaksa terang atau gelap di HP & Akun.
+// Warna PioAssist (acc.html :root). Bawaan ikut tema HP; bisa dipaksa terang atau gelap di menu Akun.
 private val Dark = darkColorScheme(
     background = Color(0xFF0B1014), surface = Color(0xFF11191F), surfaceVariant = Color(0xFF172229),
     onBackground = Color(0xFFEEF4F4), onSurface = Color(0xFFEEF4F4), onSurfaceVariant = Color(0xFF96A9AE),

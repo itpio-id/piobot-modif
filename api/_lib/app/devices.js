@@ -15,6 +15,14 @@ function clean(value, max) {
   return String(value == null ? "" : value).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 }
 
+// Penanda HP (hash ANDROID_ID dari aplikasi): sama untuk satu HP walau aplikasi dipasang ulang atau akun berganti.
+function installId(value) {
+  const id = String(value || "").trim().toLowerCase();
+  return /^[0-9a-f]{32,64}$/.test(id) ? id : null;
+}
+// Kolom install_id belum dibuat (SQL belum dijalankan): fitur "satu HP satu sesi" dilewati, login tetap jalan.
+const noInstallColumn = error => /install_id/.test(String(error && error.message || ""));
+
 function fcmToken(value) {
   const token = String(value || "").trim();
   return /^[\w:.-]{20,4096}$/.test(token) ? token : null;
@@ -24,16 +32,19 @@ function fcmToken(value) {
 async function createDevice(account, device = {}) {
   const token = "pio_" + crypto.randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000).toISOString();
-  const rows = await integrations.supabaseRequest("piobot_app_devices", {
-    method: "POST", headers: { Prefer: "return=representation" },
-    body: JSON.stringify({
-      token_hash: hash(token), role: account.role, email: account.email || null, username: account.username || null,
-      credential_updated_at: account.credential_updated_at || null, name: clean(device.name, 60) || "HP Android",
-      app_version: clean(device.appVersion, 30) || null, fcm_token: fcmToken(device.fcmToken), expires_at: expires
-    })
-  });
+  const record = {
+    token_hash: hash(token), role: account.role, email: account.email || null, username: account.username || null,
+    credential_updated_at: account.credential_updated_at || null, name: clean(device.name, 60) || "HP Android",
+    app_version: clean(device.appVersion, 30) || null, fcm_token: fcmToken(device.fcmToken), expires_at: expires
+  };
+  const install = installId(device.installId);
+  const insert = body => integrations.supabaseRequest("piobot_app_devices", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(body) });
+  let rows;
+  try { rows = await insert(install ? { ...record, install_id: install } : record); }
+  catch (error) { if (!install || !noInstallColumn(error)) throw error; rows = await insert(record); }
   const row = rows && rows[0];
   if (!row) throw Object.assign(new Error("HP gagal didaftarkan."), { status: 503 });
+  if (install && row.install_id) await retireOtherSessions(row.id, install);
   return { token, expiresAt: expires, deviceId: row.id, row };
 }
 
@@ -63,6 +74,29 @@ async function deviceSession(req) {
     await integrations.supabaseRequest("piobot_app_devices?id=eq." + device.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ last_seen_at: new Date().toISOString() }) }).catch(() => {});
   }
   return { session: { ...session, device: { id: device.id, name: device.name, role: device.role } }, device };
+}
+
+// Satu HP = satu sesi aktif: login baru di HP yang sama (mis. dulu PioCheck, sekarang Owner, atau aplikasi
+// dipasang ulang) mencabut sesi lama HP itu, jadi daftar "HP terdaftar" tidak berisi HP yang sama dua kali.
+async function retireOtherSessions(id, install) {
+  const rows = await integrations.supabaseRequest("piobot_app_devices?install_id=eq." + install + "&revoked_at=is.null&id=neq." + id, {
+    method: "PATCH", headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ revoked_at: new Date().toISOString(), revoked_by: "login baru di HP yang sama", fcm_token: null })
+  });
+  return rows ? rows.length : 0;
+}
+
+// Sesi yang dibuat sebelum aplikasi mengirim penanda HP: simpan penandanya, lalu rapikan sesi lama HP itu.
+async function claimInstall(id, value) {
+  const install = installId(value);
+  if (!install) return 0;
+  try {
+    await integrations.supabaseRequest("piobot_app_devices?id=eq." + id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ install_id: install }) });
+    return await retireOtherSessions(id, install);
+  } catch (error) {
+    if (noInstallColumn(error)) return 0;
+    throw error;
+  }
 }
 
 async function updateDevice(id, changes) {
@@ -104,4 +138,4 @@ async function revokeDevice(session, id, by) {
   return rows[0];
 }
 
-module.exports = { SESSION_DAYS, createDevice, deviceSession, updateDevice, listDevices, revokeDevice, deviceView, fcmToken, hash, bearer };
+module.exports = { SESSION_DAYS, createDevice, claimInstall, installId, deviceSession, updateDevice, listDevices, revokeDevice, deviceView, fcmToken, hash, bearer };

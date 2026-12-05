@@ -2,6 +2,7 @@ package id.itpio.piobot
 
 import android.content.Context
 import android.os.Build
+import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -11,6 +12,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.security.MessageDigest
 
 class ApiException(val status: Int, message: String, val code: String? = null) : Exception(message)
 
@@ -69,6 +71,7 @@ class Api(private val context: Context) {
         .put("name", (Build.MANUFACTURER.replaceFirstChar { it.uppercase() } + " " + Build.MODEL).take(60))
         .put("appVersion", BuildConfig.VERSION_NAME)
         .put("fcmToken", store.pendingFcmToken ?: JSONObject.NULL)
+        .put("installId", installId(context) ?: JSONObject.NULL)
 
     suspend fun config() = withContext(Dispatchers.IO) { request("GET", "config", auth = false) }
 
@@ -112,6 +115,16 @@ class Api(private val context: Context) {
     private fun enc(value: String) = URLEncoder.encode(value, "UTF-8")
 
     companion object {
+        /**
+         * Penanda HP untuk server: hash SHA-256 ANDROID_ID (ANDROID_ID-nya sendiri tidak dikirim). Tetap sama walau
+         * aplikasi dipasang ulang atau akun berganti, jadi server bisa mencabut sesi lama HP yang sama.
+         */
+        fun installId(context: Context): String? = try {
+            val raw = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+            if (raw.isNullOrBlank()) null
+            else MessageDigest.getInstance("SHA-256").digest(("piobot:" + raw).toByteArray()).joinToString("") { "%02x".format(it) }
+        } catch (_: Exception) { null }
+
         /** Server mencabut sesi (HP dicabut dari web, sandi diganti, atau kedaluwarsa). */
         val signedOut = MutableSharedFlow<String>(extraBufferCapacity = 1)
         val signedOutEvents = signedOut.asSharedFlow()

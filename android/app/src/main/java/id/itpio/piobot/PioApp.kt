@@ -49,7 +49,7 @@ class PioApp : Application() {
                     if (store.token == null) return@addOnSuccessListener
                     Thread {
                         try {
-                            Api(context).postBlocking("fcm", JSONObject().put("fcmToken", token).put("appVersion", BuildConfig.VERSION_NAME))
+                            Api(context).postBlocking("fcm", JSONObject().put("fcmToken", token).put("appVersion", BuildConfig.VERSION_NAME).put("installId", Api.installId(context) ?: JSONObject.NULL))
                         } catch (_: Exception) { }
                     }.start()
                 }

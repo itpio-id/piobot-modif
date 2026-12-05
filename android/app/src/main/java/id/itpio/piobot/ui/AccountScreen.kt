@@ -108,7 +108,7 @@ private fun Step(title: String, text: String, action: @Composable () -> Unit) {
     }
 }
 
-/** HP & Akun: siapa yang login, HP terdaftar (bisa dicabut), status notifikasi, tema, keluar. */
+/** Akun: siapa yang login, HP terdaftar (bisa dicabut), status notifikasi, tema, keluar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountScreen(api: Api, themeMode: String, onTheme: (String) -> Unit, onGuide: () -> Unit, onSignOut: () -> Unit) {
@@ -122,7 +122,8 @@ fun AccountScreen(api: Api, themeMode: String, onTheme: (String) -> Unit, onGuid
     fun load() = scope.launch {
         try {
             val data = api.get("devices")
-            devices = data.optJSONArray("devices").objects(); warning = data.optString("warning")
+            // HP ini selalu di atas; sesi lama HP yang sama sudah dicabut server (satu HP satu sesi).
+            devices = data.optJSONArray("devices").objects().sortedByDescending { it.optBoolean("current") }; warning = data.optString("warning")
         } catch (e: ApiException) { message = e.message ?: "Gagal memuat." }
     }
     LaunchedEffect(Unit) { load() }
