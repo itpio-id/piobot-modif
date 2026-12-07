@@ -1,5 +1,5 @@
 diff --git a/server/hermes-gateway-adapter.js b/server/hermes-gateway-adapter.js
-index e0e1eb9..c9d706c 100644
+index e0e1eb9..6a03411 100644
 --- a/server/hermes-gateway-adapter.js
 +++ b/server/hermes-gateway-adapter.js
 @@ -241,8 +241,20 @@ const activeSendEventFns = new Set();
@@ -78,7 +78,7 @@ index e0e1eb9..c9d706c 100644
    saveHistoryToDisk();
  }
  
-@@ -814,6 +853,245 @@ async function runAgenticLoop({ sessionKey, agentId, userMessage, model, tools,
+@@ -814,6 +853,319 @@ async function runAgenticLoop({ sessionKey, agentId, userMessage, model, tools,
    return finalText;
  }
  
@@ -109,8 +109,82 @@ index e0e1eb9..c9d706c 100644
 +  return agentRegistry.get(agentId)?.parentId === AGENT_ID ? "kepala" : "staf";
 +}
 +
++// Gelembung kantor untuk kegiatan tim: tiap kegiatan diucapkan oleh agen yang melakukannya (event office.speech,
++// hanya untuk kantor yang sedang terbuka; Hermes3D membuang yang lebih tua dari 20 detik). Kerja dari luar kantor
++// (Router Tiket n8n: PioStudio, PioLearn, PioBot CS) masuk lewat POST /kegiatan di jaringan Docker (startSpeechInbox).
++const SPEECH_HOST = (process.env.HERMES3D_SPEECH_HOST || "").trim();
++const SPEECH_PORT = parseInt(process.env.HERMES3D_SPEECH_PORT || "18790", 10);
++
++function speechFor(item) {
++  const clip = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
++  const officeId = (v) => { const id = clip(v, 40).toLowerCase(); return id === "piobot" ? AGENT_ID : id; };
++  const nameOf = (id) => agentRegistry.get(id)?.name || id;
++  const agent = officeId(item.agent);
++  const peer = officeId(item.peer);
++  const title = clip(item.title, 160);
++  const say = (speaker, text) => (agentRegistry.has(speaker) && title ? { id: speaker, name: nameOf(speaker), text } : null);
++  switch (item.action) {
++    case "kerja": return say(agent, `Sedang mengerjakan: ${title}`);
++    case "selesai": return say(agent, `Selesai, menunggu ACC: ${title}`);
++    case "tugas": return peer && peer !== "pengguna" ? say(peer, `Tugas untuk ${nameOf(agent)}: ${title}`) : null;
++    case "teguran": return say(peer, `Teguran untuk ${nameOf(agent)}: ${title}`);
++    case "laporan": return say(agent, peer ? `Laporan ke ${nameOf(peer)}: ${title}` : `Laporan: ${title}`);
++    case "gagal": return say(agent, `Belum berhasil: ${title}`);
++    case "periksa": {
++      const who = String(item.peer || "").split(",").map(officeId).filter((id) => agentRegistry.has(id)).map(nameOf);
++      return say(agent, who.length ? `Memeriksa laporan ${who.join(", ")}: ${title}` : `Memeriksa: ${title}`);
++    }
++    case "final": return item.peer ? null : say(agent, `Final: ${title}`);
++    case "izin": return say(agent, `Izin kecil: ${title}`);
++    default: return null;
++  }
++}
++
++function broadcastSpeech(items) {
++  if (!activeSendEventFns.size || !Array.isArray(items)) return;
++  const atMs = Date.now();
++  for (const item of items.slice(0, 20)) {
++    const speech = item && typeof item === "object" ? speechFor(item) : null;
++    if (speech) broadcastEvent({ type: "event", event: "office.speech", payload: { agentId: speech.id, name: speech.name, text: speech.text, atMs } });
++  }
++}
++
++// POST /kegiatan {items:[{agent, action, peer, title}]} dari n8n, dengan secret webhook yang sama (x-piobot-webhook-secret).
++// Hanya menyiarkan gelembung; pencatatan untuk Laporan harian tetap lewat webhook pio-kegiatan.
++function startSpeechInbox() {
++  if (!SPEECH_HOST || !ACTIVITY_SECRET) return;
++  const secret = Buffer.from(ACTIVITY_SECRET);
++  const server = http.createServer((req, res) => {
++    const reply = (status, text) => { if (!res.writableEnded) { res.writeHead(status, { "Content-Type": "text/plain" }); res.end(`${text}\n`); } };
++    if (req.method !== "POST" || req.url !== "/kegiatan") return reply(404, "not found");
++    const given = Buffer.from(String(req.headers["x-piobot-webhook-secret"] || ""));
++    if (given.length !== secret.length || !require("crypto").timingSafeEqual(given, secret)) return reply(401, "unauthorized");
++    const chunks = [];
++    let size = 0;
++    req.on("data", (chunk) => {
++      size += chunk.length;
++      if (size > 64 * 1024) { reply(413, "too large"); req.destroy(); } else chunks.push(chunk);
++    });
++    req.on("end", () => {
++      let body;
++      try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return reply(400, "bad json"); }
++      broadcastSpeech(Array.isArray(body?.items) ? body.items : []);
++      reply(200, "ok");
++    });
++  });
++  server.requestTimeout = 10000;
++  // Jaringan Docker bisa belum ada saat adapter mulai (boot): coba lagi tiap 30 detik.
++  server.on("error", (err) => {
++    console.error(`[hermes-adapter] Kotak kegiatan ${SPEECH_HOST}:${SPEECH_PORT} belum bisa dibuka:`, sanitizeErrorMessage(err));
++    setTimeout(() => server.listen(SPEECH_PORT, SPEECH_HOST), 30000).unref();
++  });
++  server.on("listening", () => console.log(`[hermes-adapter] ✓ Kotak kegiatan kantor: http://${SPEECH_HOST}:${SPEECH_PORT}/kegiatan`));
++  server.listen(SPEECH_PORT, SPEECH_HOST);
++}
++
 +// Catat kegiatan ke Supabase lewat webhook n8n (supabase/piobot_kegiatan_agen.sql). Tidak pernah menahan chat.
 +function logActivity(items) {
++  broadcastSpeech(items);
 +  if (!ACTIVITY_SECRET || !ACTIVITY_URL || !items.length) return;
 +  const id = (v) => (v === AGENT_ID ? "piobot" : String(v || ""));
 +  const clip = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -324,7 +398,7 @@ index e0e1eb9..c9d706c 100644
  // ---------------------------------------------------------------------------
  // Frame builders
  // ---------------------------------------------------------------------------
-@@ -905,7 +1183,7 @@ async function handleMethod(method, params, id, sendEvent) {
+@@ -905,7 +1257,7 @@ async function handleMethod(method, params, id, sendEvent) {
          const settings = sessionSettings.get(sessionKey) || {};
          return {
            key: sessionKey, agentId: agent.id,
@@ -333,7 +407,7 @@ index e0e1eb9..c9d706c 100644
            displayName: "Main",
            origin: { label: agent.name, provider: "hermes" },
            model: settings.model || agent.settings?.model || HERMES_MODEL,
-@@ -922,10 +1200,11 @@ async function handleMethod(method, params, id, sendEvent) {
+@@ -922,10 +1274,11 @@ async function handleMethod(method, params, id, sendEvent) {
        const previews = keys.map((key) => {
          const history = getHistory(key);
          if (history.length === 0) return { key, status: "empty", items: [] };
@@ -346,7 +420,7 @@ index e0e1eb9..c9d706c 100644
          }));
          return { key, status: "ok", items };
        });
-@@ -993,11 +1272,17 @@ async function handleMethod(method, params, id, sendEvent) {
+@@ -993,11 +1346,17 @@ async function handleMethod(method, params, id, sendEvent) {
            // Only the orchestrator gets team management tools
            const tools = isOrchestrator ? TEAM_TOOLS : [];
  
@@ -369,3 +443,8 @@ index e0e1eb9..c9d706c 100644
  
            if (aborted) {
              emitChat("aborted", {});
+@@ -1277,3 +1636,4 @@ function startAdapter() {
+ 
+ loadHistoryFromDisk();
+ startAdapter();
++startSpeechInbox();

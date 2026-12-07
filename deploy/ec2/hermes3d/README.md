@@ -104,10 +104,19 @@ PioBot ─┬─ PioSales  ── PGAsk, PGRiset, PGQuo
   lalu laporan bawahan dikembalikan ke atasan untuk jawaban akhir. Atasan hanya bisa menugaskan bawahannya
   sendiri; maksimal 5 tugas per giliran, 4 panggilan Hermes bersamaan (`HERMES3D_TEAM_MAX_PARALLEL`).
 - Chat langsung ke kepala divisi atau staf di kantor juga bisa; kepala divisi tetap bisa menugaskan stafnya.
-- Ini bukan alur tiket n8n (PSDraft/PSMedia/PSPost di n8n tetap jalan sendiri).
+- Ini bukan alur tiket n8n (PSDraft/PSMedia/PSPost di n8n tetap jalan sendiri; kantor hanya menampilkan gelembungnya).
 - Gelembung chat di atas agent = balasan terakhirnya, muncul hanya saat ada balasan baru. Waktu tiap sesi
   disimpan di `~/.hermes/hermes3d-history-times.json` (di luar isi pesan, karena pesan dikirim apa adanya ke
   model). Dulu preview diberi waktu "sekarang" tiap dimuat, sehingga balasan lama terus muncul lagi.
+- Gelembung kerja tim (event `office.speech`): tiap kegiatan diucapkan agen yang melakukannya, misalnya
+  "PioStudio: Tugas untuk PSDraft: …", "PSDraft: Laporan ke PioStudio: …", "PioLearn: Memeriksa laporan …".
+  - Dari kantor: semua kegiatan yang dicatat adapter (tugas, laporan, periksa, final, izin, teguran).
+  - Dari n8n: Router Tiket mengabarkan siapa yang mulai mengerjakan tiket (PSDraft/PSMedia/PSPost/PGQuo,
+    tiap tahap PioLearn, PioBot CS) dan hasilnya, lewat `POST http://172.30.10.1:18790/kegiatan` (adapter,
+    hanya di gateway jaringan Docker, header `x-piobot-webhook-secret`). Node "Kabar kantor 3D" tidak pernah
+    menggagalkan tiket bila adapter mati.
+  - Hanya tampil bila kantor sedang dibuka; kegiatan yang lebih tua dari 20 detik dibuang Hermes3D.
+  - Cek: `sudo journalctl -u hermes3d-adapter | grep "Kotak kegiatan"`.
 - Ubah tim: edit `tim-pio.json`, salin ke `/etc/hermes3d/tim-pio.json`, `sudo systemctl restart hermes3d-adapter`.
 
 ## Otak per agent (`atur-otak.sh`) dan produksi media (`pio-media/`)

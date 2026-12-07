@@ -848,6 +848,63 @@
           "name": "PioBot Agent Secret (Supabase RPC)"
         }
       }
+    },
+    {
+      "id": "kabar-kantor-3d",
+      "name": "Kabar kantor 3D",
+      "position": [
+        1540,
+        0
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "\nconst PL = {\n  arahan: { name: 'PioLearn', agent: 'piolearn', title: 'PioLearn · Arahan kerja', skill: 'piolearn-arahan', task: 'arahan kerja untuk PLScan, PLBuild, dan PLNote' },\n  plscan: { name: 'PLScan', agent: 'plscan', title: 'PLScan · Asesmen kebutuhan', skill: 'piolearn-plscan', task: 'asesmen kebutuhan kelas' },\n  plbuild: { name: 'PLBuild', agent: 'plbuild', title: 'PLBuild · Materi & latihan', skill: 'piolearn-plbuild', task: 'riset sumber, materi, dan latihan' },\n  plnote: { name: 'PLNote', agent: 'plnote', title: 'PLNote · Paket kelas', skill: 'piolearn-plnote', task: 'paket kelas: rundown, referensi, jadwal, biaya, informasi peserta' },\n  piolearn: { name: 'PioLearn', agent: 'piolearn', title: 'PioLearn · Catatan pemeriksaan', skill: 'piolearn-periksa', task: 'pemeriksaan kepala divisi' }\n};\nconst PL_ORDER = ['arahan', 'plscan', 'plbuild', 'plnote', 'piolearn'];\nconst PL_STAFF = ['plscan', 'plbuild', 'plnote'];\nfunction plBody(stage, ctx, stages) {\n  const s = PL[stage];\n  const head = s.agent === 'piolearn';\n  const role = head ? 'PioLearn, kepala divisi materi kelas ITPIO' : s.name + ', staf divisi PioLearn ITPIO';\n  const from = stage === 'arahan' ? ' PioBot meneruskan pengajuan di bawah ke divisimu.'\n    : head ? '' : ' Kepala divisi PioLearn sudah memberi tugas di bagian \"Arahan PioLearn\"; kerjakan arahan untuk ' + s.name + '.';\n  const prior = PL_ORDER.filter(k => stages[k]).map(k => (k === 'arahan' ? '## Arahan PioLearn' : '## Hasil ' + PL[k].name) + '\\n' + String(stages[k]).slice(0, 9000));\n  return { model: 'pio-deepseek', stream: false, messages: [\n    { role: 'system', content: 'Kamu dipanggil oleh n8n PioAssist (ACC Gate itpio.id) sebagai ' + role + '.' + from + ' Muat dan ikuti skill ' + s.skill + ' lalu kerjakan bagianmu (' + s.task + ') untuk pengajuan di bawah. Jawab hanya dengan hasil bagianmu dalam Markdown.' },\n    { role: 'user', content: [ctx].concat(prior).join('\\n\\n') }\n  ] };\n}\n// Ambil bagian \"Arahan untuk <staf>\" dari arahan PioLearn, untuk catatan tugas di laporan harian.\nfunction arahanFor(md, name) {\n  const out = [];\n  let on = false;\n  for (const line of String(md || '').split('\\n')) {\n    if (/^\\s{0,3}#{1,6}\\s/.test(line) || /^\\s*\\*\\*[^*]+\\*\\*\\s*:?\\s*$/.test(line)) { on = new RegExp('arahan untuk ' + name, 'i').test(line); continue; }\n    if (on && line.trim()) out.push(line.replace(/^\\s*(?:[-*•]|\\d+[.)])\\s+/, ''));\n  }\n  return out.join('; ').replace(/[#*_\\x60>|]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 300);\n}\nfunction replyOf(r) {\n  const choice = r && r.choices && r.choices[0];\n  const content = choice && choice.message && choice.message.content;\n  if (typeof content === 'string' && content.trim()) return { content: content.trim() };\n  const err = (r && r.error && (r.error.message || r.error)) || (r && r.message) || 'tidak ada jawaban';\n  return { error: String(typeof err === 'string' ? err : JSON.stringify(err)).slice(0, 500) };\n}\nconst STAFF = { psdraft: 'psdraft', psmedia: 'psmedia', pspost: 'pspost', pgquo: 'pgquo' };\nconst judulDari = body => {\n  const msgs = (body && body.messages) || [];\n  const m = String((msgs[msgs.length - 1] || {}).content || '').match(/^Judul: (.*)$/m);\n  return m ? m[1] : '';\n};\nconst items = [];\n$input.all().forEach((item, i) => {\n  try {\n    const j = item.json || {};\n    if (j.report && j.activity) {\n      const last = (j.activity.p_items || []).slice(-1)[0];\n      if (last) items.push(last.action === 'periksa' ? { agent: 'piolearn', action: 'selesai', title: last.title.replace(/^Periksa paket kelas · /, 'Paket kelas · ') } : last);\n    } else if (j.p_ticket_id && j.p_status) {\n      const t = $('Bangun prompt').itemMatching(i).json;\n      const agent = STAFF[t.kind] || 'piobot';\n      const title = judulDari(t.body) || ('Tiket ' + t.kind);\n      items.push(j.p_status === 'failed' ? { agent, action: 'gagal', title } : { agent, action: 'selesai', title });\n    } else if (j.engine === 'piolearn' && PL[j.stage]) {\n      items.push({ agent: PL[j.stage].agent, action: 'kerja', title: PL[j.stage].task + ' · ' + String(j.title || '').slice(0, 100) });\n    } else if (j.ticket_id && j.body) {\n      items.push({ agent: STAFF[j.kind] || 'piobot', action: 'kerja', title: judulDari(j.body) || ('Tiket ' + j.kind) });\n    }\n  } catch (e) { /* gelembung boleh hilang, tiket jangan */ }\n});\nreturn items.length ? [{ json: { items } }] : [];"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "kabari-kantor-3d",
+      "name": "Kabari kantor 3D",
+      "position": [
+        1760,
+        0
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://172.30.10.1:18790/kegiatan",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ items: $json.items }) }}",
+        "options": {
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pbWebhookSecret1",
+          "name": "PioBot Webhook Secret (cron Hermes)"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -931,6 +988,11 @@
             "node": "PioLearn · arahan",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Kabar kantor 3D",
+            "type": "main",
+            "index": 0
           }
         ],
         [
@@ -969,6 +1031,11 @@
         [
           {
             "node": "PLScan · asesmen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kabar kantor 3D",
             "type": "main",
             "index": 0
           }
@@ -1011,6 +1078,11 @@
             "node": "PLBuild · materi & latihan",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Kabar kantor 3D",
+            "type": "main",
+            "index": 0
           }
         ],
         [
@@ -1049,6 +1121,11 @@
         [
           {
             "node": "PLNote · paket kelas",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kabar kantor 3D",
             "type": "main",
             "index": 0
           }
@@ -1091,6 +1168,11 @@
             "node": "PioLearn · periksa",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Kabar kantor 3D",
+            "type": "main",
+            "index": 0
           }
         ],
         [
@@ -1125,6 +1207,11 @@
             "node": "Catat kegiatan PioLearn (DB lokal)",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Kabar kantor 3D",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -1136,11 +1223,21 @@
             "node": "Hermes · PioStudio",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Kabar kantor 3D",
+            "type": "main",
+            "index": 0
           }
         ],
         [
           {
             "node": "9Router · PioBot CS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kabar kantor 3D",
             "type": "main",
             "index": 0
           }
@@ -1174,6 +1271,22 @@
         [
           {
             "node": "Laporkan ke DB lokal",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kabar kantor 3D",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kabar kantor 3D": {
+      "main": [
+        [
+          {
+            "node": "Kabari kantor 3D",
             "type": "main",
             "index": 0
           }

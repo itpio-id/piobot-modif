@@ -18,6 +18,10 @@ Environment=HERMES_ADAPTER_PORT=18789
 Environment=HERMES3D_TEAM_FILE=/etc/hermes3d/tim-pio.json
 # Kegiatan agen (tugas, laporan, final, izin, teguran) untuk Laporan harian 21.00: webhook n8n pio-kegiatan.
 Environment=HERMES3D_ACTIVITY_URL=http://172.30.10.10:5678/webhook/pio-kegiatan
+# Gelembung kantor untuk kerja dari n8n (Router Tiket): POST /kegiatan, hanya di gateway jaringan Docker
+# (172.30.10.1, tidak terlihat dari internet), dengan secret webhook yang sama.
+Environment=HERMES3D_SPEECH_HOST=172.30.10.1
+Environment=HERMES3D_SPEECH_PORT=18790
 # HERMES_API_KEY: kunci API Hermes; PIOBOT_N8N_WEBHOOK_SECRET: secret webhook n8n. Hanya di server.
 EnvironmentFile=/etc/hermes3d/adapter.env
 ExecStart=/usr/bin/node server/hermes-gateway-adapter.js

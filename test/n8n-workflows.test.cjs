@@ -109,11 +109,16 @@ test("PioLearn gives each staff an instruction, then PLScan, PLBuild, PLNote wor
   assert.match(pkg.activity.p_items[3].note, /deskripsi produk/);
   for (const item of pkg.activity.p_items) assert.equal(item.ref, ticket.id);
 
-  // Wiring: tiap tahap gagal langsung ke penyusun paket, sisanya berurutan.
-  assert.deepEqual(router.connections["Divisi PioLearn?"].main.map(o => o.map(t => t.node)), [["PioLearn · arahan"], ["Pakai Hermes?"]]);
+  // Wiring: tiap tahap gagal langsung ke penyusun paket, sisanya berurutan. Awal tiap tahap juga dikabarkan ke kantor 3D.
+  assert.deepEqual(router.connections["Divisi PioLearn?"].main.map(o => o.map(t => t.node)), [["PioLearn · arahan", "Kabar kantor 3D"], ["Pakai Hermes?"]]);
   for (const [check, next] of [["Arahan berhasil?", "PLScan · asesmen"], ["PLScan berhasil?", "PLBuild · materi & latihan"], ["PLBuild berhasil?", "PLNote · paket kelas"], ["PLNote berhasil?", "PioLearn · periksa"]]) {
-    assert.deepEqual(router.connections[check].main.map(o => o.map(t => t.node)), [[next], ["Susun paket PioLearn"]]);
+    assert.deepEqual(router.connections[check].main.map(o => o.map(t => t.node)), [[next, "Kabar kantor 3D"], ["Susun paket PioLearn"]]);
   }
+  // Gelembung kantor: staf yang sedang bekerja dan hasil akhir kepala divisi.
+  const kabar = items => runCode(nodeOf(router, "Kabar kantor 3D"), { items }).map(i => i.json.items);
+  assert.deepEqual(kabar([outputs["Lanjut ke PLBuild"]]), [[{ agent: "plbuild", action: "kerja", title: "riset sumber, materi, dan latihan · " + prompt.title.slice(0, 100) }]]);
+  assert.deepEqual(kabar([pkg]).map(list => list.map(i => i.agent + ":" + i.action)), [["piolearn:selesai"]]);
+  assert.deepEqual(kabar([{ unrelated: true }]), []);
   // Total batas waktu lima panggilan Hermes di bawah klaim ulang tiket (15 menit).
   const total = ["PioLearn · arahan", "PLScan · asesmen", "PLBuild · materi & latihan", "PLNote · paket kelas", "PioLearn · periksa"].reduce((sum, name) => sum + nodeOf(router, name).parameters.options.timeout, 0);
   assert.ok(total < 15 * 60000, String(total));
@@ -195,9 +200,16 @@ test("server settings point every ticket RPC at Supabase REST with the publishab
     assert.equal(node.credentials.httpHeaderAuth.id, "pbAgentSecret001", node.name);
     assert.doesNotMatch(node.name, /lokal/i);
   }
-  // Hermes dan 9Router tetap lewat jaringan internal Docker.
+  // Hermes, 9Router, dan kotak kegiatan kantor 3D (host di gateway Docker) tetap lewat jaringan internal.
   const internal = [...new Set(httpNodes(router).filter(node => !agentNodes(router).includes(node)).map(node => node.parameters.url))].sort();
-  assert.deepEqual(internal, ["http://9router:20128/v1/chat/completions", "http://hermes-agent:8642/v1/chat/completions"]);
+  assert.deepEqual(internal, ["http://172.30.10.1:18790/kegiatan", "http://9router:20128/v1/chat/completions", "http://hermes-agent:8642/v1/chat/completions"]);
+  // Gelembung kantor tidak boleh menggagalkan tiket: kedua node lanjut walau adapter mati, pakai secret webhook.
+  const kabar = router.nodes.filter(node => /^Kabar/.test(node.name));
+  assert.deepEqual(kabar.map(node => [node.name, node.onError]), [["Kabar kantor 3D", "continueRegularOutput"], ["Kabari kantor 3D", "continueRegularOutput"]]);
+  assert.equal(kabar[1].credentials.httpHeaderAuth.id, "pbWebhookSecret1");
+  assert.equal(kabar[1].parameters.options.timeout, 5000);
+  // Kabar "mulai kerja" berada paling atas supaya n8n (executionOrder v1) menjalankannya sebelum panggilan Hermes.
+  assert.ok(kabar[0].position[1] < Math.min(...router.nodes.filter(node => !/^Kabar/.test(node.name)).map(node => node.position[1])));
   // Workflow tetap utuh: tiap koneksi menunjuk node yang ada.
   for (const wf of [router, pspost]) {
     const names = new Set(wf.nodes.map(node => node.name));

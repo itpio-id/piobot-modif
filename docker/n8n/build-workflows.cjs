@@ -11,6 +11,8 @@ const REST_URL = String(process.env.PIOBOT_REST_URL || "http://piobot-rest:3000"
 const REST_APIKEY = String(process.env.PIOBOT_REST_APIKEY || "").trim();
 const SUPABASE = REST_URL + "/rpc/";
 const DB = REST_APIKEY ? "Supabase" : "DB lokal";
+// Kotak kegiatan adapter kantor 3D (team.patch): host EC2 di gateway jaringan Docker. Hanya gelembung, bukan catatan.
+const OFFICE_SPEECH_URL = String(process.env.HERMES3D_SPEECH_URL || "http://172.30.10.1:18790/kegiatan").trim();
 const CRED = {
   webhook: { httpHeaderAuth: { id: "pbWebhookSecret1", name: "PioBot Webhook Secret (cron Hermes)" } },
   agent: { httpHeaderAuth: { id: "pbAgentSecret001", name: "PioBot Agent Secret (Supabase RPC)" } },
@@ -313,6 +315,45 @@ return $input.all().map(item => {
   } };
 });`;
 
+// Gelembung kantor 3D: siapa yang sedang bekerja di Router Tiket. Masuk dari awal tiap tahap (output IF sebelum
+// panggilan Hermes/9Router) dan dari hasil akhir (Susun laporan / Susun paket PioLearn). Tidak pernah menggagalkan tiket.
+const KABAR_JS = PL_COMMON + String.raw`
+const STAFF = { psdraft: 'psdraft', psmedia: 'psmedia', pspost: 'pspost', pgquo: 'pgquo' };
+const judulDari = body => {
+  const msgs = (body && body.messages) || [];
+  const m = String((msgs[msgs.length - 1] || {}).content || '').match(/^Judul: (.*)$/m);
+  return m ? m[1] : '';
+};
+const items = [];
+$input.all().forEach((item, i) => {
+  try {
+    const j = item.json || {};
+    if (j.report && j.activity) {
+      const last = (j.activity.p_items || []).slice(-1)[0];
+      if (last) items.push(last.action === 'periksa' ? { agent: 'piolearn', action: 'selesai', title: last.title.replace(/^Periksa paket kelas · /, 'Paket kelas · ') } : last);
+    } else if (j.p_ticket_id && j.p_status) {
+      const t = $('Bangun prompt').itemMatching(i).json;
+      const agent = STAFF[t.kind] || 'piobot';
+      const title = judulDari(t.body) || ('Tiket ' + t.kind);
+      items.push(j.p_status === 'failed' ? { agent, action: 'gagal', title } : { agent, action: 'selesai', title });
+    } else if (j.engine === 'piolearn' && PL[j.stage]) {
+      items.push({ agent: PL[j.stage].agent, action: 'kerja', title: PL[j.stage].task + ' · ' + String(j.title || '').slice(0, 100) });
+    } else if (j.ticket_id && j.body) {
+      items.push({ agent: STAFF[j.kind] || 'piobot', action: 'kerja', title: judulDari(j.body) || ('Tiket ' + j.kind) });
+    }
+  } catch (e) { /* gelembung boleh hilang, tiket jangan */ }
+});
+return items.length ? [{ json: { items } }] : [];`;
+
+const kabarNodes = [
+  { ...code("Kabar kantor 3D", [1540, 0], KABAR_JS), onError: "continueRegularOutput" },
+  { ...http("Kabari kantor 3D", [1760, 0], {
+    url: OFFICE_SPEECH_URL, cred: "webhook", timeout: 5000,
+    headers: [{ name: "Content-Type", value: "application/json" }],
+    jsonBody: "={{ JSON.stringify({ items: $json.items }) }}"
+  }), onError: "continueRegularOutput" }
+];
+
 const router = {
   id: "pbRouterTiket001",
   name: "PioBot · Router Tiket (Fase 1)",
@@ -363,7 +404,8 @@ const router = {
     http(`Catat kegiatan PioLearn (${DB})`, [4420, 920], {
       url: SUPABASE + "piobot_agent_activity_log", cred: "agent", headers: supaHeaders,
       jsonBody: "={{ JSON.stringify($json.activity) }}"
-    })
+    }),
+    ...kabarNodes
   ],
   connections: {
     "Cron Hermes · tiap menit": link(`Ambil tiket (${DB})`),
@@ -372,25 +414,26 @@ const router = {
     "Sudah di-ACC?": link("Susun finalisasi", "Bangun prompt"),
     "Susun finalisasi": link(`Laporkan ke ${DB}`),
     "Bangun prompt": link("Divisi PioLearn?"),
-    "Divisi PioLearn?": link("PioLearn · arahan", "Pakai Hermes?"),
+    "Divisi PioLearn?": link(["PioLearn · arahan", "Kabar kantor 3D"], "Pakai Hermes?"),
     "PioLearn · arahan": link("Lanjut ke PLScan"),
     "Lanjut ke PLScan": link("Arahan berhasil?"),
-    "Arahan berhasil?": link("PLScan · asesmen", "Susun paket PioLearn"),
+    "Arahan berhasil?": link(["PLScan · asesmen", "Kabar kantor 3D"], "Susun paket PioLearn"),
     "PLScan · asesmen": link("Lanjut ke PLBuild"),
     "Lanjut ke PLBuild": link("PLScan berhasil?"),
-    "PLScan berhasil?": link("PLBuild · materi & latihan", "Susun paket PioLearn"),
+    "PLScan berhasil?": link(["PLBuild · materi & latihan", "Kabar kantor 3D"], "Susun paket PioLearn"),
     "PLBuild · materi & latihan": link("Lanjut ke PLNote"),
     "Lanjut ke PLNote": link("PLBuild berhasil?"),
-    "PLBuild berhasil?": link("PLNote · paket kelas", "Susun paket PioLearn"),
+    "PLBuild berhasil?": link(["PLNote · paket kelas", "Kabar kantor 3D"], "Susun paket PioLearn"),
     "PLNote · paket kelas": link("Lanjut ke pemeriksaan"),
     "Lanjut ke pemeriksaan": link("PLNote berhasil?"),
-    "PLNote berhasil?": link("PioLearn · periksa", "Susun paket PioLearn"),
+    "PLNote berhasil?": link(["PioLearn · periksa", "Kabar kantor 3D"], "Susun paket PioLearn"),
     "PioLearn · periksa": link("Susun paket PioLearn"),
-    "Susun paket PioLearn": link([`Laporkan PioLearn (${DB})`, `Catat kegiatan PioLearn (${DB})`]),
-    "Pakai Hermes?": link("Hermes · PioStudio", "9Router · PioBot CS"),
+    "Susun paket PioLearn": link([`Laporkan PioLearn (${DB})`, `Catat kegiatan PioLearn (${DB})`, "Kabar kantor 3D"]),
+    "Pakai Hermes?": link(["Hermes · PioStudio", "Kabar kantor 3D"], ["9Router · PioBot CS", "Kabar kantor 3D"]),
     "Hermes · PioStudio": link("Susun laporan"),
     "9Router · PioBot CS": link("Susun laporan"),
-    "Susun laporan": link(`Laporkan ke ${DB}`)
+    "Susun laporan": link([`Laporkan ke ${DB}`, "Kabar kantor 3D"]),
+    "Kabar kantor 3D": link("Kabari kantor 3D")
   },
   pinData: {}
 };
