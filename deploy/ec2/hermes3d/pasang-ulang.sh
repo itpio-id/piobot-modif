@@ -53,6 +53,11 @@ as_app git apply --whitespace=nowarn "$HERE/team.patch"
 as_app git apply --whitespace=nowarn "$HERE/workspace.patch"
 install -d -o hermes3d -g hermes3d -m 755 "$APP/public/office-assets"
 install -o hermes3d -g hermes3d -m 644 "$HERE/itpio-logo.png" "$APP/public/office-assets/itpio-logo.png"
+# Ikon tab: Hermes3D membawa favicon.ico bawaan create-next-app (segitiga Vercel). Ganti dengan logo ITPIO
+# (dibuat dari itpio-logo.png, tidak digambar ulang). Next.js App Router memakai file ini otomatis.
+for f in favicon.ico icon.png apple-icon.png; do
+  install -o hermes3d -g hermes3d -m 644 "$HERE/$f" "$APP/src/app/$f"
+done
 echo "commit: $(as_app git rev-parse HEAD)"
 
 log "3. paket + audit + build"

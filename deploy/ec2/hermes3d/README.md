@@ -42,7 +42,8 @@ HP / laptop ──HTTPS──▶ Tailscale Funnel ──▶ 127.0.0.1:3000  Herm
 Mengganti kantor bawaan ("Luke Headquarters") dengan ITPIOworkspace bergaya futuristik gelap: lantai mengkilap,
 garis neon per ruangan, partisi kaca, papan nama tiap ruangan, dan papan besar "ITPIOworkspace" dengan logo.
 `itpio-logo.png` adalah salinan persis `assets/logo.png` (logo asli, tidak digambar ulang), dipasang ke
-`public/office-assets/` oleh `pasang-ulang.sh`.
+`public/office-assets/` oleh `pasang-ulang.sh`. Ikon tab browser (`favicon.ico`, `icon.png`, `apple-icon.png`)
+dibuat dari logo yang sama dan dipasang ke `src/app/`, menimpa favicon bawaan Next.js (segitiga Vercel).
 
 | Ruang | Isi |
 |---|---|
