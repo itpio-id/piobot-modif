@@ -105,6 +105,9 @@ PioBot ─┬─ PioSales  ── PGAsk, PGRiset, PGQuo
   sendiri; maksimal 5 tugas per giliran, 4 panggilan Hermes bersamaan (`HERMES3D_TEAM_MAX_PARALLEL`).
 - Chat langsung ke kepala divisi atau staf di kantor juga bisa; kepala divisi tetap bisa menugaskan stafnya.
 - Ini bukan alur tiket n8n (PSDraft/PSMedia/PSPost di n8n tetap jalan sendiri).
+- Gelembung chat di atas agent = balasan terakhirnya, muncul hanya saat ada balasan baru. Waktu tiap sesi
+  disimpan di `~/.hermes/hermes3d-history-times.json` (di luar isi pesan, karena pesan dikirim apa adanya ke
+  model). Dulu preview diberi waktu "sekarang" tiap dimuat, sehingga balasan lama terus muncul lagi.
 - Ubah tim: edit `tim-pio.json`, salin ke `/etc/hermes3d/tim-pio.json`, `sudo systemctl restart hermes3d-adapter`.
 
 ## Otak per agent (`atur-otak.sh`) dan produksi media (`pio-media/`)

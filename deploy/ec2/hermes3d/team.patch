@@ -1,8 +1,84 @@
 diff --git a/server/hermes-gateway-adapter.js b/server/hermes-gateway-adapter.js
-index e0e1eb9..018bff4 100644
+index e0e1eb9..c9d706c 100644
 --- a/server/hermes-gateway-adapter.js
 +++ b/server/hermes-gateway-adapter.js
-@@ -814,6 +814,245 @@ async function runAgenticLoop({ sessionKey, agentId, userMessage, model, tools,
+@@ -241,8 +241,20 @@ const activeSendEventFns = new Set();
+ // ---------------------------------------------------------------------------
+ 
+ const HISTORY_FILE = path.join(HOME, ".hermes", "hermes3d-history.json");
++// When each session's history last changed. Kept beside the history (not inside the
++// messages, which go to the model as-is) so previews carry the real reply time. A
++// preview stamped "now" on every poll made the office replay an old reply as new.
++const HISTORY_TIMES_FILE = path.join(HOME, ".hermes", "hermes3d-history-times.json");
++/** @type {Map<string, number>} sessionKey -> ms of last change */
++const historyUpdatedAt = new Map();
++/** @type {Map<string, number>} sessionKey -> message count at last save */
++const historyLengthAtSave = new Map();
+ let persistDebounceTimer = null;
+ 
++function historyTime(sessionKey) {
++  return historyUpdatedAt.get(sessionKey) ?? null;
++}
++
+ function loadHistoryFromDisk() {
+   try {
+     if (fs.existsSync(HISTORY_FILE)) {
+@@ -254,6 +266,17 @@ function loadHistoryFromDisk() {
+         }
+         console.log(`[hermes-adapter] Loaded history for ${Object.keys(data).length} session(s).`);
+       }
++      let times = {};
++      try {
++        if (fs.existsSync(HISTORY_TIMES_FILE)) times = JSON.parse(fs.readFileSync(HISTORY_TIMES_FILE, "utf8")) || {};
++      } catch { times = {}; }
++      // History saved before times were kept: use the file's own time, which never moves.
++      const legacyTs = Math.floor(fs.statSync(HISTORY_FILE).mtimeMs);
++      for (const [key, messages] of conversationHistory.entries()) {
++        const ts = Number(times[key]);
++        historyUpdatedAt.set(key, Number.isFinite(ts) && ts > 0 ? ts : legacyTs);
++        historyLengthAtSave.set(key, messages.length);
++      }
+     }
+   } catch (err) {
+     console.warn("[hermes-adapter] Could not load history:", sanitizeErrorMessage(err));
+@@ -261,6 +284,14 @@ function loadHistoryFromDisk() {
+ }
+ 
+ function saveHistoryToDisk() {
++  // Stamp sessions whose history changed since the last save (callers push, then save).
++  const now = Date.now();
++  for (const [key, messages] of conversationHistory.entries()) {
++    if (historyLengthAtSave.get(key) !== messages.length) {
++      historyLengthAtSave.set(key, messages.length);
++      historyUpdatedAt.set(key, now);
++    }
++  }
+   if (persistDebounceTimer) clearTimeout(persistDebounceTimer);
+   persistDebounceTimer = setTimeout(() => {
+     try {
+@@ -270,6 +301,12 @@ function saveHistoryToDisk() {
+       }
+       fs.mkdirSync(path.dirname(HISTORY_FILE), { recursive: true });
+       fs.writeFileSync(HISTORY_FILE, JSON.stringify(data, null, 2), "utf8");
++      const times = {};
++      for (const key of Object.keys(data)) {
++        const ts = historyUpdatedAt.get(key);
++        if (ts) times[key] = ts;
++      }
++      fs.writeFileSync(HISTORY_TIMES_FILE, JSON.stringify(times, null, 2), "utf8");
+     } catch (err) {
+       console.warn("[hermes-adapter] Could not save history:", sanitizeErrorMessage(err));
+     }
+@@ -283,6 +320,8 @@ function getHistory(sessionKey) {
+ 
+ function clearHistory(sessionKey) {
+   conversationHistory.delete(sessionKey);
++  historyUpdatedAt.delete(sessionKey);
++  historyLengthAtSave.delete(sessionKey);
+   saveHistoryToDisk();
+ }
+ 
+@@ -814,6 +853,245 @@ async function runAgenticLoop({ sessionKey, agentId, userMessage, model, tools,
    return finalText;
  }
  
@@ -248,7 +324,29 @@ index e0e1eb9..018bff4 100644
  // ---------------------------------------------------------------------------
  // Frame builders
  // ---------------------------------------------------------------------------
-@@ -993,11 +1232,17 @@ async function handleMethod(method, params, id, sendEvent) {
+@@ -905,7 +1183,7 @@ async function handleMethod(method, params, id, sendEvent) {
+         const settings = sessionSettings.get(sessionKey) || {};
+         return {
+           key: sessionKey, agentId: agent.id,
+-          updatedAt: history.length > 0 ? Date.now() : null,
++          updatedAt: history.length > 0 ? historyTime(sessionKey) : null,
+           displayName: "Main",
+           origin: { label: agent.name, provider: "hermes" },
+           model: settings.model || agent.settings?.model || HERMES_MODEL,
+@@ -922,10 +1200,11 @@ async function handleMethod(method, params, id, sendEvent) {
+       const previews = keys.map((key) => {
+         const history = getHistory(key);
+         if (history.length === 0) return { key, status: "empty", items: [] };
++        const ts = historyTime(key);
+         const items = history.slice(-limit).map((msg) => ({
+           role: msg.role === "assistant" ? "assistant" : "user",
+           text: String(msg.content || "").slice(0, maxChars),
+-          timestamp: Date.now(),
++          ...(ts ? { timestamp: ts } : {}),
+         }));
+         return { key, status: "ok", items };
+       });
+@@ -993,11 +1272,17 @@ async function handleMethod(method, params, id, sendEvent) {
            // Only the orchestrator gets team management tools
            const tools = isOrchestrator ? TEAM_TOOLS : [];
  
