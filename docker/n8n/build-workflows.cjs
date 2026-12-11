@@ -10,6 +10,7 @@ const path = require("path");
 const REST_URL = String(process.env.PIOBOT_REST_URL || "http://piobot-rest:3000").trim().replace(/\/+$/, "");
 const REST_APIKEY = String(process.env.PIOBOT_REST_APIKEY || "").trim();
 const SUPABASE = REST_URL + "/rpc/";
+const ERROR_WORKFLOW = "pbErrorAlert0001";
 const DB = REST_APIKEY ? "Supabase" : "DB lokal";
 // Kotak kegiatan adapter kantor 3D (team.patch): host EC2 di gateway jaringan Docker. Hanya gelembung, bukan catatan.
 const OFFICE_SPEECH_URL = String(process.env.HERMES3D_SPEECH_URL || "http://172.30.10.1:18790/kegiatan").trim();
@@ -358,7 +359,7 @@ const router = {
   id: "pbRouterTiket001",
   name: "PioBot · Router Tiket (Fase 1)",
   active: true,
-  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all" },
+  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all", errorWorkflow: ERROR_WORKFLOW },
   nodes: [
     webhook("Cron Hermes · tiap menit", [0, 300], "piobot-router", "5f0c9a52-6b1e-4d8e-9a77-3c2f1b0d4e01"),
     http(`Ambil tiket (${DB})`, [220, 300], {
@@ -457,7 +458,7 @@ const pspost = {
   id: "pbPSPostCron0001",
   name: "PioStudio · PSPost Cron Tgl 28",
   active: true,
-  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all" },
+  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all", errorWorkflow: ERROR_WORKFLOW },
   nodes: [
     webhook("Cron Hermes · tgl 28 09.00", [0, 300], "piostudio-pspost", "8a3d2e61-0c4f-4b9a-b1d5-7e6f2a9c3b02"),
     code("Siapkan tiket bulan depan", [240, 300], PSPOST_JS),
@@ -496,7 +497,7 @@ const tren = {
   id: "pbPSTrenMinggu01",
   name: "PioStudio · Riset Tren Mingguan",
   active: true,
-  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all" },
+  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all", errorWorkflow: ERROR_WORKFLOW },
   nodes: [
     webhook("Cron Hermes · Senin 07.00", [0, 300], "piostudio-tren", "e6b8d3a1-4f27-4c90-b5e3-2a9d7c1f8b05"),
     code("Siapkan tiket riset tren", [240, 300], TREN_JS),
@@ -544,7 +545,7 @@ const autopilot = {
   id: "pbAutopilot00001",
   name: "PioBot · Autopilot PioStudio + PioLearn",
   active: true,
-  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all" },
+  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all", errorWorkflow: ERROR_WORKFLOW },
   nodes: [
     webhook("Cron Hermes · tiap hari 08.00", [0, 300], "pio-autopilot", "c41e7b90-2d5a-4f63-8e1c-9b7a0d3f5e03"),
     code("Pilih tugas hari ini", [240, 300], AUTOPILOT_JS),
@@ -583,7 +584,7 @@ const ajukan = {
   id: "pbAccSubmit00001",
   name: "PioBot · Ajukan Hasil Kantor ke ACC Gate",
   active: true,
-  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all" },
+  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "all", saveDataErrorExecution: "all", errorWorkflow: ERROR_WORKFLOW },
   nodes: [
     ajukanHook,
     code("Periksa isian", [240, 300], AJUKAN_JS, "runOnceForEachItem"),
@@ -617,7 +618,7 @@ const kegiatan = {
   id: "pbKegiatan000001",
   name: "PioBot · Catat Kegiatan Agen Kantor 3D",
   active: true,
-  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "none", saveDataErrorExecution: "all" },
+  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "none", saveDataErrorExecution: "all", errorWorkflow: ERROR_WORKFLOW },
   nodes: [
     kegiatanHook,
     code("Periksa kegiatan", [240, 300], KEGIATAN_JS, "runOnceForEachItem"),
@@ -633,10 +634,53 @@ const kegiatan = {
   pinData: {}
 };
 
+// ---------------------------------------------------------------- Alert error (tiket migrasi 12)
+// Workflow error bersama: setiap workflow di atas menunjuk ke sini lewat settings.errorWorkflow. Alert disimpan lewat
+// RPC piobot_agent_alert (supabase/piobot_alerts.sql); cron pengingat mengirimnya sekali ke HP Owner.
+// Kunci dedupe = workflow + jam: workflow yang gagal tiap menit menghasilkan satu alert per jam.
+// Pesan error dibersihkan dari kunci, token, email, dan nomor telepon sebelum disimpan.
+const ALERT_JS = String.raw`
+const e = $json.execution || {};
+const w = $json.workflow || {};
+const clean = (v, max) => String(v == null ? '' : v)
+  .replace(/(bearer|basic)\s+[^\s"']+/gi, '$1 [disembunyikan]')
+  .replace(/\b(api[_-]?key|apikey|token|secret|password|sandi|authorization|key)\b\s*[=:]\s*[^\s,;&"']+/gi, '$1=[disembunyikan]')
+  .replace(/\beyJ[\w-]+\.[\w-]+(\.[\w-]+)?/g, '[token]')
+  .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]')
+  .replace(/\b[A-Za-z0-9+/_-]{32,}={0,2}/g, '[rahasia]')
+  .replace(/(\+?\d[\d\s().-]{8,}\d)/g, '[nomor]')
+  .replace(/\?[^\s]*/g, '?…')
+  .replace(/\s+/g, ' ').trim().slice(0, max);
+const name = clean(w.name || w.id || 'workflow', 80);
+const node = clean(e.lastNodeExecuted || (e.error && e.error.node && e.error.node.name) || '?', 80);
+const message = clean(e.error && (e.error.message || e.error.description) || 'tanpa pesan error', 300);
+const hour = new Date().toISOString().slice(0, 13);
+return { json: { p_source: 'n8n', p_title: 'n8n · ' + name + ' gagal', p_detail: 'Node: ' + node + '. ' + message, p_key: 'n8n:' + (w.id || name) + ':' + hour } };`;
+
+const errorAlert = {
+  id: ERROR_WORKFLOW,
+  name: "PioBot · Alert Workflow Gagal",
+  active: false,
+  settings: { executionOrder: "v1", timezone: "Asia/Jakarta", saveDataSuccessExecution: "none", saveDataErrorExecution: "all" },
+  nodes: [
+    { id: "workflow-gagal", name: "Workflow gagal", position: [0, 300], type: "n8n-nodes-base.errorTrigger", typeVersion: 1, parameters: {} },
+    code("Susun alert", [240, 300], ALERT_JS, "runOnceForEachItem"),
+    http(`Simpan alert (${DB})`, [480, 300], {
+      url: SUPABASE + "piobot_agent_alert", cred: "agent", headers: supaHeaders,
+      jsonBody: "={{ JSON.stringify($json) }}"
+    })
+  ],
+  connections: {
+    "Workflow gagal": link("Susun alert"),
+    "Susun alert": link(`Simpan alert (${DB})`)
+  },
+  pinData: {}
+};
+
 const outArg = process.argv.indexOf("--out");
 const out = outArg > 1 && process.argv[outArg + 1] ? path.resolve(process.argv[outArg + 1]) : path.join(__dirname, "workflows");
 fs.mkdirSync(out, { recursive: true });
-for (const wf of [router, pspost, tren, autopilot, ajukan, kegiatan]) {
+for (const wf of [router, pspost, tren, autopilot, ajukan, kegiatan, errorAlert]) {
   const file = path.join(out, wf.id + ".json");
   fs.writeFileSync(file, JSON.stringify(wf, null, 2) + "\n");
   console.log("wrote", path.relative(process.cwd(), file));

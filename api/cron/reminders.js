@@ -2,6 +2,7 @@ const webpush = require("web-push");
 const { googleAccessToken, supabaseConfig, supabaseRequest } = require("../_lib/integrations");
 const { approvalPolicy } = require("../_lib/acc/rules");
 const fcm = require("../_lib/app/fcm");
+const alerts = require("../_lib/alerts");
 
 const CALENDAR = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 const TZ = "Asia/Jakarta";
@@ -247,6 +248,12 @@ module.exports = async function handler(req, res) {
       try { resent = await fcm.resendPending({ now, devices: appDevices }); }
       catch (error) { console.error("App resend failed", error && error.status || "unknown"); }
     }
+    // Alert error aplikasi (n8n gagal, chat/API error berulang) → HP Owner, sekali per alert.
+    let alertsSent = 0;
+    if (appDevices.length) {
+      try { alertsSent = await alerts.notifyAlerts(appDevices, now); }
+      catch (error) { console.error("System alerts failed", error && error.status || "unknown"); }
+    }
     if (!allRows.length && !appDevices.length) {
       await pingHealth(false);
       return res.status(200).json({ ok: true, sent: 0, reason: "Belum ada perangkat pemilik yang berlangganan." });
@@ -267,7 +274,7 @@ module.exports = async function handler(req, res) {
     const rows = allRows.filter(row => (row.role || "owner") === "owner");
     if (!rows.length) {
       await pingHealth(false);
-      return res.status(200).json({ ok: true, sent: ticketsSent, tickets: ticketsSent, resent });
+      return res.status(200).json({ ok: true, sent: ticketsSent, tickets: ticketsSent, resent, alerts: alertsSent });
     }
     const access = await googleAccessToken({ headers: {} }, null);
     const horizon = await getCalendar(access, new Date(now.getTime() - 2 * 60_000), new Date(now.getTime() + 2 * 60 * 60_000));
@@ -309,7 +316,7 @@ module.exports = async function handler(req, res) {
       })) sent += 1;
     }
     await pingHealth(false);
-    return res.status(200).json({ ok: true, sent, tickets: ticketsSent, resent });
+    return res.status(200).json({ ok: true, sent, tickets: ticketsSent, resent, alerts: alertsSent });
   } catch (error) {
     console.error("Reminder cron failed", error && error.status || error && error.name || "unknown");
     await pingHealth(true);

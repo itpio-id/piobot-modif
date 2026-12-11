@@ -1,3 +1,4 @@
+const alerts = require("./_lib/alerts");
 const API_URL = "https://api.kie.ai/claude/v1/messages";
 const MODEL = "claude-opus-5";
 
@@ -360,6 +361,8 @@ async function handler(req, res, options = {}) {
     res.write(JSON.stringify(event) + "\n");
   }
   function fail(status, code, error) {
+    // Error server/model yang berulang jadi satu alert ke HP Owner (tiket migrasi 12).
+    if (status >= 500) alerts.recordError("chat", code);
     const actions = invoiceFallback ? [invoiceAction] : [];
     if (res.headersSent) {
       emit({ type: "error", status, error, code, actions });

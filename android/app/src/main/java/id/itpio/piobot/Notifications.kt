@@ -86,7 +86,7 @@ object Notifications {
         val publicVersion = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_piobot)
             .setColor(ContextCompat.getColor(context, R.color.pio_mint))
-            .setContentTitle(if (kind == "ticket") "Tugas agen — $label" else "Tiket baru — $label")
+            .setContentTitle(when (kind) { "ticket" -> "Tugas agen — $label"; "alert" -> "Peringatan sistem PioBot"; else -> "Tiket baru — $label" })
             .setContentText("Buka kunci HP untuk melihat.")
             .build()
 

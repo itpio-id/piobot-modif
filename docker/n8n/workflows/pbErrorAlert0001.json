@@ -1,0 +1,105 @@
+{
+  "id": "pbErrorAlert0001",
+  "name": "PioBot · Alert Workflow Gagal",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  },
+  "nodes": [
+    {
+      "id": "workflow-gagal",
+      "name": "Workflow gagal",
+      "position": [
+        0,
+        300
+      ],
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "parameters": {}
+    },
+    {
+      "id": "susun-alert",
+      "name": "Susun alert",
+      "position": [
+        240,
+        300
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst e = $json.execution || {};\nconst w = $json.workflow || {};\nconst clean = (v, max) => String(v == null ? '' : v)\n  .replace(/(bearer|basic)\\s+[^\\s\"']+/gi, '$1 [disembunyikan]')\n  .replace(/\\b(api[_-]?key|apikey|token|secret|password|sandi|authorization|key)\\b\\s*[=:]\\s*[^\\s,;&\"']+/gi, '$1=[disembunyikan]')\n  .replace(/\\beyJ[\\w-]+\\.[\\w-]+(\\.[\\w-]+)?/g, '[token]')\n  .replace(/[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+/g, '[email]')\n  .replace(/\\b[A-Za-z0-9+/_-]{32,}={0,2}/g, '[rahasia]')\n  .replace(/(\\+?\\d[\\d\\s().-]{8,}\\d)/g, '[nomor]')\n  .replace(/\\?[^\\s]*/g, '?…')\n  .replace(/\\s+/g, ' ').trim().slice(0, max);\nconst name = clean(w.name || w.id || 'workflow', 80);\nconst node = clean(e.lastNodeExecuted || (e.error && e.error.node && e.error.node.name) || '?', 80);\nconst message = clean(e.error && (e.error.message || e.error.description) || 'tanpa pesan error', 300);\nconst hour = new Date().toISOString().slice(0, 13);\nreturn { json: { p_source: 'n8n', p_title: 'n8n · ' + name + ' gagal', p_detail: 'Node: ' + node + '. ' + message, p_key: 'n8n:' + (w.id || name) + ':' + hour } };"
+      }
+    },
+    {
+      "id": "simpan-alert-db-lokal-",
+      "name": "Simpan alert (DB lokal)",
+      "position": [
+        480,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://piobot-rest:3000/rpc/piobot_agent_alert",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pbAgentSecret001",
+          "name": "PioBot Agent Secret (Supabase RPC)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Workflow gagal": {
+      "main": [
+        [
+          {
+            "node": "Susun alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Susun alert": {
+      "main": [
+        [
+          {
+            "node": "Simpan alert (DB lokal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}

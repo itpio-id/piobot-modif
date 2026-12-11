@@ -57,7 +57,7 @@ test("every workflow is wired to existing nodes and installed by the server scri
     }
   }
   const script = fs.readFileSync(path.join(ROOT, "deploy", "ec2", "n8n-workflows.sh"), "utf8");
-  const ids = script.match(/^for id in (.+); do$/m)[1].split(/\s+/).sort();
+  const ids = script.match(/^for id in (.+); do$/m)[1].split(/\s+/).concat([...script.matchAll(/^docker compose exec -T n8n n8n publish:workflow --id=(\w+) \|\|/gm)].map(m => m[1])).sort();
   assert.deepEqual(ids, Object.values(built).map(wf => wf.id).sort());
 });
 
@@ -218,4 +218,24 @@ test("server settings point every ticket RPC at Supabase REST with the publishab
       for (const target of main.flat()) assert.ok(names.has(target.node), target.node);
     }
   }
+});
+
+test("every workflow reports failures to the shared error workflow, which stores one cleaned alert per workflow per hour", () => {
+  const built = build();
+  const alert = built["pbErrorAlert0001.json"];
+  for (const wf of Object.values(built)) {
+    if (wf.id === alert.id) continue;
+    assert.equal(wf.settings.errorWorkflow, "pbErrorAlert0001", wf.id);
+  }
+  assert.equal(alert.nodes[0].type, "n8n-nodes-base.errorTrigger");
+  const out = runCode(nodeOf(alert, "Susun alert"), { json: {
+    workflow: { id: "pbRouterTiket001", name: "PioBot · Router Tiket" },
+    execution: { lastNodeExecuted: "Ambil tiket", error: { message: "401 Bearer abc.def apikey=sb_secret_1234567890 dari budi@contoh.id 0812-3456-7890" } }
+  } }).json;
+  assert.equal(out.p_source, "n8n");
+  assert.match(out.p_title, /Router Tiket gagal/);
+  assert.match(out.p_detail, /Node: Ambil tiket/);
+  assert.doesNotMatch(out.p_detail, /abc\.def|sb_secret|budi@|3456/);
+  assert.match(out.p_key, /^n8n:pbRouterTiket001:\d{4}-\d{2}-\d{2}T\d{2}$/);
+  assert.match(nodeOf(alert, "Simpan alert (DB lokal)").parameters.url, /\/rpc\/piobot_agent_alert$/);
 });

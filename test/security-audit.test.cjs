@@ -166,7 +166,9 @@ test.describe("n8n webhooks and agent calls", () => {
   test("every webhook demands the shared header secret (n8n answers 403 without it)", () => {
     for (const wf of [...laptop, ...server]) {
       const hooks = wf.nodes.filter(node => node.type === "n8n-nodes-base.webhook");
-      assert.ok(hooks.length > 0, wf.name);
+      // Workflow error bersama hanya dipicu n8n sendiri (Error Trigger), tidak punya pintu dari luar.
+      const internalOnly = wf.nodes.some(node => node.type === "n8n-nodes-base.errorTrigger");
+      assert.ok(hooks.length > 0 || internalOnly, wf.name);
       for (const node of hooks) {
         assert.equal(node.parameters.authentication, "headerAuth", `${wf.name} · ${node.name}`);
         assert.equal(node.credentials && node.credentials.httpHeaderAuth && node.credentials.httpHeaderAuth.id, "pbWebhookSecret1", node.name);
@@ -226,7 +228,7 @@ test.describe("agent RPC in Supabase", () => {
   });
 
   test("every agent RPC runs the check before doing anything", () => {
-    for (const name of ["piobot_agent_claim", "piobot_agent_report", "piobot_agent_create", "piobot_agent_submit"]) {
+    for (const name of ["piobot_agent_claim", "piobot_agent_report", "piobot_agent_create", "piobot_agent_submit", "piobot_agent_alert"]) {
       const body = fn(name);
       assert.match(body, /security definer/i, name);
       const declare = /\bdeclare\b([\s\S]*?)\bbegin\b/i.exec(body);
@@ -234,10 +236,10 @@ test.describe("agent RPC in Supabase", () => {
     }
   });
 
-  test("anon (the publishable key) can execute only the six secret-checked agent RPCs", () => {
+  test("anon (the publishable key) can execute only the seven secret-checked agent RPCs", () => {
     const grantedToAnon = [...all.matchAll(/grant\s+execute\s+on\s+function\s+public\.(\w+)\([^)]*\)\s+to\s+([^;]+);/gi)]
       .filter(([, , roles]) => /\banon\b|\bpublic\b|\bauthenticated\b/i.test(roles)).map(([, name]) => name).filter((name, i, list) => list.indexOf(name) === i).sort();
-    assert.deepEqual(grantedToAnon, ["piobot_agent_activity_log", "piobot_agent_autopilot", "piobot_agent_claim", "piobot_agent_create", "piobot_agent_report", "piobot_agent_submit"]);
+    assert.deepEqual(grantedToAnon, ["piobot_agent_activity_log", "piobot_agent_alert", "piobot_agent_autopilot", "piobot_agent_claim", "piobot_agent_create", "piobot_agent_report", "piobot_agent_submit"]);
     // Autopilot dan pencatat kegiatan kantor 3D juga wajib memeriksa secret agen lebih dulu.
     assert.match(all, /function public\.piobot_agent_autopilot[\s\S]*?agent_name text := public\.piobot_agent_check\(\);/);
     assert.match(all, /function public\.piobot_agent_activity_log\(p_items jsonb\)[\s\S]*?agent_name text := public\.piobot_agent_check\(\);/);

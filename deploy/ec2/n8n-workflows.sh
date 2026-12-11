@@ -39,6 +39,9 @@ docker compose exec -T n8n n8n import:workflow --separate --input="$OUT"
 for id in pbRouterTiket001 pbPSPostCron0001 pbPSTrenMinggu01 pbAutopilot00001 pbAccSubmit00001 pbKegiatan000001; do
   docker compose exec -T n8n n8n publish:workflow --id="$id"
 done
+# Workflow error bersama (Error Trigger): dipakai lewat settings.errorWorkflow workflow lain. Versi n8n yang tidak
+# mau mem-publish workflow tanpa pemicu aktif tetap memakainya, jadi kegagalan publish di sini tidak menghentikan script.
+docker compose exec -T n8n n8n publish:workflow --id=pbErrorAlert0001 || echo "[n8n-workflows] pbErrorAlert0001 tidak di-publish (tidak apa-apa untuk Error Trigger)"
 docker compose exec -T n8n rm -rf "$OUT"
 docker compose restart n8n
-echo "[n8n-workflows] selesai: Router Tiket (PioLearn 3 tahap), PSPost, Riset Tren, Autopilot, Ajukan ACC, dan Kegiatan Agen menunjuk Supabase, n8n di-restart."
+echo "[n8n-workflows] selesai: Router Tiket (PioLearn 3 tahap), PSPost, Riset Tren, Autopilot, Ajukan ACC, Kegiatan Agen, dan Alert Workflow Gagal menunjuk Supabase, n8n di-restart."

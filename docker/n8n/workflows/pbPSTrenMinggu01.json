@@ -6,7 +6,8 @@
     "executionOrder": "v1",
     "timezone": "Asia/Jakarta",
     "saveDataSuccessExecution": "all",
-    "saveDataErrorExecution": "all"
+    "saveDataErrorExecution": "all",
+    "errorWorkflow": "pbErrorAlert0001"
   },
   "nodes": [
     {

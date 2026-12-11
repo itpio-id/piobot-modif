@@ -2,6 +2,7 @@ const fs = require("fs");
 const http = require("http");
 const path = require("path");
 const { isProduction, publicUrl } = require("./api/_lib/public-url");
+const alerts = require("./api/_lib/alerts");
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 8765;
@@ -223,6 +224,7 @@ const server = http.createServer(async (req, res) => {
       if (!res.writableEnded) res.end();
     } catch (error) {
       console.error("Local API route failed:", url.pathname, error && error.name || "Error");
+      alerts.recordError("api", error && error.name || "Error", { where: "/" + (target.pathname.split("/")[2] || "api") });
       sendJson(res, 500, { error: "Terjadi kesalahan pada API lokal." });
     }
     return;
