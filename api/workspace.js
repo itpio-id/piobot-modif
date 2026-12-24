@@ -18,6 +18,7 @@ const routes = new Map([
   ["/api/clickup/tasks", require("./_lib/clickup/tasks")],
   ["/api/push/subscriptions", require("./_lib/push/subscriptions")],
   ["/api/push/vapid", require("./_lib/push/vapid")],
+  ["/api/docs/export", require("./_lib/docs-export")],
 ]);
 // Aplikasi Android PioBot: semua /api/app/<aksi> ditangani satu router (api/_lib/app/router.js).
 const appRouter = require("./_lib/app/router");
