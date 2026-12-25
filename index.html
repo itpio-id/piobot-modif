@@ -140,6 +140,12 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
 .chat-attachment-chip[hidden]{display:none}
 .chat-attachment-chip button{display:grid;place-items:center;width:28px;height:28px;min-width:28px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font-size:17px;line-height:1;cursor:pointer}
 .chat-attachment-chip button:hover{background:var(--surface2)}
+.composer .chat-voice-button{display:grid;place-items:center;flex:0 0 42px;width:42px;min-width:42px;height:42px;padding:0;border:1px solid var(--soft-border);border-radius:50%;background:transparent;color:var(--ink);box-shadow:none}
+.composer .chat-voice-button[hidden]{display:none}
+.chat-voice-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.composer .chat-voice-button[aria-pressed="true"]{border-color:transparent;background:#c93a4b;color:#fff;animation:voice-pulse 1.4s ease-out infinite}
+@keyframes voice-pulse{from{box-shadow:0 0 0 0 #c93a4b88}to{box-shadow:0 0 0 12px #c93a4b00}}
+@media(prefers-reduced-motion:reduce){.composer .chat-voice-button[aria-pressed="true"]{animation:none}}
 .reply-files{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--muted)}
 .reply-files button{min-height:32px;padding:4px 10px;border:1px solid var(--soft-border);border-radius:9px;background:transparent;color:var(--ink);font-size:12px;font-weight:600;cursor:pointer}
 .reply-files button:hover{border-color:var(--active-border);background:var(--accent-soft)}
@@ -269,6 +275,7 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
                   </div>
                 </div>
                 <button type="button" class="chat-high-toggle" id="chatHighToggle" aria-pressed="false" title="Mode High: jawaban lebih teliti, sedikit lebih lambat">High</button>
+                <button type="button" class="chat-voice-button" id="chatVoiceButton" aria-label="Beri perintah suara" aria-pressed="false" title="Beri perintah suara" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
                 <button id="sendButton" type="submit" aria-label="Kirim pesan" title="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
               </form>
             </div>
@@ -372,7 +379,7 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
           </details>
           <details name="pio-guide">
             <summary>2. Tulis permintaan dan tambahkan bahan</summary>
-            <p>Sebutkan hasil yang kamu mau dan batasannya. Klik <strong>+</strong> untuk menambahkan gambar, video, PDF, Word, file teks, atau file Drive. File lokal maksimal 100 MB. Minta hasil sebagai file dengan menulis, misalnya, <strong>buatkan proposal dalam format PDF</strong>; tersedia PDF, DOCX, HTML, TXT, dan MD.</p>
+            <p>Sebutkan hasil yang kamu mau dan batasannya. Klik <strong>+</strong> untuk menambahkan gambar, video, PDF, Word, file teks, atau file Drive. File lokal maksimal 100 MB. Minta hasil sebagai file dengan menulis, misalnya, <strong>buatkan proposal dalam format PDF</strong>; tersedia PDF, DOCX, HTML, TXT, dan MD. Tekan ikon mikrofon untuk memberi perintah suara; pesan terkirim setelah kamu berhenti bicara, sedangkan persetujuan “ya” tetap perlu ditekan kirim.</p>
             <button type="button" class="btn ghost smallbtn" data-guide-prompt="Cari laptop bekas untuk kerja. RAM minimal 16 GB, anggaran Rp7 juta. Sertakan kondisi dan tautan sumber.">Coba contoh riset laptop</button>
           </details>
           <details name="pio-guide">
@@ -441,6 +448,7 @@ body.piosales-view.piosales-compact .topbar-module{display:block;max-width:130px
   </div>
 </div>
 <script src="/assets/chat-files.js"></script>
+<script src="/assets/chat-voice.js"></script>
 <script>
 const qs=function(s){return document.querySelector(s)};
 const messages=qs("#messages"),chatInput=qs("#chatInput"),sendButton=qs("#sendButton"),toast=qs("#toast");
@@ -588,7 +596,7 @@ function safeDate(value){if(!value)return "Waktu belum tersedia";const d=new Dat
 let chatOfflineWarned=false;
 function warnChatOffline(text){if(chatOfflineWarned)return;chatOfflineWarned=true;addBubble("assistant",text)}
 function addBubble(role,text){const el=document.createElement("div");el.className="bubble "+(role==="user"?"user":"bot");el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el}
-function setBusy(v){busy=v;sendButton.disabled=v;chatInput.disabled=v;qs("#chatFile").disabled=v;qs("#chatPlusButton").disabled=v;if(v)closeChatActionPopover();const label=v?"PioBot sedang menjawab":"Kirim pesan";sendButton.setAttribute("aria-label",label);sendButton.title=label}
+function setBusy(v){busy=v;sendButton.disabled=v;chatInput.disabled=v;qs("#chatFile").disabled=v;qs("#chatPlusButton").disabled=v;qs("#chatVoiceButton").disabled=v;if(v)closeChatActionPopover();const label=v?"PioBot sedang menjawab":"Kirim pesan";sendButton.setAttribute("aria-label",label);sendButton.title=label}
 async function api(url,options){let response;try{response=await fetch(url,options||{})}catch(error){throw new Error("Koneksi ke PioBot terputus. Pesan masih tersimpan di kolom chat; periksa jaringan lalu coba lagi.")}const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{}if(!response.ok){if(data.error)throw Object.assign(new Error(data.error),{actions:data.actions,code:data.code,status:response.status});if(response.status===413)throw new Error("Lampiran terlalu besar untuk dikirim ke server. Kompres gambar atau kirim tanpa lampiran.");if(response.status===504)throw new Error("PioBot terlalu lama memproses pesan. Pesan dan lampiran tetap tersedia; coba kirim lagi.");throw new Error("Server PioBot gagal memproses permintaan (HTTP "+response.status+"). Pesan dan lampiran tetap tersedia; coba lagi sebentar.")}return data}
 async function requestChat(payload, onUpdate) {
   const options = {
@@ -703,7 +711,32 @@ if(result.document&&result.document.source==="previous"){historyMessages.pop();c
 else{historyMessages.push({role:"assistant",content:result.reply});if(!result.demo&&!(result.actions||[]).length&&(result.document||result.reply.length>=200))addReplyFiles(replyBubble,result.reply,result.document&&result.document.format,result.truncated)}
 if(result.mode){const tag=document.createElement("small");tag.className="bubble-model";tag.textContent=result.mode;replyBubble.appendChild(tag)}addSources(result.sources);(result.actions||[]).forEach(addActionCard)}catch(e){typing.remove();if(historyMessages.length&&historyMessages[historyMessages.length-1].role==="user")historyMessages.pop();userBubble.remove();chatInput.value=clean;const errorBubble=addBubble("assistant",e.message);if(Array.isArray(e.actions))e.actions.forEach(addActionCard);if(!["KIE_NOT_CONFIGURED","KIE_ACCESS_DENIED","KIE_INSUFFICIENT_CREDITS","KIE_INVALID_REQUEST"].includes(e.code)&&(!e.status||e.status>=500||e.status===429)){const retry=document.createElement("button");retry.type="button";retry.className="btn ghost smallbtn chat-retry";retry.textContent="Coba kirim lagi";retry.addEventListener("click",function(){errorBubble.remove();const pendingText=chatInput.value;chatInput.value="";sendChat(pendingText)});errorBubble.appendChild(retry)}}finally{setBusy(false);if(!mobileMenuQuery.matches)chatInput.focus()}}
 chatInput.addEventListener("keydown",function(event){if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();qs("#chatForm").requestSubmit()}});
-qs("#chatForm").addEventListener("submit",function(e){e.preventDefault();const value=chatInput.value;chatInput.value="";sendChat(value)});
+const chatVoiceButton=qs("#chatVoiceButton");
+let voiceBase="";
+function showListening(on){chatVoiceButton.setAttribute("aria-pressed",String(on));const label=on?"Berhenti mendengarkan":"Beri perintah suara";chatVoiceButton.setAttribute("aria-label",label);chatVoiceButton.title=label}
+const chatVoice=PioVoice.create({
+  onText(text){chatInput.value=((voiceBase?voiceBase+" ":"")+text).slice(0,3000);chatInput.scrollTop=chatInput.scrollHeight},
+  onEnd({text,error,manual}){
+    showListening(false);
+    if(error){status("chatAttachmentStatus",error,"error");return}
+    // Persetujuan (kalender, Drive, ClickUp) tidak pernah terkirim otomatis dari suara yang mungkin salah dengar.
+    const waiting=pendingDecisions.some(decision=>!decision.button.disabled);
+    if(manual||voiceBase||waiting||busy||chatFileReading){status("chatAttachmentStatus","Periksa teksnya, lalu tekan kirim.","ok");chatInput.focus();return}
+    status("chatAttachmentStatus","");qs("#chatForm").requestSubmit();
+  }
+});
+if(chatVoice){
+  chatVoiceButton.hidden=false;
+  chatVoiceButton.addEventListener("click",function(){
+    if(chatVoice.listening){chatVoice.stop();return}
+    if(busy)return;
+    voiceBase=chatInput.value.trim();
+    try{chatVoice.start();showListening(true);status("chatAttachmentStatus","Mendengarkan… silakan bicara.")}
+    catch{status("chatAttachmentStatus","Mikrofon gagal dinyalakan. Coba lagi.","error")}
+  });
+  document.addEventListener("visibilitychange",function(){if(document.hidden)chatVoice.stop()});
+}
+qs("#chatForm").addEventListener("submit",function(e){e.preventDefault();if(chatVoice&&chatVoice.listening){chatVoice.cancel();showListening(false);status("chatAttachmentStatus","")}const value=chatInput.value;chatInput.value="";sendChat(value)});
 function syncChatActionLabels(google={},clickup={}){
   const driveTitle=qs("#chatDriveActionTitle"),driveMeta=qs("#chatDriveActionMeta"),driveState=qs("#chatDriveActionState");
   const clickTitle=qs("#chatClickupActionTitle"),clickMeta=qs("#chatClickupActionMeta"),clickState=qs("#chatClickupActionState");

@@ -1,7 +1,12 @@
 package id.itpio.piobot.ui
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,10 +25,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -114,6 +121,25 @@ fun ChatScreen(api: Api, messages: SnapshotStateList<ChatMessage>) {
         }
     }
 
+    // Perintah suara lewat dialog suara bawaan HP, jadi aplikasi tidak perlu izin mikrofon sendiri.
+    // Kotak ketik kosong: langsung dikirim. Sudah ada ketikan: hasil suara disambung supaya bisa diperiksa dulu.
+    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim().orEmpty()
+        if (result.resultCode == Activity.RESULT_OK && spoken.isNotEmpty()) {
+            if (input.isBlank()) send(spoken) else input = (input.trim() + " " + spoken).take(MAX_INPUT)
+        }
+    }
+    fun listen() {
+        error = ""
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Bicara ke PioBot")
+        try { voice.launch(intent) } catch (e: ActivityNotFoundException) {
+            error = "HP ini belum punya layanan suara. Pasang atau aktifkan aplikasi Google lalu coba lagi."
+        }
+    }
+
     Column(Modifier.fillMaxSize().imePadding()) {
         LazyColumn(
             state = list,
@@ -161,6 +187,9 @@ fun ChatScreen(api: Api, messages: SnapshotStateList<ChatMessage>) {
                         focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent, disabledBorderColor = Color.Transparent
                     )
                 )
+                IconButton(onClick = { listen() }, enabled = !busy, modifier = Modifier.padding(bottom = 4.dp).size(48.dp)) {
+                    Icon(Icons.Filled.Mic, contentDescription = "Beri perintah suara")
+                }
                 FilledIconButton(onClick = { send(input) }, enabled = !busy && input.isNotBlank(), modifier = Modifier.padding(start = 6.dp, bottom = 4.dp).size(48.dp)) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Kirim")
                 }
