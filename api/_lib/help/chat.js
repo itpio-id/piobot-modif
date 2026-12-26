@@ -388,3 +388,4 @@ module.exports.publicView = publicView;
 module.exports.missingColumn = missingColumn;
 module.exports.normalizeWhatsapp = normalizeWhatsapp;
 module.exports.systemPrompt = systemPrompt;
+module.exports.askModel = askModel;
