@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Summarize
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -53,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -63,6 +65,7 @@ import id.itpio.piobot.ui.BatteryGuide
 import id.itpio.piobot.ui.ChatMessage
 import id.itpio.piobot.ui.ChatScreen
 import id.itpio.piobot.ui.ComplaintsScreen
+import id.itpio.piobot.ui.KelasScreen
 import id.itpio.piobot.ui.LoginScreen
 import id.itpio.piobot.ui.PioTheme
 import id.itpio.piobot.ui.ReportScreen
@@ -232,8 +235,8 @@ class MainActivity : FragmentActivity() {
 
     @Composable
     private fun Home() {
-        // Urutan menu bawah. Indeks dipakai di bawah: 0 Keluhan, 1 Tugas, 2 Chat, 3 Laporan, 4 Akun.
-        val tabs = listOf("Keluhan", "Tugas", "Chat", "Laporan", "Akun")
+        // Urutan menu bawah. Indeks dipakai di bawah: 0 Keluhan, 1 Tugas, 2 Kelas, 3 Chat, 4 Laporan, 5 Akun.
+        val tabs = listOf("Keluhan", "Tugas", "Kelas", "Chat", "Laporan", "Akun")
         var tab by remember { mutableStateOf(0) }
         val snackbar = remember { SnackbarHostState() }
         LaunchedEffect(Unit) { PioApp.inAppNotices.collect { snackbar.showSnackbar(it) } }
@@ -241,6 +244,7 @@ class MainActivity : FragmentActivity() {
             when (openKind) {
                 "complaint" -> tab = 0
                 "ticket" -> tab = 1
+                "kelas", "kelas-ubah" -> tab = 2
             }
         }
         Scaffold(
@@ -251,11 +255,11 @@ class MainActivity : FragmentActivity() {
                         NavigationBarItem(
                             selected = tab == i,
                             onClick = { tab = i },
-                            label = { Text(label) },
+                            label = { Text(label, fontSize = 11.sp, maxLines = 1, softWrap = false) },
                             icon = {
-                                val icon = when (i) { 0 -> Icons.Filled.Inbox; 1 -> Icons.Filled.Assignment; 2 -> Icons.Filled.Forum; 3 -> Icons.Filled.Summarize; else -> Icons.Filled.Person }
+                                val icon = when (i) { 0 -> Icons.Filled.Inbox; 1 -> Icons.Filled.Assignment; 2 -> Icons.Filled.School; 3 -> Icons.Filled.Forum; 4 -> Icons.Filled.Summarize; else -> Icons.Filled.Person }
                                 // Laporan harian: tanpa bunyi, cukup tanda titik.
-                                if (i == 3 && reportDot) BadgedBox(badge = { Badge() }) { Icon(icon, contentDescription = label) }
+                                if (i == 4 && reportDot) BadgedBox(badge = { Badge() }) { Icon(icon, contentDescription = label) }
                                 else Icon(icon, contentDescription = label)
                             }
                         )
@@ -268,8 +272,9 @@ class MainActivity : FragmentActivity() {
                 when (tab) {
                     0 -> ComplaintsScreen(api, owner, if (openKind == "complaint") openRef else null) { openKind = null; openRef = null }
                     1 -> TicketsScreen(api, if (openKind == "ticket") openRef else null) { openKind = null; openRef = null }
-                    2 -> ChatScreen(api, chatMessages)
-                    3 -> ReportScreen(api) { id -> store.seenReport = id; reportDot = false }
+                    2 -> KelasScreen(api, owner, if (openKind == "kelas" || openKind == "kelas-ubah") openRef else null, openKind == "kelas-ubah") { openKind = null; openRef = null }
+                    3 -> ChatScreen(api, chatMessages)
+                    4 -> ReportScreen(api) { id -> store.seenReport = id; reportDot = false }
                     else -> AccountScreen(
                         api, themeMode,
                         onTheme = { themeMode = it; store.themeMode = it },
