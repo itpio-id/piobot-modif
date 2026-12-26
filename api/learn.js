@@ -2,6 +2,7 @@
 // menjawab satu pertanyaan yang sudah tersimpan. Yang tertunda dikerjakan jadwal api/cron/reminders.js.
 // Isi pertanyaan tidak pernah diambil dari kiriman browser, hanya dari database itpio.id.
 const store = require("./_lib/learn/store");
+const pengajar = require("./_lib/learn/pengajar");
 const rateLimit = require("./_lib/rate-limit");
 const { isProduction } = require("./_lib/public-url");
 const alerts = require("./_lib/alerts");
@@ -35,6 +36,8 @@ module.exports = async function handler(req, res) {
   try {
     if (!await store.milik(token, id)) return res.status(404).json({ error: "Pertanyaan tidak ditemukan." });
     const hasil = await store.proses(id);
+    // Diteruskan ke pengajar: kabari HP sekarang. Bila gagal, jadwal pengingat mengulanginya.
+    if (hasil && hasil.alih) pengajar.kabari().catch(error => console.error("PioLearn notice failed", error && (error.status || error.name) || "unknown"));
     // 202: pertanyaan aman tersimpan dan akan dicoba lagi oleh antrean.
     return hasil ? res.status(200).json({ ok: true }) : res.status(202).json({ ok: false });
   } catch (error) {

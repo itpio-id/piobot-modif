@@ -29,7 +29,8 @@ export function susunSql(baris) {
   const kelas = [...new Set(baris.map(b => b.kelas))];
   const nilai = baris.map((b, i) => `(${kutip(b.kelas)}, ${kutip(b.jenis)}, ${kutip(b.kunci)}, ${kutip(JSON.stringify(b.isi))}::jsonb, ${i})`);
   return ["-- Dibuat scripts/piolearn/buat-sql.mjs. Jalankan di Supabase PioBot setelah supabase/piobot_learn.sql.", "begin;",
-    `delete from public.piobot_learn where kelas in (${kelas.map(kutip).join(", ")});`,
+    // Jawaban pengajar yang disetujui lewat aplikasi (kunci "pengajar-...") tidak ikut terhapus.
+    `delete from public.piobot_learn where kelas in (${kelas.map(kutip).join(", ")}) and kunci not like 'pengajar-%';`,
     "insert into public.piobot_learn (kelas, jenis, kunci, isi, urut) values", nilai.join(",\n") + ";", "commit;", ""].join("\n");
 }
 

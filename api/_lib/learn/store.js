@@ -73,4 +73,28 @@ async function antrean(batas = 5) {
   return { ditemukan: daftar.length, selesai };
 }
 
-module.exports = { siap, milik, proses, antrean, pengetahuan, lupakan: () => ingatan.clear() };
+// ---- Sisi pengajar (tab Kelas di aplikasi Android) ----
+const pengajar = {
+  daftar: async (status, { id = null, batas = 50 } = {}) => await fungsi("piolearn_pengajar_daftar", { p_status: status, p_id: id, p_batas: batas }) || [],
+  jawab: (id, jawaban, oleh, lama) => fungsi("piolearn_pengajar_jawab", { p_id: id, p_jawaban: jawaban, p_oleh: oleh, p_lama: lama }),
+  draf: (id, draf) => fungsi("piolearn_pengajar_draf", { p_id: id, p_draf: draf }),
+  dikabari: id => fungsi("piolearn_pengajar_dikabari", { p_id: id })
+};
+
+// Jawaban pengajar yang diusulkan jadi pengetahuan. Mesin jawab hanya membaca jenis "bank", jadi usulan
+// tidak pernah dipakai sebelum Owner menyetujuinya.
+const AWALAN = "pengajar-";
+const tempat = (jenis, kelas, id) => "piobot_learn?jenis=eq." + jenis + "&kelas=eq." + encodeURIComponent(kelas) + "&kunci=eq." + AWALAN + id;
+const tulis = (jenis, kelas, id, isi) => integrations.supabaseRequest("piobot_learn?on_conflict=kelas,jenis,kunci", {
+  method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+  body: JSON.stringify({ kelas, jenis, kunci: AWALAN + id, isi, urut: 1000, updated_at: new Date().toISOString() })
+});
+const usulan = {
+  daftar: async () => (await integrations.supabaseRequest("piobot_learn?select=kelas,kunci,isi,updated_at&jenis=eq.usulan&order=updated_at.asc&limit=100") || [])
+    .map(b => ({ id: b.kunci.slice(AWALAN.length), kelas: b.kelas, tanya: b.isi.tanya, jawab: b.isi.jawab, oleh: b.isi.oleh || "", dibuat: b.updated_at })),
+  buat: (kelas, id, isi) => tulis("usulan", kelas, id, isi),
+  hapus: (kelas, id) => integrations.supabaseRequest(tempat("usulan", kelas, id), { method: "DELETE", headers: { Prefer: "return=minimal" } }),
+  setujui: async (kelas, id, isi) => { await tulis("bank", kelas, id, isi); await usulan.hapus(kelas, id); ingatan.delete(kelas); }
+};
+
+module.exports = { siap, milik, proses, antrean, pengetahuan, pengajar, usulan, lupakan: () => ingatan.clear() };
