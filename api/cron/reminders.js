@@ -3,6 +3,7 @@ const { googleAccessToken, supabaseConfig, supabaseRequest } = require("../_lib/
 const { approvalPolicy } = require("../_lib/acc/rules");
 const fcm = require("../_lib/app/fcm");
 const alerts = require("../_lib/alerts");
+const learn = require("../_lib/learn/store");
 
 const CALENDAR = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 const TZ = "Asia/Jakarta";
@@ -226,6 +227,8 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") return res.status(405).json({ error: "Method tidak didukung." });
   if (!allowed(req)) return res.status(401).json({ error: "Cron tidak terautentikasi." });
+  // Pertanyaan kelas yang belum sempat dijawab PioLearn. Tidak ditunggu, supaya pengingat tidak ikut lambat.
+  if (learn.siap()) learn.antrean().catch(error => console.error("PioLearn queue failed", error && (error.status || error.name) || "unknown"));
   const vapidPublic = String(process.env.VAPID_PUBLIC_KEY || "");
   const vapidPrivate = String(process.env.VAPID_PRIVATE_KEY || "");
   const database = supabaseConfig();
