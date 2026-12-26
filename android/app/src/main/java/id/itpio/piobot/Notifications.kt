@@ -17,6 +17,7 @@ object Notifications {
     const val CH_URGENT = "urgent"
     const val CH_HARD = "hard"
     const val CH_MEDIUM = "medium"
+    const val CH_KELAS = "kelas"
     const val CH_REPORT = "ringkasan_harian"
     const val CH_TASK = "tugas_agen"
     const val CH_INFO = "info_aplikasi"
@@ -46,6 +47,7 @@ object Notifications {
                 channel(CH_HARD, "Hard", NotificationManager.IMPORTANCE_HIGH, "Klaim garansi, rusak, refund, marah, bayar bermasalah.", true),
                 channel(CH_MEDIUM, "Medium", NotificationManager.IMPORTANCE_DEFAULT, "Di luar data kebijakan atau PioBot gagal 2 kali.", true),
                 channel(CH_TASK, "Tugas agen", NotificationManager.IMPORTANCE_DEFAULT, "Draf agen siap ACC dan putusan Owner.", true),
+                channel(CH_KELAS, "Kelas", NotificationManager.IMPORTANCE_HIGH, "Pertanyaan member kelas yang tidak terjawab PioLearn. Pukul 08.00 sampai 21.00; refund dan akses bermasalah kapan saja.", true),
                 channel(CH_REPORT, "Ringkasan harian", NotificationManager.IMPORTANCE_MIN, "Laporan harian. Tanpa bunyi; cukup tanda titik di menu Laporan.", false),
                 channel(CH_INFO, "Info aplikasi", NotificationManager.IMPORTANCE_LOW, "Hasil tindakan dari notifikasi.", false)
             )
@@ -78,15 +80,15 @@ object Notifications {
         val ref = data["ref"] ?: ""
         val tag = data["tag"]?.ifBlank { null } ?: "$kind-$ref"
         val id = idFor(tag)
-        val channel = channelFor(priority)
+        val channel = if (kind == "kelas") CH_KELAS else channelFor(priority)
         val label = LABEL[priority] ?: priority
         val summary = data["summary"].orEmpty()
-        val text = data["body"].orEmpty() + if (summary.isNotBlank()) "\n\nRingkasan draf:\n$summary" else ""
+        val text = data["body"].orEmpty() + if (summary.isNotBlank()) (if (kind == "kelas") "\n\nDraf jawaban:\n" else "\n\nRingkasan draf:\n") + summary else ""
 
         val publicVersion = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_piobot)
             .setColor(ContextCompat.getColor(context, R.color.pio_mint))
-            .setContentTitle(when (kind) { "ticket" -> "Tugas agen — $label"; "alert" -> "Peringatan sistem PioBot"; else -> "Tiket baru — $label" })
+            .setContentTitle(when (kind) { "ticket" -> "Tugas agen — $label"; "alert" -> "Peringatan sistem PioBot"; "kelas" -> "Pertanyaan kelas"; else -> "Tiket baru — $label" })
             .setContentText("Buka kunci HP untuk melihat.")
             .build()
 
@@ -112,6 +114,27 @@ object Notifications {
             val pending = PendingIntent.getBroadcast(context, id, reply, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
             builder.addAction(
                 NotificationCompat.Action.Builder(R.drawable.ic_stat_piobot, "Balas", pending)
+                    .addRemoteInput(remote)
+                    .setAllowGeneratedReplies(false)
+                    .setAuthenticationRequired(true)
+                    .build()
+            )
+        }
+        if (kind == "kelas" && ref.isNotBlank()) {
+            // Yang dikirim persis draf yang tampil di notifikasi ini. Server menolak bila sudah dijawab orang lain.
+            if (summary.isNotBlank()) {
+                val send = ActionReceiver.intent(context, ActionReceiver.ACTION_KELAS_DRAF, ref, "", notificationId, id).putExtra(ActionReceiver.EXTRA_TEXT, summary)
+                builder.addAction(
+                    NotificationCompat.Action.Builder(R.drawable.ic_stat_piobot, "Kirim draf", PendingIntent.getBroadcast(context, id, send, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+                        .setAuthenticationRequired(true)
+                        .build()
+                )
+                builder.addAction(R.drawable.ic_stat_piobot, "Ubah", openIntent(context, "kelas-ubah", ref))
+            }
+            val remote = RemoteInput.Builder(KEY_REPLY).setLabel("Tulis jawaban untuk member").build()
+            val write = ActionReceiver.intent(context, ActionReceiver.ACTION_KELAS_JAWAB, ref, "", notificationId, id)
+            builder.addAction(
+                NotificationCompat.Action.Builder(R.drawable.ic_stat_piobot, "Tulis sendiri", PendingIntent.getBroadcast(context, id, write, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
                     .addRemoteInput(remote)
                     .setAllowGeneratedReplies(false)
                     .setAuthenticationRequired(true)
