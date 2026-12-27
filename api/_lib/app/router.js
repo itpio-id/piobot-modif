@@ -13,6 +13,7 @@
 //   GET/POST devices       { id, action: "revoke" }     daftar HP + cabut HP (juga dari PioAssist web)
 //   GET/POST complaints    sama dengan /api/help/complaints (api/_lib/help/admin.js)
 //   GET/POST tickets       sama dengan /api/tickets (ACC Gate, aturan api/_lib/acc/rules.js)
+//   GET/POST kelas         tab Kelas: pertanyaan member itpio.id yang menunggu pengajar (api/_lib/learn/pengajar.js)
 //   GET  report            laporan harian (api/_lib/acc/report.js)
 //   POST chat              { messages, effort }         chat teks dengan PioBot, otak yang sama dengan chat PioAssist web
 //   GET/POST integrations  { action: connect-google | disconnect-google }  Owner: status Google + ClickUp, hubungkan/putus Google
@@ -31,6 +32,7 @@ const { publicUrl } = require("../public-url");
 const { handleComplaints } = require("../help/admin");
 const tickets = require("../../tickets");
 const chat = require("../../chat");
+const pengajar = require("../learn/pengajar");
 
 const LOGIN_WINDOW_MS = 15 * 60_000;
 const LOGIN_LIMIT = 8;
@@ -243,6 +245,16 @@ async function appRoute(action, req, res, body) {
     return result;
   }
   if (action === "integrations") return await integrationsRoute(req, res, body, session, device, who);
+  if (action === "kelas") {
+    if (req.method === "GET") {
+      const query = new URL(req.url, "http://localhost").searchParams;
+      return res.status(200).json(await pengajar.daftar(session, { status: query.get("status") || "perlu", id: query.get("id") || "" }));
+    }
+    await checkNotificationAction(body, device);
+    const result = await pengajar.aksi(session, body);
+    await audit({ device_id: device.id, actor: who, route: "kelas", action: String(body.action).slice(0, 30), target: String(body.id).slice(0, 36), status: 200 });
+    return res.status(200).json(result);
+  }
   if (action === "complaints" || action === "tickets") {
     if (req.method === "POST") await checkNotificationAction(body, device);
     recordStatus(res);
@@ -260,7 +272,7 @@ module.exports = async function appHandler(req, res) {
   const url = new URL(req.url, "http://localhost");
   const action = String(req.query && req.query.__appRoute || url.pathname.replace(/^\/api\/app\/?/, "")).replace(/\/+$/, "");
   const body = req.body && typeof req.body === "object" ? req.body : {};
-  const allowed = { config: ["GET"], "login-google": ["POST"], login: ["POST"], logout: ["POST"], me: ["GET"], fcm: ["POST"], heartbeat: ["POST"], receipt: ["POST"], devices: ["GET", "POST"], complaints: ["GET", "POST"], tickets: ["GET", "POST"], report: ["GET"], chat: ["POST"], "login-email": ["POST"], "owner-password": ["GET", "POST"], release: ["GET"], integrations: ["GET", "POST"] };
+  const allowed = { config: ["GET"], "login-google": ["POST"], login: ["POST"], logout: ["POST"], me: ["GET"], fcm: ["POST"], heartbeat: ["POST"], receipt: ["POST"], devices: ["GET", "POST"], complaints: ["GET", "POST"], tickets: ["GET", "POST"], report: ["GET"], kelas: ["GET", "POST"], chat: ["POST"], "login-email": ["POST"], "owner-password": ["GET", "POST"], release: ["GET"], integrations: ["GET", "POST"] };
   if (!Object.prototype.hasOwnProperty.call(allowed, action)) return res.status(404).json({ error: "API aplikasi tidak ditemukan." });
   if (!allowed[action].includes(req.method)) return res.status(405).json({ error: "Method tidak didukung." });
   try {
@@ -279,6 +291,7 @@ module.exports = async function appHandler(req, res) {
   } catch (error) {
     if (error && error.expose) return res.status(error.status).json({ error: error.message, ...(error.code ? { code: error.code } : {}) });
     console.error("App API failed", action, error && error.status || error && error.name || "unknown");
+    if (action === "kelas") return res.status(503).json({ error: error && error.status === 404 ? "Jalankan supabase/piolearn-chat.sql di Supabase itpio.id dulu." : "Data kelas belum bisa dibuka. Coba lagi sebentar." });
     if (error && error.status === 404) return res.status(503).json({ error: "Jalankan supabase/piobot_app.sql di Supabase SQL Editor dulu." });
     return res.status(503).json({ error: "Server PioBot belum dapat memproses. Coba lagi sebentar." });
   }

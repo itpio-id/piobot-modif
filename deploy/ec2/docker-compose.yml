@@ -96,6 +96,8 @@ services:
       # Login gabungan itpio.id: server login (Supabase) itpio.id dan kunci publiknya, untuk memeriksa sesi member.
       ITPIO_SUPABASE_URL: ${ITPIO_SUPABASE_URL:-}
       ITPIO_SUPABASE_PUBLISHABLE_KEY: ${ITPIO_SUPABASE_PUBLISHABLE_KEY:-}
+      # PioLearn di halaman member: kunci fungsi piolearn_* di database itpio.id (hanya data Tanya Materi).
+      PIOLEARN_DB_KEY: ${PIOLEARN_DB_KEY:-}
       APIFY_TOKEN: ${APIFY_TOKEN:-}
       APIFY_API_TOKEN: ${APIFY_API_TOKEN:-}
       BRIGHTDATA_API_TOKEN: ${BRIGHTDATA_API_TOKEN:-}

@@ -720,3 +720,27 @@ test("login email dibatasi percobaan salah per email walau IP berganti", async (
     delete db.piobot_owners;
   }
 });
+
+test("tab Kelas: butuh token HP, hak mengikuti sesi, dan tombol notifikasi lama ditolak", async t => {
+  reset();
+  const pengajar = require("../api/_lib/learn/pengajar");
+  const asli = { daftar: pengajar.daftar, aksi: pengajar.aksi };
+  t.after(() => Object.assign(pengajar, asli));
+  const panggilan = [];
+  pengajar.daftar = async (session, q) => { panggilan.push([session.role, q.status, q.id]); return { items: [], usulan: 0 }; };
+  pengajar.aksi = async (session, body) => { panggilan.push([session.role, body.action]); return { message: "ok" }; };
+  assert.equal((await call("/api/app/kelas")).statusCode, 401);
+  assert.equal(panggilan.length, 0);
+  const checker = await loginChecker(), owner = await loginOwner();
+  assert.equal((await call("/api/app/kelas?status=selesai", { token: checker })).statusCode, 200);
+  const id = crypto.randomUUID();
+  assert.equal((await call("/api/app/kelas", { token: owner, body: { action: "jawab", id, jawaban: "rahasia isi" } })).statusCode, 200);
+  assert.deepEqual(panggilan, [["staff", "selesai", ""], ["owner", "jawab"]]);
+  const catatan = db.piobot_app_actions.at(-1);
+  assert.deepEqual([catatan.route, catatan.action, catatan.target], ["kelas", "jawab", id]);
+  assert.ok(!JSON.stringify(catatan).includes("rahasia isi"));
+  const lama = { id: crypto.randomUUID(), device_id: db.piobot_app_devices.find(d => d.role === "owner").id, dedupe_key: "k", priority: "task", payload: {}, created_at: new Date(Date.now() - 8 * 86400_000).toISOString() };
+  db.piobot_app_deliveries.push(lama);
+  assert.equal((await call("/api/app/kelas", { token: owner, body: { action: "jawab", id, jawaban: "x", notificationId: lama.id } })).statusCode, 410);
+  assert.equal(panggilan.length, 2);
+});
