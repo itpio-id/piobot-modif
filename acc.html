@@ -342,6 +342,17 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
       ${listOf("Alur kerja yang salah / teguran PioBot", team.flow)}
       ${listOf("Izin kecil yang diputuskan kepala divisi (untuk audit)", team.izin)}`;
   }
+  function classSection(c) {
+    if (!c) return '<h3>Pertanyaan kelas (PioLearn)</h3><div class="meta">Pertanyaan kelas belum bisa dibaca. Buka lagi nanti.</div>';
+    const least = c.sebagian ? "sedikitnya " : "";
+    const per = Object.entries(c.kelas).map(([k, n]) => k + " " + n).join(", ");
+    const waiting = report.classesWaiting || [];
+    return `<h3>Pertanyaan kelas (PioLearn)</h3>
+      <div class="stats"><span class="pill">${least}${c.total} masuk</span><span class="pill done">${least}${c.piolearn} ditangani PioLearn</span><span class="pill done">${least}${c.pengajar} dijawab pengajar</span><span class="pill ${c.menunggu ? "awaiting_acc" : ""}">${c.menunggu} masih menunggu</span></div>
+      ${per ? `<div class="meta">${esc(per)}${c.mendesak ? " · " + c.mendesak + " mendesak" : ""}</div>` : ""}
+      ${listOf("Saat ini menunggu jawabanmu, buka tab Kelas di aplikasi PioBot", waiting.slice(0, 10).map(q => (q.mendesak ? "Mendesak · " : "") + q.kelas + " · " + q.tanya + " · " + q.jam + " jam"))}
+      ${waiting.length > 10 ? `<div class="meta">dan ${waiting.length - 10} pertanyaan lain.</div>` : ""}`;
+  }
   function renderReport() {
     const day = report.reports.find(r => r.id === $("#report-day").value) || report.reports[0];
     const c = day.complaints;
@@ -349,6 +360,7 @@ details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
     $("#report-body").innerHTML = `
       <div class="meta">${esc(when(day.from))} sampai ${esc(when(day.to))}</div>
       ${teamSection(day.team)}
+      ${classSection(day.classes)}
       <h3>Pengajuan ACC Gate</h3>
       <div class="stats"><span class="pill">${day.created.length} pengajuan baru</span><span class="pill">${day.drafted.length} draf</span><span class="pill done">${day.done.length} selesai</span><span class="pill ${day.failed.length ? "failed" : ""}">${day.failed.length} gagal</span><span class="pill">${c.total} chat pelanggan${prio ? " (" + esc(prio) + ")" : ""}</span></div>
       ${listOf("Keputusan dan arahan", day.decisions.map(d => (WHO[d.actor] || d.actor) + " " + d.text + ": " + d.title + (d.note ? " (" + short(d.note) + ")" : "")))}

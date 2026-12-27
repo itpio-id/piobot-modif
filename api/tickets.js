@@ -7,6 +7,7 @@ const { requireRole } = require("./_lib/auth");
 const { supabaseRequest } = require("./_lib/integrations");
 const rules = require("./_lib/acc/rules");
 const { dailyReport } = require("./_lib/acc/report");
+const pantau = require("./_lib/learn/pantau");
 
 const { KINDS, AGENT_OF } = rules;
 const ACTIONS = { approve: "approved", revise: "revision", reject: "rejected" };
@@ -345,10 +346,11 @@ async function readActivity(since) {
 }
 
 async function report(session) {
+  const classes = pantau.untukLaporan(); // tidak pernah gagal: null bila kelas belum bisa dibaca
   const since = new Date(Date.now() - 8 * 86400000).toISOString();
   const tickets = await supabaseRequest("piobot_tickets?select=id,kind,title,status,created_by,request,created_at,updated_at&order=updated_at.desc&limit=500") || [];
   const events = await supabaseRequest("piobot_ticket_events?select=ticket_id,actor,action,note,created_at&created_at=gte." + encodeURIComponent(since) + "&order=created_at.desc&limit=1000") || [];
-  return dailyReport({ tickets, events: events.reverse(), complaints: await readComplaints(since), activity: await readActivity(since), role: session.role });
+  return dailyReport({ tickets, events: events.reverse(), complaints: await readComplaints(since), activity: await readActivity(since), classes: await classes, role: session.role });
 }
 
 module.exports = async function handler(req, res) {

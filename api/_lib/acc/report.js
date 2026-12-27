@@ -5,6 +5,7 @@
 // mana yang sampai final, dan tanda ⚠️ untuk yang tidak bekerja atau alurnya salah. Tiap divisi minimal 1 tugas final.
 // Sumber: catatan kegiatan kantor 3D (piobot_agent_activity) + riwayat pengajuan ACC Gate.
 const { DIVISIONS, AGENTS, BY_ID, KIND_STAFF, agentId } = require("./team");
+const pantau = require("../learn/pantau");
 
 const DAY = 86400000;
 const WIB = 7 * 3600000;
@@ -89,7 +90,16 @@ function teamReport(acts, rows, byId, opened) {
   return { agents, divisions, flow, izin };
 }
 
-function dailyReport({ tickets, events, complaints, activity, role, now = new Date(), days = 7 }) {
+// Menjawab member di kelas adalah kerja PioLearn juga, tapi bukan "tugas final" untuk target harian divisi.
+function addClassWork(team, classes) {
+  if (!classes || !classes.piolearn) return;
+  const agent = team.agents.find(a => a.id === "piolearn");
+  const text = `${classes.piolearn} pertanyaan kelas ditangani`;
+  agent.status = agent.status.startsWith("Tidak ada kegiatan") ? text + ", belum ada tugas materi yang final" : agent.status + ", " + text;
+}
+
+// classes: hasil pantau.untukLaporan(). null = pertanyaan kelas belum bisa dibaca.
+function dailyReport({ tickets, events, complaints, activity, classes = null, role, now = new Date(), days = 7 }) {
   const byId = new Map((tickets || []).map(t => [t.id, t]));
   const title = id => (byId.get(id) || {}).title || "Pengajuan " + String(id).slice(0, 8);
   const latest = lastClose(now);
@@ -109,6 +119,9 @@ function dailyReport({ tickets, events, complaints, activity, role, now = new Da
     const seen = (complaints || []).filter(c => inside(c.created_at) && (role === "owner" || c.priority !== "urgent"));
     const count = list => list.reduce((m, c) => (m[c.priority || "low"] = (m[c.priority || "low"] || 0) + 1, m), {});
     const opened = (tickets || []).filter(t => inside(t.created_at));
+    const team = teamReport((activity || []).filter(a => inside(a.created_at)), rows, byId, opened);
+    const learn = classes ? pantau.hitung(classes, start, end) : null;
+    addClassWork(team, learn);
     reports.push({
       id: new Date(end + WIB).toISOString().slice(0, 10),
       from: new Date(start).toISOString(),
@@ -118,7 +131,8 @@ function dailyReport({ tickets, events, complaints, activity, role, now = new Da
       failed: pick("report:failed"),
       created: pick("create"),
       decisions,
-      team: teamReport((activity || []).filter(a => inside(a.created_at)), rows, byId, opened),
+      team,
+      classes: learn,
       complaints: { total: seen.length, byPriority: count(seen), answeredByBot: seen.filter(c => (c.priority || "low") === "low").length }
     });
   }
@@ -127,7 +141,7 @@ function dailyReport({ tickets, events, complaints, activity, role, now = new Da
   const held = (tickets || []).filter(t => t.status === "ditahan_owner");
   const age = t => Math.max(0, Math.floor((now.getTime() - Date.parse(t.updated_at || t.created_at)) / 3600000));
   const list = rows => rows.map(t => ({ title: t.title, kind: t.kind, hours: age(t) })).sort((a, b) => b.hours - a.hours);
-  return { reports, waiting: list(waiting), held: list(held), activityReady: activity !== null && activity !== undefined };
+  return { reports, waiting: list(waiting), held: list(held), classesWaiting: classes ? pantau.menunggu(classes, now) : null, activityReady: activity !== null && activity !== undefined };
 }
 
 module.exports = { dailyReport, lastClose };

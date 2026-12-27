@@ -1,6 +1,7 @@
 // Sisi pengajar PioLearn: tab "Kelas" di aplikasi Android PioBot dan notifikasinya.
 // Pertanyaan yang tidak terjawab PioLearn dikabarkan ke HP Owner dan PioCheck, 08.00 sampai 21.00 WIB;
 // refund dan akses bermasalah kapan saja. Draf jawaban selalu diperiksa manusia sebelum sampai ke member.
+// Kabar selalu atas nama PioBot: PioLearn melapor ke PioBot, dan PioBot yang bertanya ke Owner/PioCheck.
 // Nama dan email member tidak pernah ada di sini (lihat supabase/piolearn-chat.sql di repo itpioid).
 const store = require("./store");
 const engine = require("./engine");
@@ -35,7 +36,7 @@ function pesan(q, draf) {
   const muat = draf && draf.length <= DRAF_NOTIF;
   return {
     key: "kelas:" + q.id, kind: "kelas", priority: q.mendesak ? "hard" : "task", ref: q.id, tag: "kelas-" + q.id,
-    title: `PioLearn · ${q.mendesak ? "Mendesak, " : ""}kelas ${namaKelas(q.kelas)}`,
+    title: `PioBot · ${q.mendesak ? "Mendesak, " : ""}kelas ${namaKelas(q.kelas)} butuh jawabanmu`,
     body: rules.saring(q.tanya).replace(/\s+/g, " ").trim().slice(0, 300) + (q.diminta ? "\nMember meminta jawaban pengajar." : "") + (draf && !muat ? "\nDraf jawaban siap diperiksa di aplikasi." : ""),
     summary: muat ? draf : ""
   };
@@ -66,7 +67,7 @@ async function kabari({ now = new Date(), devices } = {}) {
     if (ringkas) {
       terkirim += await fcm.deliver({
         key: "kelas-ringkas:" + biasa[0].id + ":" + biasa.length, kind: "kelas", priority: "task", ref: "", tag: "kelas-ringkas",
-        title: `PioLearn · ${biasa.length} pertanyaan kelas menunggu`, body: [...new Set(biasa.map(q => namaKelas(q.kelas)))].join(", ") + "\nBuka tab Kelas untuk menjawab."
+        title: `PioBot · ${biasa.length} pertanyaan kelas butuh jawabanmu`, body: [...new Set(biasa.map(q => namaKelas(q.kelas)))].join(", ") + "\nBuka tab Kelas untuk menjawab."
       }, { devices: hp, now });
       await store.pengajar.dikabari(biasa.map(q => q.id));
     }

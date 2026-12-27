@@ -44,7 +44,11 @@ const MAX_ATTACHMENT_IMAGES = 8;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 12;
 
+// Owner/PioCheck menanyakan pertanyaan member di kelas (PioBot memantau PioLearn), bukan minta dibuatkan materi.
+const CLASS_QUESTIONS = /\b(?:pertanyaan|(?:ber|di)?tanya(?:kan|in)?|nanya|menanyakan)\b[\s\S]{0,60}\b(?:kelas|member|peserta|murid|siswa|lms|piolearn)\b|\b(?:kelas|member|peserta|murid|siswa|lms|piolearn)\b[\s\S]{0,60}\b(?:pertanyaan|(?:ber|di)?tanya(?:kan|in)?|nanya|menanyakan|menunggu|(?:di|ter)?jawab)\b|\b(?:laporan|lapor|rekap|ringkasan|kabar|status|kondisi)\b[\s\S]{0,30}\b(?:piolearn|lms)\b|\b(?:piolearn|lms)\b[\s\S]{0,30}\b(?:laporan|lapor|rekap|ringkasan|kabar|status|kondisi)\b/i;
+const CREATE_REQUEST = /\b(?:buat(?:kan)?|bikin(?:kan)?|susun(?:kan)?|siapkan|tulis(?:kan)?|revisi|kembangkan|draf(?:kan)?)\b/i;
 const TOOL_REQUESTS = [
+  { pattern: CLASS_QUESTIONS, names: ["get_class_questions"] },
   {
     pattern: /\b(?:marketplace|tokopedia|shopee|tiktok\s+shop|listing|pasaran|harga(?:nya)?\s+(?:pasar|berapa|sekarang|terkini|terbaru)|(?:cek|cari|riset|bandingkan|berapa|kisaran)\s+harga|(?:check|compare|find|current|market)\s+prices?)\b/i,
     names: ["search_market_prices"]
@@ -210,7 +214,7 @@ function toolContract(tools) {
     JSON.stringify(list),
     "Bila perlu data atau perlu menyiapkan usulan lewat tool, balas HANYA dengan satu objek JSON tanpa teks lain dan tanpa blok kode:",
     "{\"tool\": \"<nama tool>\", \"input\": { ... sesuai input_schema ... }}",
-    "Wajib memanggil tool lebih dulu bila permintaan menyangkut jadwal atau kalender, harga pasar, list ClickUp, draf konten, invoice, atau markup dan tool yang cocok ada di daftar ini. Jangan menulis bahwa kamu tidak bisa atau tidak boleh memanggil tool.",
+    "Wajib memanggil tool lebih dulu bila permintaan menyangkut jadwal atau kalender, harga pasar, list ClickUp, draf konten, invoice, markup, atau pertanyaan member di kelas dan tool yang cocok ada di daftar ini. Jangan menulis bahwa kamu tidak bisa atau tidak boleh memanggil tool.",
     "Setelah itu sistem mengirim hasil tool, lalu kamu menjawab pengguna dengan teks biasa. Bila tidak perlu tool, langsung jawab dengan teks biasa."
   ].join("\n");
 }
@@ -256,7 +260,8 @@ function pioLearnStage(messages, role) {
   const previousStage = previous ? pioLearnHeader(previous.content) : null;
   const hasDraft = messages.some(message => message.role === "assistant" && pioLearnHeader(message.content) === "plbuild");
   if (hasDraft && previousStage && PIOLEARN_SAVE_REQUEST.test(text)) return "save";
-  if (MATERIAL_REQUEST.test(text)) return "work";
+  const askingAboutMembers = !previousStage && CLASS_QUESTIONS.test(text) && !CREATE_REQUEST.test(text);
+  if (MATERIAL_REQUEST.test(text) && !askingAboutMembers) return "work";
   if (hasDraft && ((previousStage === "plbuild" && PIOLEARN_AFFIRM.test(text)) || previousStage === "simpan")) return "save";
   if (previousStage === "plscan" || previousStage === "plbuild") return "work";
   return null;

@@ -65,6 +65,16 @@ fun ReportScreen(api: Api, onSeen: (String) -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            item {
+                Section("Pertanyaan kelas (PioLearn)") {
+                    val k = r.optJSONObject("classes")
+                    if (k == null) Text("Belum bisa dibaca.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else {
+                        Text((if (k.optBoolean("sebagian")) "Sedikitnya " else "") + "${k.optInt("total")} masuk · ${k.optInt("piolearn")} ditangani PioLearn · ${k.optInt("pengajar")} dijawab pengajar")
+                        Text("${k.optInt("menunggu")} masih menunggu jawaban" + (if (k.optInt("mendesak") > 0) " · ${k.optInt("mendesak")} mendesak" else ""), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
             item { ListSection("Draf siap ACC", r.optJSONArray("drafted").strings()) }
             item { ListSection("Selesai dikerjakan agen", r.optJSONArray("done").strings()) }
             item { ListSection("Gagal", r.optJSONArray("failed").strings()) }
