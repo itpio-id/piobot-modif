@@ -2,17 +2,20 @@
 //
 //   node --env-file=<berkas env> scripts/piolearn/uji-jawaban.mjs <folder data PioLearn> [nomor soal, mis. 3,17]
 //
-// Soal: <folder>/uji/soal.json (atau SOAL=nama). Hasil: <folder>/uji/<nama>-hasil.md. Bank yang dipakai di sini masih draf, hanya untuk uji.
+// Soal: <folder>/uji/soal.json (atau SOAL=nama). Hasil: <folder>/uji/<nama>-hasil.md. Bank dan info yang dipakai adalah yang disetujui Owner (keputusan.json), sama dengan yang terpasang.
+// Tiap soal boleh memuat `riwayat` (percakapan sebelumnya) dan `bagian` (bab yang sedang dibuka).
 import fs from "node:fs";
 import path from "node:path";
 import engine from "../../api/_lib/learn/engine.js";
 import help from "../../api/_lib/help/chat.js";
+import { disetujui } from "./buat-sql.mjs";
 
 const [dasar, pilih] = process.argv.slice(2);
 if (!dasar) { console.error("Isi folder data PioLearn."); process.exit(1); }
 const baca = nama => JSON.parse(fs.readFileSync(path.join(dasar, nama), "utf8"));
+const { keputusan, info = {} } = baca("keputusan.json");
 const otak = Object.fromEntries([["trk-00", "ai-dari-nol"], ["creative-ai", "ai-konten"]].map(([kelas, nama]) =>
-  [kelas, engine.siapkan({ kelas, materi: baca(`materi/${nama}.json`), bank: baca(`bank/${nama}.json`), info: {} })]));
+  [kelas, engine.siapkan({ kelas, materi: baca(`materi/${nama}.json`), bank: disetujui(baca(`bank/${nama}.json`), keputusan), info })]));
 
 const nama = process.env.SOAL || "soal";
 const nomor = pilih && new Set(pilih.split(",").map(Number));
@@ -21,7 +24,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   for (let s; (s = antre.shift());) {
     let modelDipakai = false, mentah = "";
     const mulai = Date.now();
-    const h = await engine.jawab(otak[s.kelas], s.t, { tanyaModel: async (...a) => { modelDipakai = true; return mentah = await help.askModel(...a); } });
+    const h = await engine.jawab(otak[s.kelas], s.t, { riwayat: s.riwayat, topik: s.bagian, tanyaModel: async (...a) => { modelDipakai = true; return mentah = await help.askModel(...a); } });
     hasil.push({ ...s, h, modelDipakai, mentah, detik: (Date.now() - mulai) / 1000 });
   }
 }));

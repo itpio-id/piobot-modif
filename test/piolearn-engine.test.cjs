@@ -43,8 +43,17 @@ test("class admin questions are recognised, similar course questions are not", (
     harga: ["berapa harga kelas AI Agent?", "kelas ini ada diskon?", "minta invoice dong", "kelas lanjutannya bayar lagi ga?"], tugas: ["tugas video 2 dikirim ke mana?", "kumpulin tugasnya di mana"], kontak: ["minta nomor admin dong", "minta nomor wa pengajarnya dong", "mau bicara langsung dengan pengajar"] };
   for (const [kunci, daftar] of Object.entries(cocok)) for (const t of daftar) assert.equal(rules.topikInfo(t)?.kunci, kunci, t);
   for (const t of ["Bagaimana menulis harga di video?", "AI mengarang harga produkku", "Kapan harus pakai dolly?", "logo di video saya hilang saat bergerak",
-    "cara balas chat WhatsApp admin toko pakai AI", "tidak bisa upload file katalog ke AI", "jadwal posting seminggu", "cara bikin jadwal kelas pakai AI", "bukti di skrip UGC itu apa",
+    "cara balas chat WhatsApp admin toko pakai AI", "tidak bisa upload file katalog ke AI", "jadwal posting seminggu", "cara bikin jadwal kelas pakai AI", "aku mau clip live streaming ku sendiri 3 jam", "jam berapa bagusnya live jualan di tiktok", "sesi zoom kemarin rekamannya dimana", "kapan aku boleh naik ke kelas berikutnya", "bukti di skrip UGC itu apa",
     "minta AI bikin invoice", "akun ChatGPT boleh dipakai bareng?", "lupa password Canva", "video saya ga jadi dirender"]) assert.equal(rules.topikInfo(t), null, t);
+});
+
+test("a question that names a video gets that video's chapters, its assignment first", async () => {
+  const materi = [["v3-1", "Video 3 · Bertanya", "Rumus", "Konteks, contoh, batasan."], ["v3-9", "Video 3 · Bertanya", "TUGAS: satu perintah lengkap", "Tulis satu perintah."], ["v13-1", "Video 13 · Lain", "TUGAS: lain", "Hal lain."]]
+    .map(([id, sumber, judul, teks]) => ({ id, sumber, judul, teks, url: "/member/x" }));
+  let arahan = "";
+  await engine.jawab(engine.siapkan({ kelas: "trk-00", materi }), "video 3 disuruh apa ya pr nya", { tanyaModel: async s => { arahan = s; return "[ALIHKAN]"; } });
+  assert.match(arahan, /MATERI:\n\[v3-9\]/);
+  assert.match(arahan, /\[v3-1\]/);
 });
 
 test("an answer is only shown with a source that was really given to the model", async () => {

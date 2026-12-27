@@ -6,6 +6,7 @@ const ABAIKAN = new Set(("yang dan di ke dari untuk dengan atau itu ini ada apa 
 const SAMA = { bikin: "buat", ngarang: "karang", halu: "halusinasi", motong: "potong", clip: "klip", upload: "unggah", login: "masuk", dokumen: "file", foto: "gambar", image: "gambar",
   subtitle: "caption", takarir: "caption", audio: "suara", lagu: "musik", backsound: "musik", mulut: "lip", bibir: "lip", lipsync: "lip", sinkron: "lip", muka: "wajah", artis: "selebritas",
   patungan: "sharing", scam: "penipuan", meringkas: "ringkas", rangkum: "ringkas", boros: "kredit", token: "kredit", kontrak: "file", iklan: "affiliate",
+  aplikasi: "tool", aplikasinya: "tool", app: "tool", apk: "tool", alat: "tool", alatnya: "tool", install: "pasang", instal: "pasang", pr: "tugas",
   // ejaan percakapan
   cepet: "cepat", bener: "benar", beneran: "benar", kerjaan: "kerja", temen: "teman", dapet: "dapat", pake: "pakai", rame: "ramai", liat: "lihat", keliatan: "lihat", nulis: "tulis",
   nambahin: "tambah", ngukur: "ukur", nyambung: "sambung", nyambungin: "sambung", ilang: "hilang", abis: "habis", kepotong: "potong", motongin: "potong", nyuruh: "perintah", ngetik: "ketik" };
