@@ -4,7 +4,7 @@ const help = require("../help/rules");
 
 // Yang hanya boleh dijawab dari info tetap isian Owner. `selalu` = tetap diteruskan ke pengajar walau info terisi.
 // "Harga" di materi (menulis harga di video, harga di katalog) bukan harga kelas, jadi harus menyebut kelasnya.
-const KELAS = "(kelas|kursus|membership|member|pelatihan|itpio)";
+const KELAS = "(kelas|kursus|membership|member|pelatihan|itpio)(nya)?";
 const TOPIK = [
   { kunci: "refund", selalu: true, mendesak: true, pola: [/\brefund\b|pengembalian\s*(dana|uang)|(uang|dana|duit)(ku|nya)?\s*(saya|aku)?\s*(bisa|dapat|minta|mau)?\s*(di\s*)?(kembali|balik)|(minta|balikin|kembalikan|tarik)\s*(uang|dana|duit)|\b(udah|sudah|telanjur|terlanjur)\s*(bayar|transfer|daftar)\b[^.?!\n]{0,25}\b(batal|(ga|gak|tidak|nggak)\s*jadi)\b|\b(batal|(ga|gak|tidak|nggak)\s*jadi)\s*ikut\b/i] },
   { kunci: "kendala", selalu: true, mendesak: true, pola: [
@@ -18,7 +18,9 @@ const TOPIK = [
     /^(?![^\n]*\b(naik|lanjut|rekaman|kemarin|tadi|barusan|live\s*(stream(ing)?|shopping|jualan|tiktok|ig|instagram|ku|saya|sendiri))\b)[^\n]*(\b(jadwal|jam\s*berapa|kapan|tanggal|hari\s*apa)\b[^.?!\n]{0,40}\b(live|zoom|gmeet|google\s*meet|pertemuan|sesi|batch|kelas(nya)?\s*(mulai|dimulai|berikutnya|buka))\b|\b(live|zoom|gmeet|pertemuan|batch)(nya)?\b[^.?!\n]{0,30}\b(jadwal(nya)?|kapan|jam\s*berapa|tanggal)\b)/i,
     // Kalimat pendek: "ada sesi live?", "jadwal kelasnya?". Meminta dibuatkan jadwal tetap pertanyaan materi.
     /^(?![^\n]*\b(buat(kan|in)?|bikin(in|kan)?|susun(kan|in)?|prompt|rekaman(nya)?|kemarin|tadi|barusan)\b)[^\n]*\b(jadwal\s*(kelas|live|zoom)(nya)?|(sesi|kelas)\s*(live|zoom|gmeet))\b(?!\s*(stream|shopping|jualan))/i] },
-  { kunci: "harga", pola: [new RegExp(`\\b(harga|biaya|tarif|diskon|promo|bayar\\s*berapa|berapa\\s*(harga|biaya|bayar))\\b[^.?!\\n]{0,25}\\b${KELAS}\\b|\\b${KELAS}\\b[^.?!\\n]{0,25}\\b(harga|biaya|tarif|diskon|bayar\\s*berapa|berapa\\s*(rupiah|ribu|duit))`, "i"),
+  // Harga kelas ITPIO, bukan materi tentang harga ("kelasnya bahas cara nentuin harga ga?").
+  { kunci: "harga", pola: [
+    new RegExp(`^(?![^\\n]*\\b(bahas|dibahas|membahas|diajar(in|kan|i)?|ngajar(in)?|nentuin|menentukan|ngitung|hitung|nulis|tulis|menulis|prompt|caption)\\b)[^\\n]*(\\b(harga(nya)?|biaya(nya)?|tarif(nya)?|diskon|promo|bayar\\s*berapa|berapa\\s*(harga|biaya|bayar))\\b[^.?!\\n]{0,25}\\b${KELAS}\\b|\\b${KELAS}\\b[^.?!\\n]{0,25}\\b(harga(nya)?|biaya(nya)?|tarif(nya)?|diskon(nya)?|bayar\\s*berapa|berapa\\s*(rupiah|ribu|duit)))`, "i"),
     /\b(minta|butuh|perlu)\s*(invoice|kuitansi|kwitansi|nota|bukti\s*(pem)?bayar(an)?)(nya)?\b|\bkelas\b[^.?!\n]{0,30}\b(dicicil|cicilan|bayar\s*lagi)\b/i] },
   { kunci: "tugas", pola: [/\b(kirim|kumpul(kan|in)?|setor|upload|unggah|submit)\b[^.?!\n]{0,20}\b(tugas|pr|bukti\s*(tugas|praktik|tangkapan))(nya|ku)?\b|\b(tugas|bukti\s*(tugas|praktik))(nya|ku)?\b[^.?!\n]{0,40}\b(dikirim|dikumpul(kan|in)?|disetor|kirim|kumpul(in|kan)?)\b/i] },
   { kunci: "kontak", selalu: true, pola: [/\b(minta|berapa|ada)\b[^.?!\n]{0,15}\b(nomor|no|kontak|wa|whatsapp|email)(nya)?\b[^.?!\n]{0,15}\b(admin|cs|pengajar|mentor|itpio)(nya)?\b|\b(nomor|kontak)\s*(wa|whatsapp)?\s*(pengajar|mentor|itpio|admin\s*(kelas|itpio))(nya)?\b|\b(hubungi|bicara|ngobrol|tanya|chat)\s*(langsung\s*)?(dengan|sama|ke)?\s*(admin|cs|pengajar|mentor|manusia|orang(nya)?\s*langsung)\b/i] },
