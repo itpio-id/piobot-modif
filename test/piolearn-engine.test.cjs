@@ -39,11 +39,11 @@ test("fixed info comes only from the Owner's form; empty means the teacher is as
 
 test("class admin questions are recognised, similar course questions are not", () => {
   const cocok = { refund: ["uang saya bisa kembali?", "minta refund", "balikin duit saya", "kalo udah bayar trus ga jadi ikut, duitnya gimana"], kendala: ["kelas saya terkunci", "ga bisa masuk kelas", "videonya tidak bisa diputar", "lupa password login member itpio"],
-    akses: ["akses kelas berlaku sampai kapan?", "berapa lama akses kelasnya", "akun member saya boleh dipake bareng istri?"], sertifikat: ["dapat sertifikat?"], jadwal: ["jadwal live kapan?"],
+    akses: ["akses kelas berlaku sampai kapan?", "berapa lama akses kelasnya", "akun member saya boleh dipake bareng istri?"], sertifikat: ["dapat sertifikat?"], jadwal: ["jadwal live kapan?", "ada sesi live?", "jadwal kelasnya kapan?"],
     harga: ["berapa harga kelas AI Agent?", "kelas ini ada diskon?", "minta invoice dong", "kelas lanjutannya bayar lagi ga?"], tugas: ["tugas video 2 dikirim ke mana?", "kumpulin tugasnya di mana"], kontak: ["minta nomor admin dong", "minta nomor wa pengajarnya dong", "mau bicara langsung dengan pengajar"] };
   for (const [kunci, daftar] of Object.entries(cocok)) for (const t of daftar) assert.equal(rules.topikInfo(t)?.kunci, kunci, t);
   for (const t of ["Bagaimana menulis harga di video?", "AI mengarang harga produkku", "Kapan harus pakai dolly?", "logo di video saya hilang saat bergerak",
-    "cara balas chat WhatsApp admin toko pakai AI", "tidak bisa upload file katalog ke AI", "jadwal posting seminggu", "bukti di skrip UGC itu apa",
+    "cara balas chat WhatsApp admin toko pakai AI", "tidak bisa upload file katalog ke AI", "jadwal posting seminggu", "cara bikin jadwal kelas pakai AI", "bukti di skrip UGC itu apa",
     "minta AI bikin invoice", "akun ChatGPT boleh dipakai bareng?", "lupa password Canva", "video saya ga jadi dirender"]) assert.equal(rules.topikInfo(t), null, t);
 });
 
