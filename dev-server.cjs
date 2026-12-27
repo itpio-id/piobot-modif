@@ -15,6 +15,7 @@ const MIME_TYPES = {
   ".jpg": "image/jpeg",
   ".mp4": "video/mp4",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".pdf": "application/pdf",
   ".png": "image/png",
