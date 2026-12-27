@@ -107,6 +107,14 @@ class Api(private val context: Context) {
 
     suspend fun tickets(status: String?): JSONObject = get("tickets" + (status?.let { "?status=" + enc(it) } ?: ""))
 
+    /** Tab Kelas: pertanyaan member itpio.id. status: perlu, piolearn, selesai, usulan (Owner). */
+    suspend fun kelas(status: String, id: String? = null): JSONObject = get("kelas?status=" + enc(status) + (id?.let { "&id=" + enc(it) } ?: ""))
+
+    /** Minta PioLearn menulis draf. Model bisa butuh hingga ±1 menit. */
+    suspend fun kelasDraf(id: String): String = withContext(Dispatchers.IO) {
+        request("POST", "kelas", JSONObject().put("action", "draf").put("id", id), readTimeoutMs = 90_000).getString("draf")
+    }
+
     /** Chat dengan PioBot: otak yang sama dengan chat PioAssist web. Model bisa butuh hingga ±1 menit. */
     suspend fun chat(messages: JSONArray, high: Boolean): JSONObject = withContext(Dispatchers.IO) {
         request("POST", "chat", JSONObject().put("messages", messages).put("effort", if (high) "high" else "normal"), readTimeoutMs = 90_000)

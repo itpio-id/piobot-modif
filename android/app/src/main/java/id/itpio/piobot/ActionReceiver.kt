@@ -10,7 +10,7 @@ import org.json.JSONObject
 import kotlin.concurrent.thread
 
 /**
- * Tombol di notifikasi: Balas (keluhan) dan Setujui (draf agen, menyebut versi).
+ * Tombol di notifikasi: Balas (keluhan), Setujui (draf agen, menyebut versi), Kirim draf dan Tulis sendiri (kelas).
  * Wajib HP terbuka kuncinya. Android 12+ memaksanya lewat setAuthenticationRequired; di Android lama dicek di sini.
  * Server tetap memeriksa hak dan menolak tombol yang lebih dari 7 hari (notificationId).
  */
@@ -35,6 +35,14 @@ class ActionReceiver : BroadcastReceiver() {
                 body.put("action", "balas").put("message", text.take(2000))
                 path = "complaints"
                 done = "Balasan terkirim ke pelanggan."
+            }
+            ACTION_KELAS_DRAF, ACTION_KELAS_JAWAB -> {
+                val text = (if (intent.action == ACTION_KELAS_DRAF) intent.getStringExtra(EXTRA_TEXT)
+                    else RemoteInput.getResultsFromIntent(intent)?.getCharSequence(Notifications.KEY_REPLY)?.toString())?.trim().orEmpty()
+                if (text.isBlank()) return
+                body.put("action", "jawab").put("jawaban", text.take(4000))
+                path = "kelas"
+                done = "Jawaban terkirim ke member."
             }
             ACTION_APPROVE -> {
                 val version = intent.getStringExtra(EXTRA_VERSION)?.toIntOrNull() ?: return
@@ -61,6 +69,9 @@ class ActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_REPLY = "id.itpio.piobot.REPLY"
         const val ACTION_APPROVE = "id.itpio.piobot.APPROVE"
+        const val ACTION_KELAS_DRAF = "id.itpio.piobot.KELAS_DRAF"
+        const val ACTION_KELAS_JAWAB = "id.itpio.piobot.KELAS_JAWAB"
+        const val EXTRA_TEXT = "text"
         private const val EXTRA_REF = "ref"
         private const val EXTRA_VERSION = "version"
         private const val EXTRA_NOTIFICATION = "notification"
